@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hyperquake</title>
-<meta name="claude:search" content="Multiplayer first-person 3D arena shooter played in the browser. Players are walking EV chargers (HYC50, HYC200, HYC400, HYC1000) fighting in one shared arena, with bots filling empty places. Pick up a machine gun, rifle, grenades, rockets, laser, minigun, akimbo pistols, health and ammo; deathmatch, team deathmatch, dominion (hold charge points to charge the team car) and capture the generator (CTF between two towers in space), each with its own map. FPS in the style of nineties arena shooters.">
+<meta name="claude:search" content="Multiplayer first-person 3D arena shooter played in the browser. Players are walking EV chargers (HYC50, HYC200, HYC400, HYC1000) fighting in one shared arena, with bots filling empty places. Pick up a machine gun, rifle, grenades, rockets, laser, minigun, akimbo pistols, health and ammo; deathmatch, team deathmatch, dominion (stand next to cars to charge them for your team) and capture the generator (CTF between two towers in space), each with its own map. FPS in the style of nineties arena shooters.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Figtree:wght@500;700&display=swap">
 <style>
@@ -160,7 +160,7 @@ const [MODE,CODE]=hash(),ARENA=MODE==='dm'?CODE||'main':MODE+CODE,TEAM=MODE!=='d
 const MODES={
  dm:{n:'Deathmatch',map:'Parking lot',goal:15,how:'Everyone for themselves. First to 15 frags wins.'},
  tdm:{n:'Team deathmatch',map:'Garage',goal:30,how:'Red against blue in an underground garage. First team to 30 frags wins.'},
- dom:{n:'Dominion',map:'Charging park',goal:100,how:'Stand at charge points A, B and C to take them. Every point you hold charges your team\'s car. First car at 100% wins.'},
+ dom:{n:'Dominion',map:'Charging park',goal:100,how:'You are the charger: stand next to car A, B or C to charge it for your team. Every car you keep charged scores points. First team to 100 wins.'},
  ctf:{n:'Capture the generator',map:'Facing worlds',goal:3,how:'Grab the generator from the other tower and carry it to your own. Yours must be at home to score. First to 3 wins.'}};
 // Boxes are [x, bottom, z, width, top, depth, look, visible bottom]. `half` is turned 180 degrees for the other side, `mid` is not.
 const MAPS={
@@ -207,17 +207,16 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
    spawns:[[-2,-28],[5,-28],[-7,-27],[11,-28],[-15,-28],[17,-26],[1,-25]],
    bays:[[-20.5,-27,3,0],[6.5,-23,2,0],[-20.5,-18,2,1],[18.5,-29,2,1]],arrows:[[0,-19,0],[-16,-10,Math.PI/2],[20,-20,Math.PI/2]]};
  },
- dom(){ // three charge points in a row across the middle, a team car at each end
+ dom(){ // three cars to charge in a row across the middle; no other vehicles
   const half=[[-4,0,-7,8,1,1],[-4,0,-8,8,.5,1],[-7,0,-3,1,1,6],[-8,0,-3,1,.5,6],[-5,0,-5,1,6,1,'post'],[4,0,-5,1,6,1,'post'],
-   [-31,6,-5,10,6.5,10,'roof'],[-31,0,-5,1,6,1,'post'],[-22,0,-5,1,6,1,'post'],[-31,0,4,1,6,1,'post'],[-22,0,4,1,6,1,'post'],[-27,0,-1,2,4,2,'hub'],
-   [-2,0,-35,4,1.5,2,'ev'],[-16,0,-24,10,4,6],[10,0,-22,8,4,6],[-16,0,-4,1,3,8],
-   [22,0,-28,3,3.8,9,'truck'],[-28,0,-29,3,3.8,9,'truck'],[14,0,-13,2,2.5,5,'van'],[-36,0,-14,2,2.5,5,'van'],
-   [-13,0,-14,2,1.5,4,'car'],[-19,0,-15,2,1.5,4,'car'],[28,0,-17,2,1.5,4,'car'],[31,0,-17,2,1.5,4,'car'],[6,0,-14,2,1.5,4,'car'],[-35,0,-2,2,1.5,4,'car'],[8,0,-32,2,1.5,4,'car'],[-14,0,-34,2,1.5,4,'car'],
+   [-31,6,-5,10,6.5,10,'roof'],[-31,0,-5,1,6,1,'post'],[-22,0,-5,1,6,1,'post'],[-31,0,4,1,6,1,'post'],[-22,0,4,1,6,1,'post'],[-27,0,-2,2,1.5,4,'ev'],
+   [-16,0,-24,10,4,6],[10,0,-22,8,4,6],[-16,0,-4,1,3,8],
+   [22,0,-27,1,3,7],[-28,0,-28,6,2.5,1],[14,0,-13,1,2.5,5],[-36,0,-13,3,2.5,1],[-19,0,-15,4,1.2,1,'block'],[28,0,-16,5,1.2,1,'block'],[6,0,-13,1,1.2,4,'block'],[-34,0,-3,1,1.2,5,'block'],
    [-28,0,-10,5,1.2,1,'block'],[20,0,-9,4,1.2,1,'block'],[-4,0,-13,5,1.2,1,'block'],[-7,0,-31,4,1.2,1,'block'],[3,0,-30,4,1.2,1,'block'],[30,0,-31,5,2,5]];
   for(let i=0;i<7;i++)half.push([-6+i,0,-23,1,3.5-.5*i,3]);
   for(let i=0;i<3;i++)half.push([31,0,-26+i,3,1.5-.5*i,1]);
-  return{sx:38,sz:38,ceil:18,cam:[31,31,13],half,mid:[[-6,0,-6,12,1.5,12],[-5,6,-5,10,6.5,10,'roof'],[-1,0,-1,2,5.5,2,'hub']],pads:[[6.5,-19.5,13,4]],
-   zones:[{n:'A',x:-26,y:0,z:0},{n:'B',x:0,y:1.5,z:0},{n:'C',x:26,y:0,z:0}],cars:[{x:0,z:-34},{x:0,z:34}],items:[],
+  return{sx:38,sz:38,ceil:18,cam:[31,31,13],half,mid:[[-6,0,-6,12,1.5,12],[-5,6,-5,10,6.5,10,'roof'],[-1,0,-2,2,3,4,'ev',1.5]],pads:[[6.5,-19.5,13,4]],
+   zones:[{n:'A',x:-26,y:0,z:0},{n:'B',x:0,y:1.5,z:0},{n:'C',x:26,y:0,z:0}],items:[],
    both:[['w7',-11.5,-21.5,25],['w5',14.5,-17.5,16],['w4',32.5,-28.5,14],['w2',-9.5,-28.5,10],['w1',5.5,-26.5,10],['w3',-33.5,-20.5,15],['w6',18.5,-6.5,16],['w2',-20.5,-9.5,10],['hp',-10.5,-9.5,14],['hp',27.5,-12.5,14],['hp',-22.5,-26.5,14],['hp',2.5,-20.5,14],['am',10.5,-10.5,12],['am',-24.5,-13.5,12],['am',18.5,-29.5,12],['am',-1.5,-16.5,12],['am',-34.5,5.5,12]],
    spawns:[[-6,-35],[5,-35],[-11,-33],[12,-35],[-19,-33],[18,-34],[0,-28]],
    bays:[[-14.5,-35,3,0],[4,-33,3,0],[-20.5,-15,3,1],[24.5,-18,3,1],[4.5,-15,2,0]],arrows:[[0,-25,Math.PI/2],[-20,-20,Math.PI/2],[20,-14,Math.PI/2],[-11,0,Math.PI/2]]};
@@ -438,12 +437,11 @@ function street(){ // everything on the ground: concrete, cars, walls, town and 
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(S*2,S*2),M('#ffffff',{map:lot()}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
   BOX.forEach((b,n)=>{
     const [x,y,z,w,top,d,k,v]=b,base=v??y,cx=x+w/2,cz=z+d/2,h=top-base;
-    if(k==='ev')return vehicle([x,y,z,w,top,d,'car'],cz<0?0:2,paint);
+    if(k==='ev'){const q=baker(M('#ffffff',{vertexColors:true}));vehicle([x,y,z,w,top,d,'car',base],1,q);evArt.push([cx,q.done().material]);return} // recoloured by whoever charged it
     if(k==='car'||k==='van'||k==='truck')return vehicle(b,n,paint);
     if(k==='sign')return sign.put(new THREE.BoxGeometry(w,h,d),cx,base+h/2,cz);
     if(k==='block'){B(paint,w,h,d,cx,base+h/2,cz,'#b9b8b2');for(let i=0;i<Math.max(w,d);i++)if(i%2===0)w>d?B(paint,1,.4,d+.03,x+i+.5,top-.3,cz,'#d3352b'):B(paint,w+.03,.4,1,cx,top-.3,z+i+.5,'#d3352b');return}
-    if(k==='hub'){B(paint,w,h,d,cx,base+h/2,cz,'#3a3f44');for(let i=0;i<6;i++)B(paint,w+.06,.07,d+.06,cx,1.7+i*.18,cz,'#8d9296');return}
-    if(k==='roof'){B(paint,w,h,d,cx,base+h/2,cz,'#e4e8ea');B(paint,w+.1,.2,d+.1,cx,base+.1,cz,'#35c46a');for(let i=0;i<3;i++)for(let j=0;j<3;j++)B(paint,w/3-.3,.06,d/3-.3,x+w*(i+.5)/3,top+.03,z+d*(j+.5)/3,'#1d3557');return}
+    if(k==='roof'){B(paint,w,h,d,cx,base+h/2,cz,'#e4e8ea');B(paint,w+.1,.2,d+.1,cx,base+.07,cz,'#35c46a');for(let i=0;i<3;i++)for(let j=0;j<3;j++)B(paint,w/3-.3,.06,d/3-.3,x+w*(i+.5)/3,top+.03,z+d*(j+.5)/3,'#1d3557');return}
     smooth.put(tiled(w,h,d,null,4).geometry,cx,base+h/2,cz);
     if(k==='post')for(let i=0;i<4;i++)B(paint,w+.04,.3,d+.04,cx,.15+i*.3,cz,i%2?'#23282c':'#ffc81f');
     else if(y>0){for(const [a,c,e,f] of [[w,.12,0,d/2],[w,.12,0,-d/2],[.12,d,w/2,0],[.12,d,-w/2,0]])B(paint,a,.16,c,cx+e,base+h/2,cz+f,'#35c46a')}
@@ -549,7 +547,7 @@ function hurtBot(o,id,d,by){
   if(o.hp<=0){o.hp=0;o.al=0;o.dieAt=now();o.ds++;o.by=by;if(by===id)o.k--;died(id,o,by)}
 }
 
-// ---------- team match: the page that runs the bots also keeps the score, the charge points and the generators ----------
+// ---------- team match: the page that runs the bots also keeps the score, the cars and the generators ----------
 const TC=[1,6],TN=['Red','Blue'],team=o=>o.c===6?1:0,who=id=>id===myId?me:F.get(id);
 const ally=(a,b)=>{if(!TEAM||a===b)return false;const p=who(a),q=who(b);return !!p&&!!q&&p.c===q.c};
 const newMatch=()=>({r:round,w:-1,s:[0,0],z:ZONES.map(()=>({o:-1,p:0})),f:FLAGS.map(f=>({st:0,x:f.x,y:f.y,z:f.z,who:'',t:0}))}); // st 0 at home, 1 carried, 2 on the ground
@@ -563,9 +561,10 @@ function readMatch(a){
   G=g;
 }
 const floorAt=(x,y,z)=>{let t=0;for(const b of BOX)if(x>b[0]&&x<b[0]+b[3]&&z>b[2]&&z<b[2]+b[5]&&b[4]<=y+.6)t=Math.max(t,b[4]);return t};
+const near=(o,p,r)=>Math.hypot(o.x-p.x,o.z-p.z)<r&&Math.abs(o.y-p.y)<2.2,plugged=o=>ZONES.find(z=>near(o,z,ZR));
 function matchStep(dt){ // only on the page that runs the match
   if(G.r!==round)G=newMatch();if(G.w>=0||winner)return;
-  const all=[...F,[myId,me]].filter(([,o])=>o.al),near=(o,p,r)=>Math.hypot(o.x-p.x,o.z-p.z)<r&&Math.abs(o.y-p.y)<2.2;
+  const all=[...F,[myId,me]].filter(([,o])=>o.al);
   G.z.forEach((z,i)=>{
     const n=[0,0];for(const [,o] of all)if(near(o,ZONES[i],ZR))n[team(o)]++;
     if(!n[0]!==!n[1]){const s=n[0]?-1:1,v=.3*Math.sqrt(Math.min(3,n[0]+n[1]))*dt,was=z.p;z.p=clamp(z.p+s*v,-1,1); // -1 is all red, 1 is all blue
@@ -591,7 +590,7 @@ function matchNews(){ // tells the player what changed, on every page
   const v=JSON.stringify([G.r,G.s.map(Math.floor),G.z.map(z=>z.o),G.f.map(f=>[f.st,f.who])]);if(seenG?.v===v)return;
   const old=seenG,g=JSON.parse(v);seenG={v,g};if(!old||old.g[0]!==g[0]||!on)return;const mine=team(me);
   const say=(m,good)=>{note={t:now(),m};snd(good?520:330,good?880:200,.28,'triangle',.14)};
-  g[2].forEach((o,i)=>{if(o!==old.g[2][i])o<0?say(ZONES[i].n+' is losing power',old.g[2][i]!==mine):say(TN[o]+' took '+ZONES[i].n,o===mine)});
+  g[2].forEach((o,i)=>{if(o!==old.g[2][i])o<0?say('Car '+ZONES[i].n+' was drained',old.g[2][i]!==mine):say(TN[o]+' charged car '+ZONES[i].n,o===mine)});
   g[3].forEach(([st,w],i)=>{const [a]=old.g[3][i];if(st===a)return;const n=i===mine?'Your generator':'The '+TN[i].toLowerCase()+' generator';
     if(st===1)say(w===myId?'You have the generator. Bring it home!':n+' was taken by '+nameOf(w),i!==mine);
     else if(st===2)say(n+' was dropped',i===mine);
@@ -601,15 +600,15 @@ function objective(o,id){ // where a bot should go for its team
   const t=team(o),i=+id.slice(3)>>1,by=(p,r)=>{const a=rnd(0,6.283);return{x:p.x+Math.cos(a)*r,z:p.z+Math.sin(a)*r}};
   if(MODE==='dom'){
     const want=ZONES.filter((z,n)=>G.z[n].o!==t||Math.abs(G.z[n].p)<1),L=want.length?want:ZONES;
-    return by(L.map(z=>[Math.hypot(z.x-o.x,z.z-o.z)+rnd(0,26),z]).sort((a,b)=>a[0]-b[0])[0][1],rnd(2.2,3))}
+    const c=L.map(z=>[Math.hypot(z.x-o.x,z.z-o.z)+rnd(0,26),z]).sort((a,b)=>a[0]-b[0])[0][1];return{x:c.x+(Math.random()<.5?-1:1)*rnd(1.6,2.8),z:c.z+rnd(-2,2)}} // beside the car
   if(MODE==='ctf'){const my=G.f[t],their=G.f[1-t];
     if(their.who===id)return FLAGS[t];if(my.st===2)return my;if(my.st===1&&(i!==0||their.st===1))return my;
     if(their.st===1)return by(their,2);if(i===2&&their.st===0)return by(FLAGS[t],rnd(1,3));return their}
   return null;
 }
 
-// what the player sees of it: charge points, team cars, generators, and markers that show through walls
-let goalArt=[],goalFx=[];
+// what the player sees of it: cars to charge, generators, and markers that show through walls
+let goalArt=[],evArt=[],plugs=[];
 function chip(txt){
   const k=document.createElement('canvas');k.width=k.height=128;const g=k.getContext('2d');g.fillStyle='#fff';g.beginPath();g.arc(64,64,58,0,7);g.fill();g.fillStyle='#1b2024';
   if(txt){g.font='400 84px "Russo One",Impact,sans-serif';g.textAlign='center';g.fillText(txt,64,94)}else{g.beginPath();[[74,14],[34,70],[60,70],[52,114],[94,54],[67,54]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()}
@@ -622,32 +621,37 @@ function generator(col){ // portable generator: tube frame, engine, tank in the 
   for(const z of [-.34,.34])g.add(box(1.1,.06,.06,T,0,.98,z),box(1.1,.06,.06,T,0,.08,z));
   g.traverse(m=>{m.castShadow=true});return g;
 }
+const a3=typeof THREE==='undefined'?null:new THREE.Vector3;
 const flat=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);scene.add(m);return m};
 function buildGoals(){
   const lit=(c,o={})=>new THREE.MeshBasicMaterial({color:c,...o});
-  goalArt=ZONES.map((z,i)=>{const m=lit('#fff'),d=lit('#fff',{transparent:true,opacity:.22,depthWrite:false}),top=i===1?5.5:4;
+  goalArt=ZONES.map((z,i)=>{const m=lit('#fff'),d=lit('#fff',{transparent:true,opacity:.22,depthWrite:false});
     flat(new THREE.RingGeometry(ZR-.25,ZR,48),m,z.x,z.y+.04,z.z);const disc=flat(new THREE.CircleGeometry(ZR-.25,48),d,z.x,z.y+.03,z.z);
-    for(const s of [-1,1]){scene.add(box(1.5,.5,.04,m,z.x,top-.6,z.z+s*1.01),box(.04,.5,1.5,m,z.x+s*1.01,top-.6,z.z))}
-    const c=chip(z.n);c.position.set(z.x,z.y+7.6,z.z);return{m,d,disc,c}});
-  goalFx=(MAP.cars||[]).map((c,t)=>{const g=new THREE.Group,col=COLORS[TC[t]],f=box(1,.7,.3,lit(col));g.add(box(5.2,1,.24,mats.dark),f);for(const x of [-2.4,2.4])g.add(box(.14,3.4,.14,mats.steel,x,-1.7,0));g.add(box(.2,.4,.24,mats.steel,2.7,0,0));g.position.set(c.x,3.4,c.z+(t?1.6:-1.6));scene.add(g);flat(new THREE.RingGeometry(3.3,3.6,40),lit(col),c.x,.04,c.z);return f});
+    const bar=new THREE.Group,fill=box(1,.34,.1,lit('#fff'));bar.add(box(3.2,.5,.08,mats.dark),box(.12,.24,.08,mats.steel,1.66,0,0),fill);bar.position.set(z.x,z.y+2.5,z.z);scene.add(bar);
+    const c=chip(z.n);c.position.set(z.x,z.y+7.6,z.z);return{m,d,disc,c,bar,fill,car:evArt.find(e=>Math.abs(e[0]-z.x)<1)[1]}});
+  if(ZONES.length)plugs=Array.from({length:12},()=>{const m=box(.07,.07,1,mats.glow);m.visible=false;scene.add(m);return m});
   if(FLAGS.length)goalArt=FLAGS.map((f,t)=>{const col=COLORS[TC[t]],g=generator(col),c=chip('');c.material.color.set(col);scene.add(g);
     const a=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.5,.2,24),mats.dark);a.position.set(f.x,.1,f.z);scene.add(a);flat(new THREE.RingGeometry(1,1.25,32),lit(col),f.x,.22,f.z);return{g,c}});
   for(const p of TELE){const m=lit('#9d7bff',{transparent:true,opacity:.55,side:THREE.DoubleSide}),a=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,2.6,20,1,true),m);a.position.set(p.x,1.3,p.z);scene.add(a);flat(new THREE.CircleGeometry(.8,24),lit('#c9b6ff'),p.x,.05,p.z)}
 }
 function drawGoals(t){
-  ZONES.forEach((z,i)=>{const s=G.z[i],a=goalArt[i],col=s.o<0?'#ffffff':COLORS[TC[s.o]];a.m.color.set(col);a.c.material.color.set(col);a.d.color.set(s.p?COLORS[TC[s.p>0?1:0]]:'#ffffff');a.disc.scale.setScalar(Math.max(.02,Math.abs(s.p)));a.c.visible=on});
-  goalFx.forEach((f,i)=>{const v=Math.max(.01,G.s[i]/100);f.scale.x=5*v;f.position.x=-2.5+2.5*v});
+  ZONES.forEach((z,i)=>{const s=G.z[i],a=goalArt[i],col=s.o<0?'#ffffff':COLORS[TC[s.o]];a.m.color.set(col);a.c.material.color.set(col);a.d.color.set(s.p?COLORS[TC[s.p>0?1:0]]:'#ffffff');a.disc.scale.setScalar(Math.max(.02,Math.abs(s.p)));a.c.visible=on;
+    const v=Math.max(.01,Math.abs(s.p)),by=s.p?COLORS[TC[s.p>0?1:0]]:'#ffffff';a.car.color.set(col);a.fill.material.color.set(by);a.fill.scale.x=3*v;a.fill.position.set(-1.5+1.5*v,0,.02);a.bar.rotation.y=Math.atan2(camera.position.x-z.x,camera.position.z-z.z)});
+  let n=0;if(on)for(const o of [me,...F.values()]){ // a cable from every charger that is plugged in
+    const z=o.al&&plugged(o);if(!z||n>=plugs.length)continue;const m=plugs[n++],y=o.y+(o===me?.7:.95);
+    a3.set(clamp(o.x,z.x-1,z.x+1),z.y+.75,clamp(o.z,z.z-1.6,z.z+1.6));m.position.set((o.x+a3.x)/2,(y+a3.y)/2,(o.z+a3.z)/2);m.scale.z=Math.hypot(o.x-a3.x,y-a3.y,o.z-a3.z);m.lookAt(a3);m.visible=true}
+  for(;n<plugs.length;n++)plugs[n].visible=false;
   FLAGS.forEach((_,i)=>{const f=G.f[i],a=goalArt[i],o=f.st===1?who(f.who):null,mine=o===me&&on;
     if(o){const k=mod(o).d/2+.45;a.g.position.set(o.x+Math.sin(o.yaw)*k,o.y+.5,o.z+Math.cos(o.yaw)*k);a.g.rotation.y=o.yaw}
     else{a.g.position.set(f.x,f.y+(f.st?0:.35)+Math.sin(t*2)*.05,f.z);a.g.rotation.y=t*.6}
     a.g.visible=!mine;a.c.visible=on&&!mine;a.c.position.set(a.g.position.x,a.g.position.y+(o?2.6:2),a.g.position.z)});
 }
 function goalHud(){
-  if(!TEAM)return;const pc=MODE==='dom'?'%':'';text('sr',Math.floor(G.s[0])+pc);text('sb',Math.floor(G.s[1])+pc);
-  const st=['home','taken','dropped'],v=MODE==='dom'?G.z.map((z,i)=>[ZONES[i].n,z.o]):MODE==='ctf'?G.f.map((f,i)=>[st[f.st],i]):[['First to '+MODES.tdm.goal,-1]];
+  if(!TEAM)return;text('sr',String(Math.floor(G.s[0])));text('sb',String(Math.floor(G.s[1])));
+  const st=['home','taken','dropped'],v=MODE==='dom'?G.z.map((z,i)=>[ZONES[i].n+' '+Math.round(Math.abs(z.p)*100)+'%',z.o]):MODE==='ctf'?G.f.map((f,i)=>[st[f.st],i]):[['First to '+MODES.tdm.goal,-1]];
   set('mid',JSON.stringify(v),()=>$('mid').replaceChildren(...v.map(([s,o])=>{const e=document.createElement('span');e.textContent=s;if(o>=0)e.style.background=COLORS[TC[o]];return e})));
-  const mine=G.f.some(f=>f.st===1&&f.who===myId),away=FLAGS.length&&G.f[team(me)].st!==0;
-  text('note',now()-note.t<4?note.m:mine?(away?'Your own generator is away. Get it back to score.':'Bring the generator to your tower'):'');
+  const here=me.al&&plugged(me),mine=G.f.some(f=>f.st===1&&f.who===myId),away=FLAGS.length&&G.f[team(me)].st!==0;
+  text('note',now()-note.t<4?note.m:mine?(away?'Your own generator is away. Get it back to score.':'Bring the generator to your tower'):here?(G.z[ZONES.indexOf(here)].o===team(me)?'Car '+here.n+' is charged for your team':'Charging car '+here.n):'');
 }
 
 // ---------- shooting: the shooter decides what a bullet hit, the target takes the damage ----------
