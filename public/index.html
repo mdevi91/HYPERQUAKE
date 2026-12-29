@@ -405,7 +405,7 @@ function accel(o,wx,wz,ws,a,dt){const add=ws-(o.vx*wx+o.vz*wz);if(add<=0)return;
 const REACH=32;
 function pull(o,dt,jump){ // while the cable is out. Jump lets go early and keeps the speed
   const h=o.hook,dx=h.x-o.x,dy=h.y-(o.y+1),dz=h.z-o.z,l=Math.hypot(dx,dy,dz);h.t-=dt;h.slow=l>h.d-3*dt?h.slow+dt:0;h.d=Math.min(h.d,l);
-  if(l<1.3||h.t<=0||h.slow>.15||jump&&!o.held){o.hook=null;o.rope=null;o.vy=Math.max(o.vy,jump?7:6);return} // a small hop to get over the edge
+  if(l<1.3||h.t<=0||h.slow>.15||jump&&!o.held){o.hook=null;o.rope=null;if(jump&&!o.held)o.vy=Math.max(o.vy,7);else{const f=Math.hypot(dx,dz)||1;o.vy=11;o.vx=dx/f*3;o.vz=dz/f*3;o.vault={x:dx/f,z:dz/f,t:.9}}return} // thrown up about 2.7 m, then forward over the ledge
   const k=Math.min(1,dt*9);o.vx+=(dx/l*21-o.vx)*k;o.vy+=(dy/l*21-o.vy)*k+GRAV*dt;o.vz+=(dz/l*21-o.vz)*k;o.ground=false;
 }
 function ability(o,wx,wz){ // Shift. The jetpack lives in move()
@@ -429,6 +429,7 @@ function move(o,DT,wx,wz,jump){
   const n=Math.ceil(DT/.012),dt=DT/n,l=Math.hypot(wx,wz),ws=Math.min(1,l)*q.sp;if(l){wx/=l;wz/=l}
   for(let i=0;i<n;i++){
     if(o.hook)pull(o,dt,jump);
+    if(o.vault){const v=o.vault,s=o.vx*v.x+o.vz*v.z;v.t-=dt;if(v.t<=0||o.ground&&o.vy<=0)o.vault=null;else if(s<3){o.vx+=v.x*(3-s);o.vz+=v.z*(3-s)}}
     if(o.ground&&jump){o.vy=q.jump;o.ground=false;o.jumped=1}
     if(q.ab==='Jetpack'){ // hold Shift, or press Space again in the air and hold it
       o.fuel??=FUEL;if(!jump)o.jetOn=false;else if(!o.held&&!o.ground)o.jetOn=true;
@@ -711,7 +712,7 @@ function kit(o){o.own=GUNS.map((_,i)=>i===0);o.ammo=GUNS.map((_,i)=>i?0:Infinity
 function place(o){
   const foes=[...F.values(),...(on?[me]:[])].filter(q=>q!==o&&q.al&&!(TEAM&&q.c===o.c)),far=s=>foes.length?Math.min(24,...foes.map(q=>Math.hypot(q.x-s[0],q.z-s[1])))+rnd(0,5):Math.random();
   const s=SPAWNS.filter((_,i)=>!TEAM||i%2===team(o)).map(s=>[far(s),s]).sort((a,b)=>b[0]-a[0])[0][1];
-  Object.assign(o,{x:s[0]+.5,z:s[1]+.5,vx:0,vy:0,vz:0,hp:mod(o).hp,al:1,inv:1.5,cool:.3,spin:0,abT:0,sh:0,hook:null,rope:null,fuel:FUEL,jetKey:false,ground:false,yaw:Math.atan2(s[0],s[1])});o.y=topAt(o.x,o.z);kit(o);
+  Object.assign(o,{x:s[0]+.5,z:s[1]+.5,vx:0,vy:0,vz:0,hp:mod(o).hp,al:1,inv:1.5,cool:.3,spin:0,abT:0,sh:0,hook:null,rope:null,vault:null,fuel:FUEL,jetKey:false,ground:false,yaw:Math.atan2(s[0],s[1])});o.y=topAt(o.x,o.z);kit(o);
 }
 function spawnMe(){streak=0;place(me);me.pitch=0;me.eye=me.y+eyeOf(me);me.prevW=0}
 let streak=0,multi=0,lastFrag=-9,fragMsg={t:-9,m:''};
