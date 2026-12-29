@@ -42,6 +42,8 @@ label,.lab{display:block;font-weight:700;margin-bottom:5px}
 #models button,#modes button{background:#3b454d;text-align:left;padding:9px 12px}
 #models b,#modes b{display:block;font:400 18px/1.2 "Russo One",Impact,sans-serif}
 #models span,#modes span{display:block;font-size:13px;line-height:1.3}
+#modes button:disabled{cursor:default}
+#modes button:disabled:not([aria-pressed=true]){opacity:.4}
 #models button[aria-pressed=true],#modes button[aria-pressed=true]{background:#f5f6f4;color:#1b2024}
 #teams{margin-top:10px}
 #fill button,#teams button{background:#3b454d;flex:1}
@@ -134,7 +136,7 @@ label,.lab{display:block;font-weight:700;margin-bottom:5px}
 </div></div>
 <div id="menu"><div>
   <h1>Hyperquake</h1>
-  <p>Pick a mode and a charger, send the link, and everyone who opens it fights in the same arena.</p>
+  <p>Pick a charger, send the link, and everyone who opens it plays together. After each game you vote for the next one.</p>
   <span class="lab" id="gl">Mode and map</span>
   <div id="modes" class="row" role="group" aria-labelledby="gl"></div>
   <p id="how"></p>
@@ -149,7 +151,7 @@ label,.lab{display:block;font-weight:700;margin-bottom:5px}
   <button id="play">Play</button>
   <div id="net">Connecting…</div>
   <button id="share1">Copy invite link</button>
-  <button id="private">Open a private arena</button>
+  <button id="private">Open a private room</button>
   <p id="keys"></p>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -191,9 +193,9 @@ const GUNS=[
  {n:'Laser',d:7,rate:.055,sp:0,max:120,col:'#3dffd8',range:26},
  {n:'Minigun',d:7,rate:.05,sp:.045,max:200,col:'#ffb14a',spin:.5}];
 
-// ---------- mode and map: the part after # picks both, e.g. #ctf or #ctf-code ----------
-const hash=()=>{const h=location.hash,m=/^#(tdm|dom|ctf)(?:-([a-z0-9]{1,9}))?$/.exec(h);return m?[m[1],m[2]||'']:['dm',/^#[a-z0-9]{1,12}$/.test(h)?h.slice(1):'']};
-let [MODE,CODE]=hash(),ARENA,TEAM;
+// ---------- room and mode: the part after # picks the room. The mode belongs to the room: whoever plays there decides it, then votes do ----------
+const hash=()=>{const h=location.hash,m=/^#(tdm|dom|ctf)(?:-([a-z0-9]{1,9}))?$/.exec(h);return m?[m[1],m[2]||'']:['dm',/^#[a-z0-9]{1,12}$/.test(h)?h.slice(1):'']}; // links like #ctf-code are from an older version
+const [FIRST,CODE]=hash(),ARENA=CODE||'main';let MODE,TEAM;
 const MODES={
  dm:{n:'Deathmatch',map:'Parking lot',goal:15,how:'Everyone for themselves. First to 15 frags wins.'},
  tdm:{n:'Team deathmatch',map:'Garage',goal:30,how:'Red against blue in an underground garage. First team to 30 frags wins.'},
@@ -273,7 +275,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
 const ZR=4;let MAP,SX,SZ,S,CEIL,ROOF,ZONES,FLAGS,BOX,PADS,TELE,ITEMS,SPAWNS;
 const topAt=(x,z,r=R,air=false)=>{let t=0;for(const b of BOX)if((air||b[1]===0)&&x+r>b[0]&&x-r<b[0]+b[3]&&z+r>b[2]&&z-r<b[2]+b[5])t=Math.max(t,b[4]);return t};
 function setMode(m){
-  MODE=m;TEAM=m!=='dm';ARENA=TEAM?m+CODE:CODE||'main';
+  MODE=m;TEAM=m!=='dm';
   MAP=MAPS[m]();SX=S=MAP.sx;SZ=MAP.sz;CEIL=MAP.ceil;ROOF=MAP.roof||1e9;ZONES=MAP.zones||[];FLAGS=MAP.flags||[];const half=MAP.half;
   BOX=[...half,...half.map(([x,y,z,w,h,d,k,v])=>[-x-w,y,-z-d,w,h,d,k,v]),...MAP.mid];
   PADS=MAP.pads.flatMap(([x,z,tx,h])=>[[x,z,tx,h],[-x,-z,-tx,h]]).map(([x,z,tx,h])=>{const vy=Math.sqrt(2*GRAV*(h+1.1)),t=(vy+Math.sqrt(vy*vy-2*GRAV*h))/GRAV;return{x,z,tx,h,vx:(tx-x)/t,vy}});
@@ -281,7 +283,7 @@ function setMode(m){
   ITEMS=[...MAP.items,...MAP.both.flatMap(([t,x,z,re,air])=>[[t,x,z,re,air],[t,-x,-z,re,air]])].map(([t,x,z,re,air])=>({t,x,z,re,air:!!air,y:topAt(x,z,.1,!!air),back:0}));
   SPAWNS=MAP.spawns.flatMap(([x,z])=>[[x,z],[-x-1,-z-1]]); // even places are the red side, odd ones the blue side
 }
-setMode(MODE);
+setMode(FIRST);
 
 // ---------- movement ----------
 function overlap(x,y,z){for(const b of BOX)if(x+R>b[0]&&x-R<b[0]+b[3]&&z+R>b[2]&&z-R<b[2]+b[5]&&y<b[4]-.001&&y+TALL>b[1])return b;return null}
@@ -821,11 +823,11 @@ function hostStep(dt){
 function drop(id){const o=F.get(id);if(o?.mesh)toss(o.mesh);F.delete(id)}
 
 // ---------- network: each page shares only what it controls ----------
-let tick=0,sendT=0;
+let tick=0,sendT=0,crew=[],ahead=null; // crew: ids of everyone else in the room, ahead: the player whose round and mode count
 function send(){
   if(!room)return;
   const P=o=>[r2(o.x),r2(o.y),r2(o.z),r2(o.vx),r2(o.vy),r2(o.vz),r2(wrap(o.yaw)),r2(o.pitch),Math.ceil(o.hp),o.al,o.w,o.k,o.ds,o.by,o.sh>0?1:0];
-  room.presence(on?{on:1,n:me.name,c:me.c,m:me.m,rd:round,q:[...P(me),me.vote||0],s:me.s,p:me.p,h:me.h,t:++tick%1e6,g:host?{n:chosen,...(TEAM?{m:packMatch()}:{}),s:H.s,p:H.p,b:[...F].filter(([,o])=>o.bot).map(([id,o])=>[+id.slice(3),o.c,o.m,...P(o)])}:null}
+  room.presence(on?{on:1,n:me.name,c:me.c,m:me.m,rd:round,q:[...P(me),me.vote||0,LIST.indexOf(MODE)],s:me.s,p:me.p,h:me.h,t:++tick%1e6,g:host?{n:chosen,...(TEAM?{m:packMatch()}:{}),s:H.s,p:H.p,b:[...F].filter(([,o])=>o.bot).map(([id,o])=>[+id.slice(3),o.c,o.m,...P(o)])}:null}
     :{on:null,q:null,s:null,p:null,h:null,g:null,n:me.name,c:me.c,m:me.m}).catch(()=>{});
 }
 function take(id,o,q,fresh){ // copy a fighter's shared state
@@ -838,27 +840,29 @@ const news=(list,seen,n,fn)=>{const L=arr(list,n).filter(Array.isArray);let m=se
 function readPeers(){
   if(!room)return;
   const ps=room.peers(),mine=ps.find(p=>p.sameTab),T=Date.now();if(mine)myId=mine.peer;
-  let n=0,boss=null;const here=new Set;
+  let n=0,boss=null;const here=new Set;crew=[];ahead=null;
   for(const p of ps){
     const d=p.presence;if(p.sameTab||p.kind!=='viewer'||d.on!==1||T-p.updatedAt>4000)continue;
-    n++;if(!on)continue;here.add(p.peer);
+    n++;crew.push(p.peer);const pm=num(arr(d.q,17)[16],0,LIST.length-1)|0,rd=num(d.rd,0,1e6)|0;
+    if(!ahead||rd>ahead.rd||rd===ahead.rd&&p.peer<ahead.id)ahead={rd,m:pm,id:p.peer};
+    if(!on||LIST[pm]!==MODE)continue;here.add(p.peer); // someone still on another map is not drawn
     if(d.g&&typeof d.g==='object'&&(!boss||p.peer<boss.peer))boss=p;
     let o=F.get(p.peer);const fresh=!o;if(fresh)F.set(p.peer,o={ds:0,al:0,sid:null,pid:null,hid:null});
     if(o.src===d)continue;o.src=d;
-    o.name=(typeof d.n==='string'?d.n.slice(0,14):'')||'Player';o.c=num(d.c,0,6)|0;o.m=num(d.m,0,3,1)|0;o.rd=num(d.rd,1,1e6,1);
+    o.name=(typeof d.n==='string'?d.n.slice(0,14):'')||'Player';o.c=num(d.c,0,6)|0;o.m=num(d.m,0,3,1)|0;o.rd=rd;
     o.sid=news(d.s,o.sid,10,e=>okShot(p.peer,e.slice(1)));
     o.pid=news(d.p,o.pid,6,e=>taken(num(e[1],0,99)|0));
     o.hid=news(d.h,o.hid,5,e=>{if(typeof e[1]==='string')heard(o,e[1])});
     take(p.peer,o,arr(d.q,16),fresh);o.vote=num(arr(d.q,16)[15],0,LIST.length)|0;
   }
-  text('net',!online?last.net||'':n?n+(n===1?' player':' players')+(!CODE?' in the public arena now':' in this private arena now'):'Connected. Nobody else in '+(!CODE?'the public arena yet.':'this private arena yet.'));
-  if(!on)return;
+  text('net',!online?last.net||'':n?n+(n===1?' player':' players')+(!CODE?' in the public room':' in this private room')+', playing '+MODES[LIST[ahead.m]].n+' now':'Connected. Nobody else in '+(!CODE?'the public room yet.':'this private room yet.'));
+  if(!on){if(ahead&&LIST[ahead.m]!==MODE)switchTo(LIST[ahead.m]);set('modeLock',!!ahead,v=>{LIST.forEach((_,i)=>$('modes'+i).disabled=v);$('gl').textContent=v?'Being played now (the next game is voted)':'Mode and map'});return}
   for(const [id,o] of [...F])if(!o.bot&&!here.has(id))drop(id);
   if(boss&&(!host||boss.peer<myId)){
     host=false;claimAt=now()+1+Math.random();
     if(boss.peer!==lastBoss){lastBoss=boss.peer;hostSid=hostPid=null}
     if(boss.presence!==lastG){lastG=boss.presence;const g=lastG.g,seen=new Set;if(TEAM)readMatch(g.m);bossPick=lastG.rd===round?num(g.n,-1,LIST.length-1,-1)|0:-1;
-      for(const q of arr(g.b,6)){if(!Array.isArray(q))continue;const i=num(q[0],0,5)|0,id='bot'+i;seen.add(id);let o=F.get(id);const fresh=!o;if(fresh)F.set(id,o={bot:true,name:BOTS[i],ds:0});o.c=num(q[1],0,6)|0;o.m=num(q[2],0,3,1)|0;o.rd=num(lastG.rd,1,1e6,1);take(id,o,q.slice(3),fresh)}
+      for(const q of arr(g.b,6)){if(!Array.isArray(q))continue;const i=num(q[0],0,5)|0,id='bot'+i;seen.add(id);let o=F.get(id);const fresh=!o;if(fresh)F.set(id,o={bot:true,name:BOTS[i],ds:0});o.c=num(q[1],0,6)|0;o.m=num(q[2],0,3,1)|0;o.rd=num(lastG.rd,0,1e6);take(id,o,q.slice(3),fresh)}
       hostSid=news(g.s,hostSid,14,e=>{if(isBot(e[1]))okShot(e[1],e.slice(2))});hostPid=news(g.p,hostPid,8,e=>taken(num(e[1],0,99)|0));
       for(const [id,o] of [...F])if(o.bot&&!seen.has(id))drop(id)}
   }else if(!boss&&!host&&now()>claimAt)lead();
@@ -877,27 +881,26 @@ function checkName(){ // two people joined at the same moment with one name: the
 const VOTE=10,LIST=Object.keys(MODES);let chosen=-1,bossPick=-1,moveAt=0;
 const tally=()=>{const n=LIST.map(()=>0);for(const o of [me,...F.values()])if(!o.bot&&o.vote>0&&(o===me||o.rd===round))n[o.vote-1]++;return n};
 function vote(i){if(winner&&chosen<0){me.vote=i+1;snd(600,800,.08,'sine',.12)}}
-function poll(next){ // runs while the winner is on screen
-  const T=now();if(!host){if(bossPick>=0)goTo(LIST[bossPick],next);return}
+function poll(){ // runs while the winner is on screen
+  const T=now();if(!host){if(bossPick>=0)goTo(LIST[bossPick],round+1);return}
   if(chosen<0){
     if([me,...F.values()].every(o=>o.bot||o.vote>0))resetAt=Math.min(resetAt,T+1.5); // everyone has voted
     if(T>resetAt){const n=tally(),top=Math.max(...n),best=LIST.map((_,i)=>i).filter(i=>n[i]===top);chosen=best[Math.random()*best.length|0];moveAt=T+1.5} // time for the choice to reach everyone
-  }else if(T>moveAt)goTo(LIST[chosen],next);
+  }else if(T>moveAt)goTo(LIST[chosen],round+1);
 }
-function goTo(m,next){
-  if(m===MODE)return next(round+1);
-  const ids=[myId,...[...F].filter(([,o])=>!o.bot).map(([id])=>id)].sort(),side=TEAM?team(me):ids.indexOf(myId)%2,old=room;
-  room=null;old?.leave();clear();setMode(m);setNav();build();showMode();history.replaceState(null,'',location.pathname+location.search+'#'+link(m));
-  start(side);if(old){claimAt=now()+5;connect()}
+function switchTo(m){clear();setMode(m);G=newMatch();seenG=null;setNav();build();showMode()}
+function goTo(m,r){ // the same room, on to round r
+  if(m===MODE)return next(r);
+  const side=TEAM?team(me):[myId,...crew].sort().indexOf(myId)%2;
+  switchTo(m);start(side);round=r;G=newMatch();
 }
 function lead(){host=true;for(const o of F.values())if(o.bot){o.own??kit(o);o.dieAt??=now();o.shHp??=SHIELD;o.inv=0;o.cool??=0}}
+function next(r){round=r;winner='';me.vote=0;chosen=bossPick=-1;me.k=0;G=newMatch();for(const o of F.values())if(o.bot&&host){o.k=0;o.rd=r;place(o)}for(const i of ITEMS)i.back=0;spawnMe()}
 function rules(){
-  const ahead=Math.max(round,...[...F.values()].map(o=>o.rd||1));
-  const next=r=>{round=r;winner='';me.vote=0;chosen=bossPick=-1;me.k=0;G=newMatch();for(const o of F.values())if(o.bot&&host){o.k=0;o.rd=r;place(o)}for(const i of ITEMS)i.back=0;spawnMe()};
-  if(ahead>round)next(ahead);
+  if(ahead&&(ahead.rd>round||ahead.rd===round&&ahead.id<myId&&LIST[ahead.m]!==MODE)){goTo(LIST[ahead.m],ahead.rd);return}
   if(!winner&&TEAM){if(G.r===round&&G.w>=0){winner=TN[G.w]+' team wins';resetAt=now()+VOTE}}
   else if(!winner){const w=me.k>=FRAGS?me:[...F.values()].find(o=>o.k>=FRAGS&&(o.rd===round||o.bot&&host));if(w){winner=w===me?'You win':w.name+' wins';resetAt=now()+VOTE}}
-  else poll(next);
+  else{poll();return}
   if(!me.al&&!winner&&now()-me.dieAt>2)spawnMe();
 }
 
@@ -1026,7 +1029,7 @@ function play(){
 }
 function start(side){ // side: the team to stay in when a vote changed the map
   clear();idle();
-  Object.assign(me,{k:0,by:'',s:[],p:[],h:[],vote:0});chosen=bossPick=-1;H.s=[];H.p=[];round=1;winner='';G=newMatch();seenG=null;note.t=-99;host=false;lastBoss=lastG=hostSid=hostPid=null;on=true;claimAt=now()+(room?1.2:0);
+  Object.assign(me,{k:0,by:'',s:[],p:[],h:[],vote:0});chosen=bossPick=-1;H.s=[];H.p=[];round=ahead?ahead.rd:online||!globalThis.openArena?1:0;winner='';G=newMatch();seenG=null;note.t=-99;host=false;lastBoss=lastG=hostSid=hostPid=null;on=true;claimAt=now()+(room?1.2:0);
   readPeers();if(TEAM){const n=[0,0];for(const o of F.values())if(!o.bot)n[team(o)]++;me.c=TC[me.t>=0?me.t:side>=0?side:n[0]===n[1]?Math.random()*2|0:n[0]<n[1]?0:1]}
   else me.c=me.col;
   checkName();me.name=freeName(me.name);spawnMe();
@@ -1036,10 +1039,10 @@ $('name').value=me.name;$('name').addEventListener('input',e=>save('name',e.targ
 const mt=()=>$('mute').textContent=muted?'Sound off':'Sound on';mt();$('mute').addEventListener('click',()=>{muted=!muted;save('mute',muted?'1':'0');mt();$('mute').blur()});
 function choices(id,list,cur,make,fn){const bs=list.map((v,i)=>{const b=document.createElement('button');b.id=id+i;make(b,v,i);b.setAttribute('aria-pressed',String(cur===i));b.addEventListener('click',()=>{fn(v,i);bs.forEach((q,j)=>q.setAttribute('aria-pressed',String(i===j)))});$(id).append(b);return b})}
 const side=()=>{if(!on)me.c=TEAM?TC[me.t<0?0:me.t]:me.col};me.t=-1;me.col=me.c;
-const link=(m,c=CODE)=>m==='dm'?c:m+(c&&'-'+c.slice(0,9));
 function showMode(){side();$('colors').hidden=TEAM;$('teams').hidden=!TEAM;$('how').textContent=MODES[MODE].how;$('goal').hidden=!TEAM;LIST.forEach((m,i)=>$('modes'+i).setAttribute('aria-pressed',String(m===MODE)))}
 choices('teams',['Auto','Red','Blue'],0,(b,v)=>b.textContent=v,(v,i)=>{me.t=i-1;side()});
-choices('modes',LIST,LIST.indexOf(MODE),(b,v)=>{const t=document.createElement('b'),n=document.createElement('span');t.textContent=MODES[v].n;n.textContent=MODES[v].map;b.append(t,n)},v=>{location.hash=link(v)});
+choices('modes',LIST,LIST.indexOf(MODE),(b,v)=>{const t=document.createElement('b'),n=document.createElement('span');t.textContent=MODES[v].n;n.textContent=MODES[v].map;b.append(t,n)},v=>{if(!ahead&&v!==MODE)switchTo(v)});
+history.replaceState(null,'',location.pathname+location.search+(CODE?'#'+CODE:''));
 LIST.forEach((m,i)=>{const b=document.createElement('button'),t=document.createElement('b'),n=document.createElement('span'),c=document.createElement('em');b.id='vote'+i;c.id='vc'+i;t.textContent=(i+1)+' '+MODES[m].n;n.textContent=MODES[m].map;b.append(t,n,c);b.addEventListener('click',()=>{vote(i);b.blur()});$('vote').append(b)});
 showMode();
 choices('colors',COLORS.slice(0,6),me.c,(b,v,i)=>{b.style.background=v;b.setAttribute('aria-label','Colour '+(i+1))},(v,i)=>{me.c=me.col=i;save('color',i)});
@@ -1113,18 +1116,17 @@ $('bFire').addEventListener('pointerdown',e=>{touchFire=true;look={id:e.pointerI
 for(const v of ['pointerup','pointercancel']){$('bFire').addEventListener(v,()=>touchFire=false);$('bJump').addEventListener(v,()=>touchJump=false);$('bDash').addEventListener(v,()=>touchDash=false)}
 
 // ---------- arena link ----------
-addEventListener('hashchange',()=>{if(hash().join()!==[MODE,CODE].join())location.reload()});
+addEventListener('hashchange',()=>{if(hash()[1]!==CODE)location.reload()});
 $('private').hidden=!!CODE;
-$('private').addEventListener('click',()=>{location.hash=(TEAM?MODE+'-':'')+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('')});
+$('private').addEventListener('click',()=>{location.hash=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('')});
 $('share1').addEventListener('click',async()=>{let ok=true;try{await navigator.clipboard.writeText(location.href)}catch{ok=false}$('share1').textContent=ok?'Link copied':location.href;setTimeout(()=>$('share1').textContent='Copy invite link',ok?2000:15000)});
 
 // ---------- start ----------
 const offline=()=>{online=false;text('net','Not connected to other players. You can still fight bots.')};
 async function connect(){
-  const want=ARENA,r=globalThis.openArena?await openArena(want).catch(e=>(console.error(e),null)):null;
-  if(want!==ARENA)return r?.leave();if(!r){claimAt=0;return offline()}
+  const r=globalThis.openArena?await openArena(ARENA).catch(e=>(console.error(e),null)):null;if(!r)return offline();
   room=r;if(on)claimAt=now()+1.2;
-  r.onConnection(v=>{if(room!==r)return;online=v;if(!v)text('net','Connecting…')},()=>{if(room===r){room=null;offline()}});send();
+  r.onConnection(v=>{online=v;if(!v)text('net','Connecting…')},()=>{room=null;offline()});send();
 }
 let ready=false;
 try{build();ready=true}catch(e){console.error(e);$('play').disabled=true;$('net').textContent='This browser could not start 3D graphics, so the game cannot run here.'}
