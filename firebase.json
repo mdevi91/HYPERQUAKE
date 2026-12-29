@@ -1,0 +1,12 @@
+{
+  "database": { "rules": "database.rules.json" },
+  "auth": { "providers": { "anonymous": true } },
+  "hosting": {
+    "public": "public",
+    "ignore": ["firebase.json", "**/.*"],
+    "headers": [
+      { "source": "**/*.@(html|js)", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0" }] },
+      { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0" }] }
+    ]
+  }
+}

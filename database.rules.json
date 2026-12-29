@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "arenas": {
+      "$arena": {
+        ".read": "auth != null && $arena.matches(/^[a-z0-9]{1,12}$/)",
+        "$player": {
+          ".write": "auth != null && $arena.matches(/^[a-z0-9]{1,12}$/) && $player.beginsWith('p-' + auth.uid + '-') && $player.length <= 60",
+          "$field": {
+            ".validate": "$field.matches(/^(on|n|c|m|rd|q|s|p|g|h|t)$/) && ((newData.isString() && newData.val().length <= 3000) || newData.isNumber())"
+          }
+        }
+      }
+    }
+  }
+}
