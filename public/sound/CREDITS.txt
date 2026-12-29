@@ -1,0 +1,8 @@
+All sounds here were mixed from recordings released under CC0 1.0 (public domain).
+No credit is required. Thank you to the authors:
+
+- Kenney, Sci-Fi Sounds: https://opengameart.org/content/sci-fi-sounds
+- kurt, Gunshots: https://opengameart.org/content/gunshots
+- SpringySpringo, Gun reload sounds: https://opengameart.org/content/gun-reload-sounds
+- Cosmo Myzrail Gorynych, Bleeps and Bloops: https://comigo.itch.io/bleeps-n-bloops
+  (through https://opengameart.org/content/150-combat-sound-effects)
