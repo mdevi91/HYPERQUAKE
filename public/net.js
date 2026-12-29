@@ -1,14 +1,14 @@
 // Shares each player's state through Firebase Realtime Database.
 // Every page writes only its own node, arenas/<arena>/<player>, and listens to the others.
 globalThis.openArena = async arena => {
-  firebase.initializeApp(FIREBASE_CONFIG);
+  if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
   const { user } = await firebase.auth().signInAnonymously();
   const db = firebase.database(), all = db.ref('arenas/' + arena);
   const id = 'p-' + user.uid + '-' + Math.random().toString(36).slice(2, 7), mine = all.child(id);
   const PACKED = ['q', 's', 'p', 'g', 'h']; // nested lists travel as JSON text
   const others = new Map(), sent = {};
   const self = { peer: id, sameTab: true, kind: 'viewer', presence: {}, updatedAt: 0 };
-  let list = [self], up = false, beat = 0, fail = null;
+  let list = [self], up = false, beat = 0, fail = null, left = false, link = null;
   const relist = () => { list = [self, ...others.values()]; };
 
   const heard = snap => {
@@ -45,12 +45,23 @@ globalThis.openArena = async arena => {
     },
     onConnection(change, failed) {
       fail = failed;
-      db.ref('.info/connected').on('value', async s => {
+      link = async s => {
+        if (left) return;
         if (!s.val()) { up = false; change(false); return; }
         await mine.onDisconnect().remove();
+        if (left) return;
         for (const k in sent) delete sent[k]; // the server dropped our node, so send everything again
         up = true; change(true);
-      });
+      };
+      db.ref('.info/connected').on('value', link);
+    },
+    // Used when a vote moves everyone to another map, which is another arena.
+    leave() {
+      left = true; up = false; fail = null;
+      all.off();
+      if (link) db.ref('.info/connected').off('value', link);
+      mine.remove().catch(() => {});
+      mine.onDisconnect().cancel().catch(() => {});
     }
   };
 };
