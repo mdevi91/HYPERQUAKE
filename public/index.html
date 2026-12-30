@@ -465,7 +465,7 @@ setMode(FIRST);
 // ---------- movement ----------
 function overlap(x,y,z){for(const b of BOX)if(x+R>b[0]&&x-R<b[0]+b[3]&&z+R>b[2]&&z-R<b[2]+b[5]&&y<b[4]-.001&&y+TALL>b[1])return b;return null}
 function accel(o,wx,wz,ws,a,dt){const add=ws-(o.vx*wx+o.vz*wz);if(add<=0)return;const s=Math.min(add,a*dt*ws);o.vx+=wx*s;o.vz+=wz*s}
-const PING=1.5; // seconds a ping shows everybody
+const PING=2.5; // seconds a ping shows everybody
 function ability(o,wx,wz){ // Shift. The jetpack lives in move()
   const q=mod(o);if(o.abT>0||!o.al||!q.cd)return false;
   if(q.ab==='Ping'){ // the owner sees every opponent through the walls and on the minimap for a moment; a bot walks to whoever is nearest
