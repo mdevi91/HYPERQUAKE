@@ -283,7 +283,7 @@ const BOTS=['Rusty','Moxie','Vandal','Grit','Tank','Snarl'];
 const MODELS=[
  // jump take-off speed, extra jumps in the air, air steering in the air, ab signature move, cd seconds until it is ready again
  {n:'HYC50',hp:75,sp:11,jump:8.4,air:4,ab:'Dash',cd:1.6,w:.52,h:.95,d:.26,r:.36,top:1.45,eye:1.25,note:'Dash. Fastest'},
- {n:'HYC200',hp:100,sp:9.2,jump:8,air:3,ab:'Grapple',cd:3,w:.46,h:1.6,d:.6,r:.4,top:1.9,eye:1.6,note:'Grapple cable. Quick'},
+ {n:'HYC200',hp:100,sp:9.2,jump:8,air:3,ab:'Ping',cd:10,w:.46,h:1.6,d:.6,r:.4,top:1.9,eye:1.6,note:'Ping shows everyone on the minimap. Quick'},
  {n:'HYC400',hp:130,sp:7.8,jump:7.7,air:3,ab:'Jetpack',cd:0,w:.76,h:1.65,d:.6,r:.48,top:1.95,eye:1.65,note:'Jetpack. Tough'},
  {n:'HYC1000',hp:170,sp:6.4,jump:7,air:1.5,ab:'Shield',cd:9,w:1.2,h:1.8,d:.75,r:.64,top:2.1,eye:1.75,note:'Shield. Slowest'}];
 const FUEL=1.5,SHIELD=150; // seconds of thrust; damage a shield soaks up before it breaks
@@ -465,19 +465,12 @@ setMode(FIRST);
 // ---------- movement ----------
 function overlap(x,y,z){for(const b of BOX)if(x+R>b[0]&&x-R<b[0]+b[3]&&z+R>b[2]&&z-R<b[2]+b[5]&&y<b[4]-.001&&y+TALL>b[1])return b;return null}
 function accel(o,wx,wz,ws,a,dt){const add=ws-(o.vx*wx+o.vz*wz);if(add<=0)return;const s=Math.min(add,a*dt*ws);o.vx+=wx*s;o.vz+=wz*s}
-const REACH=32;
-function pull(o,dt,jump){ // while the cable is out. Jump lets go early and keeps the speed
-  const h=o.hook,dx=h.x-o.x,dy=h.y-(o.y+1),dz=h.z-o.z,l=Math.hypot(dx,dy,dz);h.t-=dt;h.slow=l>h.d-3*dt?h.slow+dt:0;h.d=Math.min(h.d,l);
-  if(l<1.3||h.t<=0||h.slow>.15||jump&&!o.held){o.hook=null;o.rope=null;if(jump&&!o.held)o.vy=Math.max(o.vy,7);else{const f=Math.hypot(dx,dz)||1;o.vy=11;o.vx=dx/f*3;o.vz=dz/f*3;o.vault={x:dx/f,z:dz/f,t:.9}}return} // thrown up about 2.7 m, then forward over the ledge
-  const k=Math.min(1,dt*9);o.vx+=(dx/l*21-o.vx)*k;o.vy+=(dy/l*21-o.vy)*k+GRAV*dt;o.vz+=(dz/l*21-o.vz)*k;o.ground=false;
-}
+const PING=1.5; // seconds a ping shows everybody
 function ability(o,wx,wz){ // Shift. The jetpack lives in move()
   const q=mod(o);if(o.abT>0||!o.al||!q.cd)return false;
-  if(q.ab==='Grapple'){ // the charging cable flies to whatever is aimed at and pulls its owner there
-    const d=dir(o.yaw,o.pitch),p=[o.x,o.y+eyeOf(o),o.z],t=rayWorld(p,d,REACH);if(t>=REACH-.01||t<2)return false;
-    const h=[p[0]+d[0]*t,p[1]+d[1]*t,p[2]+d[2]*t];o.hook={x:h[0],y:h[1],z:h[2],t:1.6,d:99,slow:0};
-    const e=[HOOK,r2(h[0]),r2(h[1]),r2(h[2]),0,0,0,0];if(o===me){me.s.push([++me.sid,...e]);if(me.s.length>10)me.s.shift()}else for(const [id,b] of F)if(b===o){H.s.push([++H.sid,id,...e]);if(H.s.length>14)H.s.shift()}
-    o.rope={x:h[0],y:h[1],z:h[2],t:now()+1.6}
+  if(q.ab==='Ping'){ // everybody shows up on the owner's minimap for a moment; a bot walks to whoever is nearest
+    o.ping=now();
+    if(o!==me){const f=[...F.values(),...(on?[me]:[])].filter(p=>p!==o&&p.al&&!(TEAM&&p.c===o.c)&&!(COOP&&!isZombie(p))).sort((a,b)=>Math.hypot(a.x-o.x,a.z-o.z)-Math.hypot(b.x-o.x,b.z-o.z))[0];if(!f)return false;o.goal=cell(f.x,f.z);o.path=route(f.x,f.z);o.goalT=now()+6}
   }
   else if(q.ab==='Dash'){let l=Math.hypot(wx,wz);if(l<.1){wx=-Math.sin(o.yaw);wz=-Math.cos(o.yaw);l=1}o.vx=wx/l*22;o.vz=wz/l*22;o.vy=Math.max(o.vy,2.5);o.ground=false}
   else{o.sh=4;o.shHp=SHIELD}
@@ -491,8 +484,6 @@ function move(o,DT,wx,wz,jump){
   const q=mod(o);o.abT=Math.max(0,(o.abT||0)-DT);if(o.sh>0)o.sh=Math.max(0,o.sh-DT);
   const n=Math.ceil(DT/.012),dt=DT/n,l=Math.hypot(wx,wz),ws=Math.min(1,l)*q.sp*(o.shock>now()?.4:1);if(l){wx/=l;wz/=l}
   for(let i=0;i<n;i++){
-    if(o.hook)pull(o,dt,jump);
-    if(o.vault){const v=o.vault,s=o.vx*v.x+o.vz*v.z;v.t-=dt;if(v.t<=0||o.ground&&o.vy<=0)o.vault=null;else if(s<3){o.vx+=v.x*(3-s);o.vz+=v.z*(3-s)}}
     if(o.ground&&jump){o.vy=q.jump;o.ground=false;o.jumped=1}
     if(q.ab==='Jetpack'){ // hold Shift, or press Space again in the air and hold it
       o.fuel??=FUEL;if(!jump)o.jetOn=false;else if(!o.held&&!o.ground)o.jetOn=true;
@@ -570,10 +561,24 @@ function lot(){ // the whole floor as one picture: asphalt, bays, arrows
 }
 function signTex(){const k=document.createElement('canvas');k.width=k.height=256;const g=k.getContext('2d');g.fillStyle='#1d5fa8';g.fillRect(0,0,256,256);g.strokeStyle='#fff';g.lineWidth=10;g.strokeRect(14,14,228,228);g.fillStyle='#fff';g.font='700 190px Roboto,sans-serif';g.textAlign='center';g.fillText('P',132,196);return new THREE.CanvasTexture(k)}
 // Joins many still shapes into one mesh, so the graphics card draws them in one go
+// The look of the weapons for the whole map: stronger colours and a thin slate line along every edge.
+// The line is drawn by the surface itself from `edge`, the place on the side of a box from 0 to 1, so it costs no triangles
+function toon(m){
+  if(!m.isMeshLambertMaterial||m.transparent||m.toon)return m;m.toon=true;const was=m.onBeforeCompile,key=m.customProgramCacheKey();
+  m.customProgramCacheKey=()=>'toon'+key;m.onBeforeCompile=(q,r)=>{was.call(m,q,r);
+    q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 edge;varying vec2 vEdge;').replace('#include <begin_vertex>','#include <begin_vertex>\nvEdge=edge;');
+    q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vEdge;')
+     .replace('#include <specularmap_fragment>',`{float g=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=clamp(mix(vec3(g),diffuseColor.rgb,1.28)*1.05,0.,1.);
+      vec2 f=max(fwidth(vEdge),1e-6),d=min(vEdge,1.-vEdge)/f,k=(1.-smoothstep(.7,1.7,d))*(1.-smoothstep(.03,.1,f));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.155,.19),max(k.x,k.y)*.8);}
+#include <specularmap_fragment>`)};
+  return m;
+}
 function baker(mat,cast=true){
-  const P=[],N=[],U=[],C=[],c=new THREE.Color;
-  return{put(geo,x,y,z,col='#ffffff'){const g=geo.index?geo.toNonIndexed():geo;g.translate(x,y,z);c.set(col);const a=g.attributes;for(let i=0;i<a.position.count;i++){P.push(a.position.getX(i),a.position.getY(i),a.position.getZ(i));N.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));U.push(a.uv.getX(i),a.uv.getY(i));C.push(c.r,c.g,c.b)}},
-    done(){const g=new THREE.BufferGeometry;for(const [n,v,k] of [['position',P,3],['normal',N,3],['uv',U,2],['color',C,3]])g.setAttribute(n,new THREE.Float32BufferAttribute(v,k));const m=new THREE.Mesh(g,mat);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m}};
+  const P=[],N=[],U=[],C=[],E=[],c=new THREE.Color;toon(mat);
+  return{put(geo,x,y,z,col='#ffffff'){const n=geo.attributes.position.count,e=new Float32Array(n*2).fill(.5);if(geo.type==='BoxGeometry'&&n===24)for(let i=0;i<24;i++){e[i*2]=i&1;e[i*2+1]=i&2?0:1}geo.setAttribute('edge',new THREE.BufferAttribute(e,2));
+      const g=geo.index?geo.toNonIndexed():geo;g.translate(x,y,z);c.set(col);const a=g.attributes;for(let i=0;i<a.position.count;i++){P.push(a.position.getX(i),a.position.getY(i),a.position.getZ(i));N.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));U.push(a.uv.getX(i),a.uv.getY(i));E.push(a.edge.getX(i),a.edge.getY(i));C.push(c.r,c.g,c.b)}},
+    done(){const g=new THREE.BufferGeometry;for(const [n,v,k] of [['position',P,3],['normal',N,3],['uv',U,2],['color',C,3],['edge',E,2]])g.setAttribute(n,new THREE.Float32BufferAttribute(v,k));const m=new THREE.Mesh(g,mat);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m}};
 }
 // The same in squares of 35 m, so whatever is behind the player is not drawn at all
 function chunks(mat,cast=true){const B=new Map;return{put(g,x,y,z,c){const k=Math.floor(x/35)+','+Math.floor(z/35);let b=B.get(k);if(!b)B.set(k,b=baker(mat,cast));b.put(g,x,y,z,c)},done(){for(const b of B.values())b.done()}}}
@@ -956,7 +961,7 @@ function kit(o){o.own=GUNS.map(g=>g.max===Infinity);o.ammo=GUNS.map(g=>g.max===I
 function place(o){
   const foes=[...F.values(),...(on?[me]:[])].filter(q=>q!==o&&q.al&&!(TEAM&&q.c===o.c)),far=s=>foes.length?Math.min(24,...foes.map(q=>Math.hypot(q.x-s[0],q.z-s[1])))+rnd(0,5):Math.random();
   const s=SPAWNS.filter((_,i)=>!TEAM||i%2===team(o)).map(s=>[far(s),s]).sort((a,b)=>b[0]-a[0])[0][1];
-  Object.assign(o,{x:s[0]+.5,z:s[1]+.5,vx:0,vy:0,vz:0,hp:mod(o).hp,al:1,inv:1.5,cool:.3,spin:0,abT:0,sh:0,hook:null,rope:null,vault:null,shock:0,tase:null,stab:-9,lunge:0,fuel:FUEL,jetKey:false,ground:false,yaw:Math.atan2(s[0],s[1])});o.y=topAt(o.x,o.z);kit(o);
+  Object.assign(o,{x:s[0]+.5,z:s[1]+.5,vx:0,vy:0,vz:0,hp:mod(o).hp,al:1,inv:1.5,cool:.3,spin:0,abT:0,sh:0,shock:0,tase:null,stab:-9,lunge:0,fuel:FUEL,jetKey:false,ground:false,yaw:Math.atan2(s[0],s[1])});o.y=topAt(o.x,o.z);kit(o);
 }
 function spawnMe(){streak=0;place(me);me.pitch=0;me.eye=me.y+eyeOf(me);me.prevW=0}
 let streak=0,multi=0,lastFrag=-9,fragMsg={t:-9,m:''};
@@ -964,7 +969,7 @@ function fragged(n){const T=now();multi=T-lastFrag<3?multi+1:1;lastFrag=T;streak
   const m=multi>1?['','','Double kill!','Multi kill!','Ultra kill!'][multi]||'Monster kill!':{5:'Killing spree!',10:'Rampage!',15:'Dominating!',20:'Unstoppable!'}[streak]||'';fragMsg={t:T,m:'You fragged '+n+(m?'\n'+m:'')};if(m)snd(400,1200,.4,'sawtooth',.1)}
 function drown(o,id){ // the river takes everybody, whatever health, shield or spawn protection they have
   if(o.y>-1.5||!o.al)return false;spray(o.x,0,o.z,'#dff6f2',40,6);snd(260,60,.5,'sine',.2,o===me?null:o);
-  Object.assign(o,{y:0,vx:0,vy:0,vz:0,hook:null,rope:null,vault:null,hp:0,al:0,dieAt:now(),by:'',wet:now()});o.ds++;died(id,o,'');return true}
+  Object.assign(o,{y:0,vx:0,vy:0,vz:0,hp:0,al:0,dieAt:now(),by:'',wet:now()});o.ds++;died(id,o,'');return true}
 function died(id,o,by){
   spray(o.x,o.y+1,o.z,COLORS[o.c],40,7);spray(o.x,o.y+1,o.z,'#b3151a',30,6);snd(400,60,.5,'sawtooth',.12,o===me?null:o);
   if(isZ(id));else if(by===id||!by)feed.push([now(),nameOf(id)+(now()-(o.wet??-99)<.3?' drowned':' blew up')]);else feed.push([now(),nameOf(by)+' fragged '+nameOf(id)]);if(feed.length>5)feed.shift();
@@ -1094,7 +1099,7 @@ function goalHud(){
 }
 
 // ---------- zombies: the page that runs the bots also runs the waves ----------
-const isZ=id=>/^bot[1-9]\d$/.test(id),WAVES=10,HORDE=18,ZAP=12,BURST=13,BEAM=14,HOOK=15;
+const isZ=id=>/^bot[1-9]\d$/.test(id),WAVES=10,HORDE=18,ZAP=12,BURST=13,BEAM=14;
 const standing=()=>[...F,...(on?[[myId,me]]:[])].filter(([i,o])=>!isZ(i)&&o.al),horde=()=>[...F].filter(([i])=>isZ(i));
 const mayReturn=()=>!COOP||G.v.t>0; // the fallen come back between waves
 let lanes={},edge=[],seenWave='';
@@ -1188,7 +1193,7 @@ const SHOPS=[['BISTRO','#d9d3c5','#8a2f24'],['CARROZZERIA','#c9b7a0','#2f3539'],
 const grimy=(m,ribs)=>{m.customProgramCacheKey=()=>'grimy'+!!ribs;m.onBeforeCompile=q=>{q.uniforms.uN={value:noiseTex()};
   q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vAt,vUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAt=(modelMatrix*vec4(position,1.)).xyz;vUp=normal;');
   q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vAt,vUp;uniform sampler2D uN;float n1(vec2 p){return texture2D(uN,p/64.).r;}')
-   .replace('#include <color_fragment>','#include <color_fragment>\n{float wall=1.-abs(vUp.y);vec2 s=abs(vUp.y)>.5?vAt.xz:vec2(vAt.x+vAt.z,vAt.y);float a=n1(s*.35)*.6+n1(s*1.7+7.)*.4,b=n1(s*vec2(14.,14.)),r=n1(vec2(s.x*5.,s.y*.35));diffuseColor.rgb*=(.84+.2*a)*(.96+.07*b)*(1.-wall*.1*smoothstep(.55,.95,r))*(1.-wall*.22*(1.-smoothstep(0.,.9,vAt.y)));'+(ribs?'float u=(abs(vUp.x)>.5?vAt.z:vAt.x)*2.,k=clamp(1.2-fwidth(u)*2.,0.,1.);diffuseColor.rgb*=1.-k*.2*smoothstep(.30,.5,abs(fract(u)-.5));':'')+'}')};return m};
+   .replace('#include <color_fragment>','#include <color_fragment>\n{float wall=1.-abs(vUp.y);vec2 s=abs(vUp.y)>.5?vAt.xz:vec2(vAt.x+vAt.z,vAt.y);float a=n1(s*.35)*.6+n1(s*1.7+7.)*.4,r=n1(vec2(s.x*5.,s.y*.35));diffuseColor.rgb*=(.94+.1*a)*(1.-wall*.04*smoothstep(.55,.95,r))*(1.-wall*.14*(1.-smoothstep(0.,.9,vAt.y)));'+(ribs?'float u=(abs(vUp.x)>.5?vAt.z:vAt.x)*2.,k=clamp(1.2-fwidth(u)*2.,0.,1.);diffuseColor.rgb*=1.-k*.2*smoothstep(.30,.5,abs(fract(u)-.5));':'')+'}')};return m};
 function railing(B,k,x0,z0,x1,z1,y,h,c,wall=0){ // posts, two rails and thin bars along any line
   const l=Math.hypot(x1-x0,z1-z0),a=Math.atan2(-(z1-z0),x1-x0),bar=(w,t,d,u,v,col)=>{const g=new THREE.BoxGeometry(w,t,d);g.rotateY(a);k.put(g,x0+(x1-x0)*u/l,y+v,z0+(z1-z0)*u/l,col)};
   if(wall){bar(l+.2,wall,.24,l/2,wall/2,'#b5b1a6');bar(l+.24,.06,.3,l/2,wall+.03,'#cbc8be')}
@@ -1240,11 +1245,11 @@ function bolzano(){ // the industrial quarter on a clear morning. North is -z: r
   let shop=0;const leaves=(k,x,y,z,r,n,fine)=>{for(let i=0;i<n;i++){const a=i*2.4,u=1-2*(i+.5)/n,q=Math.sqrt(1-u*u)*r*.8,g=new THREE.IcosahedronGeometry(r*rnd(.5,.7),fine),p=g.attributes.position;for(let j=0;j<p.count;j++){const f=1+Math.sin(p.getX(j)*9+i)*Math.sin(p.getY(j)*8+i*2)*Math.sin(p.getZ(j)*9)*.35;p.setXYZ(j,p.getX(j)*f,p.getY(j)*f,p.getZ(j)*f)}k.put(g,x+Math.cos(a)*q,y+u*r*.85,z+Math.sin(a)*q,['#4c7a37','#5b8c40','#6a9a48','#3f6b30'][(i+(u>0?1:0))%4])}};
   BOX.forEach((b,i)=>{const [x,y,z,w,top,d,k]=b,cx=x+w/2,cz=z+d/2,h=top-y,cy=y+h/2,s=cz<0?-1:1;
     if(k==='car'||k==='van'||k==='truck')return vehicle(b,i,paint);
-    if(k==='hall'){B(sheetM,w,h,d,cx,cy,cz,'#e6e9e6');const a=w>d;if(top>=7)B(paint,w+.16,.34,d+.16,cx,top-.17,cz,'#8fc4ad');if(!y)B(paint,w+.06,.5,d+.06,cx,.25,cz,'#7d858b');else B(glow,a?w:d+.1,.14,a?d+.1:w,cx,y+.07,cz,'#35c46a');
+    if(k==='hall'){B(sheetM,w,h,d,cx,cy,cz,'#eef3f4');const a=w>d;if(top>=7)B(paint,w+.16,.34,d+.16,cx,top-.17,cz,'#4fc79a');if(!y)B(paint,w+.06,.5,d+.06,cx,.25,cz,'#7d858b');else B(glow,a?w:d+.1,.14,a?d+.1:w,cx,y+.07,cz,'#35c46a');
       // ribbed sheet metal
       const n=Math.floor((a?w:d)/2.4);if(Math.max(w,d)>4)for(let q=0;q<n;q++){const p=((a?w:d)-n*2.4)/2+q*2.4+1.2,P=(e,t,o,c)=>a?B(paint,e,t,d+o,x+p,top-2.3,cz,c):B(paint,w+o,t,e,cx,top-2.3,z+p,c);P(2.1,1.3,.1,'#f1f3f1');P(1.86,1.06,.13,'#3b5566');P(.07,1.06,.16,'#f1f3f1');P(1.86,.05,.16,'#f1f3f1')}
       if(y&&top<9.1&&(a?w:d)>=4){for(let q=0;q<3;q++)a?B(paint,w,.36,d*.5,cx,y-.2-q*.02,cz,'#b9c2c4'):B(paint,w*.5,.36,d,cx,y-.2-q*.02,cz,'#b9c2c4');for(const e of [-.16,.16])a?B(paint,.16,4,d+.2,cx+e*w*3.1,2,cz,'#ffc81f'):B(paint,w+.2,4,.16,cx,2,cz+e*d*3.1,'#ffc81f')}return}
-    if(k==='hroof'||k==='slate'){const dark=k==='slate';B(sheetM,w,h,d,cx,cy,cz,dark?'#4b5157':'#b3b8b6');if(dark)for(let q=.8;q<d;q+=.8)B(paint,w,.03,.05,cx,top+.02,z+q,'#3c4247');if(w<9&&d===2)B(paint,.2,.5,2.02,x+w-.08,top-.24,cz,'#8fc4ad');for(let q=4;q<w-2;q+=9)for(let r=3;r<d;r+=5)B(glow,4,.08,.4,x+q,y-.05,z+r,'#ffffff');return}
+    if(k==='hroof'||k==='slate'){const dark=k==='slate';B(sheetM,w,h,d,cx,cy,cz,dark?'#46566b':'#bcc8ce');if(dark)for(let q=.8;q<d;q+=.8)B(paint,w,.03,.05,cx,top+.02,z+q,'#3c4247');if(w<9&&d===2)B(paint,.2,.5,2.02,x+w-.08,top-.24,cz,'#4fc79a');for(let q=4;q<w-2;q+=9)for(let r=3;r<d;r+=5)B(glow,4,.08,.4,x+q,y-.05,z+r,'#ffffff');return}
     if(k==='saw'){B(paint,w,.3,d,cx,y+.15,cz,'#cfd5d5');const g=new THREE.CylinderGeometry(d*.5,d*.5,w-.1,14,1,false,0,Math.PI);g.rotateZ(Math.PI/2);g.scale(1,(h-.3)/(d*.5),1);g.rotateX(0);const f=g.toNonIndexed();f.computeBoundingBox();if(f.boundingBox.min.y<-.1)f.rotateX(Math.PI);f.computeBoundingBox();f.translate(0,-f.boundingBox.min.y,0);paint.put(f,cx,y+.3,cz,'#9fc0cc');for(let q=0;q<=w;q+=1.5)B(paint,.1,h-.12,d*.6,x+Math.min(w-.05,q),y+(h-.12)/2,cz,'#e8ecec');return} // barrel rooflight
     if(k==='fence'||k==='guard')return;
     if(k==='crane'){const c='#e8a51e',Y=top+3;B(paint,3.2,.5,3.2,cx,.25,cz,'#a9a79f');for(const e of [-.8,.8])for(const f of [-.8,.8])B(paint,.2,Y,.2,cx+e,Y/2,cz+f,c);for(let q=0;q<Y-1.6;q+=1.6)for(const e of [-.8,.8]){const g=new THREE.BoxGeometry(.1,2.26,.1);g.rotateZ(q%3.2<1?.785:-.785);paint.put(g,cx,q+.8,cz+e,c);const f=new THREE.BoxGeometry(.1,2.26,.1);f.rotateX(q%3.2<1?.785:-.785);paint.put(f,cx+e,q+.8,cz,c)}
@@ -1355,7 +1360,7 @@ function grill(){ // night at the motorway service area
 
 // ---------- shooting: the shooter decides what a bullet hit, the target takes the damage ----------
 function shot(owner,w,x,y,z,yaw,pitch,tgt,head){
-  if(w===HOOK){const o=who(owner);if(o&&o!==me&&!o.hook){o.rope={x,y,z,t:now()+1.6};snd(500,1500,.22,'triangle',.12,o)}return}
+
   if(w===BURST)return boom({w,by:'',x,y,z});
   if(w===COMBO){const near=projs.filter(p=>p.w===BALL&&p.by===owner).map(p=>[Math.hypot(p.x-x,p.y-y,p.z-z),p]).sort((a,b)=>a[0]-b[0])[0];
     if(near){if(near[1].m)scene.remove(near[1].m);projs=projs.filter(p=>p!==near[1])}boom({w,by:owner,x,y,z});return}
@@ -1392,7 +1397,7 @@ function trigger(o,id,a={}){ // fires the held weapon of a fighter this page con
   if(id===myId){me.s.push([++me.sid,...e]);if(me.s.length>10)me.s.shift()}else{H.s.push([++H.sid,id,...e]);if(H.s.length>14)H.s.shift()}
   shot(id,...e);
 }
-const okShot=(id,a)=>shot(id,num(a[0],0,HOOK)|0,num(a[1],-SX,SX),num(a[2],0,30),num(a[3],-SZ,SZ),num(a[4],-4,4),num(a[5],-1.6,1.6),typeof a[6]==='string'?a[6]:0,num(a[7],0,16)|0);
+const okShot=(id,a)=>shot(id,num(a[0],0,BEAM)|0,num(a[1],-SX,SX),num(a[2],0,30),num(a[3],-SZ,SZ),num(a[4],-4,4),num(a[5],-1.6,1.6),typeof a[6]==='string'?a[6]:0,num(a[7],0,16)|0);
 function stepProjs(dt){
   projs=projs.filter(p=>{
     p.t-=dt;const n=Math.ceil(dt/.008),h=dt/n;let dead=p.t<=0,gone=false;const fat=p.w===BALL?.45:.1;
@@ -1478,9 +1483,9 @@ function botStep(o,id,dt){
     if(T>o.react&&o.cool<=0&&o.inv<1&&!winner&&Math.abs(wrap(yaw-o.yaw))<.12&&!(o.w>3&&o.w<6&&d<3)&&o.ammo[o.w]>0){o.pitch=pitch;trigger(o,id);o.cool*=o.w<3?1.5:1.25}
   }
   o.yaw=wrap(o.yaw+clamp(wrap(yaw-o.yaw),-7*dt,7*dt));o.pitch+=(pitch-o.pitch)*Math.min(1,dt*8);
-  if(o.hook)wx=wz=0;if(o.fly)wx=wz=0;else if(!(o.abT>0)&&!MAP.wet?.(o.x,o.z,-12)&&(o.m!==1||f&&!o.load&&Math.hypot(f.x-o.x,f.z-o.z)>9)&&Math.random()<dt*(o.m===3?(f?.8:0):f?.5:.25))ability(o,wx,wz);
+  if(o.fly)wx=wz=0;else if(!(o.abT>0)&&!MAP.wet?.(o.x,o.z,-12)&&(o.m!==1||!f&&!o.load)&&Math.random()<dt*(o.m===3?(f?.8:0):f?.5:.25))ability(o,wx,wz);
   if(o.m===2){if(o.jetKey?Math.random()<dt*2:f&&o.fuel>1&&Math.random()<dt*.35)o.jetKey=!o.jetKey;if(o.fuel<=0)o.jetKey=false}
-  if(MAP.wet?.(o.x+wx*1.6,o.z+wz*1.6,-.6)&&!o.hook){wx=-.64;wz=-.77;jump=false} // keep away from the river
+  if(MAP.wet?.(o.x+wx*1.6,o.z+wz*1.6,-.6)){wx=-.64;wz=-.77;jump=false} // keep away from the river
   const px=o.x,pz=o.z;move(o,dt,wx,wz,jump);
   o.stuck=Math.hypot(o.x-px,o.z-pz)<dt*1.2?(o.stuck||0)+dt:0;if(o.stuck>.8){o.stuck=0;o.goalT=0;o.str=-(o.str||1);if(o.ground){o.vy=8;o.ground=false}}
   if(!drown(o,id))grab(o,id);
@@ -1602,7 +1607,7 @@ function step(dt){
   const sn=Math.sin(me.yaw),cs=Math.cos(me.yaw);
   const wx=-sn*f+cs*s,wz=-cs*f-sn*s;
   me.jetKey=held('abil')||touchDash;
-  if(me.jetKey&&ability(me,wx,wz)){spray(me.x,me.y+.4,me.z,'#3dffd8',18,4);if(me.sh>0)snd(220,660,.35,'sine',.2);else if(me.hook)snd(500,1500,.22,'triangle',.2);else snd(1400,150,.3,'noise',.35)}
+  if(me.jetKey&&ability(me,wx,wz)){spray(me.x,me.y+.4,me.z,'#3dffd8',18,4);if(me.sh>0)snd(220,660,.35,'sine',.2);else if(mod(me).ab==='Ping'){snd(1500,1450,.5,'sine',.22);setTimeout(()=>snd(1500,1450,.6,'sine',.08),260)}else snd(1400,150,.3,'noise',.35)}
   if(me.jetting&&(me.jetS=(me.jetS||0)-dt)<=0){me.jetS=.07;snd(700,350,.12,'noise',.16);spray(me.x,me.y+.1,me.z,'#ffb03a',2,2)}
   move(me,dt,wx,wz,held('jump')||touchJump);if(drown(me,myId))return;
   if(me.jumped){snd(180,260,.09,'triangle',.08);me.jumped=0}
@@ -1674,8 +1679,6 @@ function draw(t,dt){
     {const k=o.w===TASER?thrust(o):0;o.arm.scale.z=1+.9*k;o.hold.scale.z=1/o.arm.scale.z;o.hold.rotation.z=.75*k;o.top.rotation.x=-.28*k}
     if(DRUM[o.w]&&o.hold.children[0])animateDrum(o.hold.children[0],o,o.w,dt);
   }
-  for(const o of [...F.values(),me])if(o.rope){const p=o.rope;if(!o.al||now()>p.t||o!==me&&!o.hook&&Math.hypot(p.x-o.x,p.y-o.y-1,p.z-o.z)<2){o.rope=null;continue} // charging cables that are out
-    const a=o===me?[me.x+Math.cos(me.yaw)*.3,me.y+.9,me.z-Math.sin(me.yaw)*.3]:[o.x,o.y+1.1,o.z];trail(a,[p.x,p.y,p.z],'#15181a',.07,.03);trail([p.x,p.y+.15,p.z],[p.x,p.y-.2,p.z],'#3dffd8',.16,.03)}
   for(const o of [...F.values(),me]){
     if(o.al&&o.shock>now()&&Math.random()<.5)spray(o.x,o.y+rnd(.4,1.6),o.z,Math.random()<.5?'#bfe6ff':'#3dffd8',2,3);
     const q=o.tase;if(!q)continue;if(!o.al||now()>q.t){o.tase=null;continue} // lightning from the plug into whoever was stabbed
@@ -1720,19 +1723,20 @@ function mapPicture(){
   g.strokeStyle='#ffffffb0';g.lineWidth=.6;g.strokeRect(-SX+.3,-SZ+.3,SX*2-.6,SZ*2-.6);return k;
 }
 function minimap(){
-  const c=$('map'),T=now();set('map',mapOn,v=>{c.hidden=!v;c.style.display=v?'':'none'});if(!mapOn||T<mapT)return;mapT=T+.03;
+  const c=$('map'),T=now(),ping=T-(me.ping??-9),seen=ping<PING&&!!me.al;set('map',mapOn||seen,v=>{c.hidden=!v;c.style.display=v?'':'none'});if(!(mapOn||seen)||T<mapT)return; // a ping also opens a hidden mapmapT=T+.03;
   const W=c.clientWidth;if(!W)return;const pr=Math.min(2,devicePixelRatio||1),px=Math.round(W*pr);if(c.width!==px)c.width=c.height=px;
   if(mapOf!==MODE){mapOf=MODE;mapPic=mapPicture()}
   const g=c.getContext('2d'),half=W/2,far=SX>45?38:28,u=half/far,cs=Math.cos(me.yaw),sn=Math.sin(me.yaw);
   g.setTransform(pr,0,0,pr,half*pr,half*pr);g.clearRect(-half,-half,W,W);
   g.save();g.beginPath();g.arc(0,0,half,0,7);g.clip();g.rotate(me.yaw);g.scale(u,u);g.translate(-me.x,-me.z);g.drawImage(mapPic,-SX,-SZ,SX*2,SZ*2);g.restore();
   const at=(x,z,edge)=>{const dx=(x-me.x)*u,dz=(z-me.z)*u;let a=dx*cs-dz*sn,b=dx*sn+dz*cs;const l=Math.hypot(a,b),m=half-8;if(l>m){if(!edge)return null;a*=m/l;b*=m/l}return[a,b]};
+  if(seen){g.strokeStyle='#3dffd8';g.lineWidth=3;for(const d of [0,.5]){const k=(ping+d)%1;g.globalAlpha=1-k;g.beginPath();g.arc(0,0,k*(half-4),0,7);g.stroke()}g.globalAlpha=1} // rings run outward while it lasts
   g.lineWidth=1.5;g.strokeStyle='#000c';
   const mark=(x,z,col,txt)=>{const [a,b]=at(x,z,true);g.fillStyle=col;g.beginPath();g.rect(a-7,b-7,14,14);g.fill();g.stroke();g.fillStyle='#111';g.font='700 11px Roboto,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,a,b+.5)};
   ZONES.forEach((z,i)=>mark(z.x,z.z,G.z[i].o<0?'#ffffff':COLORS[TC[G.z[i].o]],z.n));FLAGS.forEach((_,i)=>mark(G.f[i].x,G.f[i].z,COLORS[TC[i]],'G'));
   for(const [id,o] of F){
-    if(!o.al)continue;const pal=ally(id,myId),z=isZ(id);if(!pal&&!z&&!(T-(o.loud??-9)<1.5))continue;
-    const p=at(o.x,o.z,pal);if(!p)continue;const [a,b]=p,h=o.y-me.y;g.globalAlpha=pal||z?1:Math.min(1,(1.5-(T-o.loud))*2);g.fillStyle=TEAM?COLORS[o.c]:pal?'#3dffd8':'#ff4a3a';
+    if(!o.al)continue;const pal=ally(id,myId),z=isZ(id);const shots=T-(o.loud??-9);if(!pal&&!z&&!seen&&!(shots<1.5))continue;
+    const p=at(o.x,o.z,pal||seen);if(!p)continue;const [a,b]=p,h=o.y-me.y;g.globalAlpha=pal||z?1:Math.min(1,Math.max(seen?PING-ping:0,1.5-shots)*3);g.fillStyle=TEAM?COLORS[o.c]:pal?'#3dffd8':'#ff4a3a';
     g.beginPath();if(Math.abs(h)>2.5){const s=h>0?1:-1;g.moveTo(a,b-6*s);g.lineTo(a+5.5,b+4*s);g.lineTo(a-5.5,b+4*s);g.closePath()}else g.arc(a,b,4.5,0,7);g.fill();g.stroke();g.globalAlpha=1} // a triangle points up or down to another floor
   g.fillStyle='#02fd32';g.beginPath();g.moveTo(0,-8);g.lineTo(6,6);g.lineTo(0,3);g.lineTo(-6,6);g.closePath();g.fill();g.stroke();
 }
@@ -1844,7 +1848,7 @@ function resume(){closePause();if(me.al||winner)grabMouse()}
 function showBinds(){
   for(const a in ACTS){const b=$('b-'+a);b.className=waiting===a?'wait':'';b.lastChild.textContent=waiting===a?'Press a key':keyName(bind[a])}
   const k=a=>keyName(bind[a]);
-  $('keys').textContent=[k('fwd'),k('left'),k('back'),k('right')].join(' ')+' to move, mouse aims, '+k('fire')+' fires, '+k('jump')+' jumps (hold it to keep speed), '+k('abil')+' dashes, grapples, flies or shields depending on your charger, '+k('w0')+' to '+k('w7')+' or the wheel picks a weapon, '+k('last')+' goes back to the last one, '+k('chat')+' opens chat, '+k('scores')+' shows the scores, '+k('zoom')+' is the alternate fire: pistols turn sideways and shoot fast but wild, machine gun steadies, rifle zooms in closer the longer you hold, grenades and rockets load up to three, laser shoots a plasma ball (hit it with the laser for a huge blast), minigun runs hot. Esc opens the menu, where you can change all of this. Teal pads throw you onto the ledges, purple lights take you up the towers.';
+  $('keys').textContent=[k('fwd'),k('left'),k('back'),k('right')].join(' ')+' to move, mouse aims, '+k('fire')+' fires, '+k('jump')+' jumps (hold it to keep speed), '+k('abil')+' dashes, pings (everybody shows on the minimap for a moment), flies or shields depending on your charger, '+k('w0')+' to '+k('w7')+' or the wheel picks a weapon, '+k('last')+' goes back to the last one, '+k('chat')+' opens chat, '+k('scores')+' shows the scores, '+k('zoom')+' is the alternate fire: pistols turn sideways and shoot fast but wild, machine gun steadies, rifle zooms in closer the longer you hold, grenades and rockets load up to three, laser shoots a plasma ball (hit it with the laser for a huge blast), minigun runs hot. Esc opens the menu, where you can change all of this. Teal pads throw you onto the ledges, purple lights take you up the towers.';
 }
 function rebind(code){
   const a=waiting;waiting='';
