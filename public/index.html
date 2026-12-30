@@ -93,11 +93,10 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 #armory li{display:grid;grid-template-columns:92px 1fr auto;gap:0 14px;align-items:center;padding:9px 0;border-top:1px solid #656565}
 #armory img{width:92px;height:42px;object-fit:contain}#armory b{font-weight:500}#armory p{margin:1px 0 0;font-size:14px;line-height:1.35;color:#ffffffb3}
 #armory em{margin-left:8px;padding:1px 7px;border-radius:9px;background:#2c4a32;color:var(--gold);font:500 12px/1.4 Roboto,sans-serif}#armory .type{display:flex;align-items:center;gap:10px;padding:10px 0 0;font-weight:500;color:var(--t)}#armory .type svg{width:24px;height:24px}#armory .type+li{border-top:0}#armory i{min-width:26px;padding:3px 0;border-radius:4px;background:#2b2b2b;box-shadow:inset 0 0 0 1px var(--t);color:var(--t);text-align:center;font-style:normal}
-#start button{flex:1}#start button:disabled{cursor:default}#start button:disabled:not([aria-pressed=true]){opacity:.4}
 #onRow{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:10px 0 0;padding:10px 0;border-top:1px solid #656565}#onRow .lab{margin:0;color:#fff}#onRow button{flex:none}
 #menu #armory .sw{position:relative;width:52px;min-height:44px;padding:0;background:none}#armory .sw::before{content:"";position:absolute;left:4px;top:10px;width:44px;height:24px;border-radius:12px;background:#232323;box-shadow:inset 0 0 0 2px #8a8a8a}#armory .sw::after{content:"";position:absolute;left:9px;top:15px;width:14px;height:14px;border-radius:50%;background:#a8a8a8;transition:transform .12s}
 #armory .sw[aria-checked=true]::before{background:var(--t);box-shadow:none}#armory .sw[aria-checked=true]::after{background:#14181c;transform:translateX(20px)}#armory .sw:disabled{cursor:default;opacity:.5}#armory .type .sw{margin-left:auto}
-#armory .off>img,#armory .off>div{opacity:.38;filter:grayscale(1)}#armory .stuck p::after{content:" Has to stay on: everybody needs one weapon that never runs out.";color:#fff}
+#armory .off>img,#armory .off>div{opacity:.38;filter:grayscale(1)}#armory .basic p::after{content:" Everybody always starts with it.";color:#fff}
 #guns .cap{pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;height:20px;border-radius:4px;background:var(--pane);box-shadow:inset 0 -3px 0 var(--t);padding-bottom:2px;color:var(--t);font:500 14px/1 Roboto,sans-serif}#guns .cap b{font-weight:500}#guns .cap svg{width:15px;height:15px}
 #guns .slot:has([aria-pressed=true]) .cap{background:var(--t);color:#14181c}#guns .slot:has([aria-pressed=true]) .cap path{fill:#14181c}
 #guns img{position:absolute;left:4px;right:4px;top:9px;width:calc(100% - 8px);height:32px;object-fit:contain}
@@ -106,7 +105,6 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 #guns .none{width:clamp(48px,5.4vw,82px);height:54px;border-radius:4px;background:#232323b0;border:1px dashed var(--t);opacity:.55}.slot:has(button:not([hidden])) .none{display:none}#hud #guns button:disabled{opacity:.42}#guns button:disabled img{filter:brightness(.35)}
 #hud #guns button[aria-pressed=true]{height:66px;background:color-mix(in srgb,var(--t) 28%,#1c2024);box-shadow:inset 0 0 0 2px var(--t)}
 #guns [aria-pressed=true] img{top:15px}
-@media(min-width:1001px){#hud #guns.all button{height:40px}#guns.all img{top:3px;height:28px}#hud #guns.all button[aria-pressed=true]{height:48px}#guns.all [aria-pressed=true] img{top:7px}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #frag{position:absolute;left:12px;right:12px;top:62%;text-align:center;font:400 clamp(20px,3vw,28px)/1.25 Roboto,sans-serif;color:#81fe99;white-space:pre-line;text-shadow:0 2px 3px #000,0 0 3px #000,0 0 8px #000}
 #frag::first-line{color:#fff}
@@ -158,7 +156,6 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 .touch #chat{bottom:auto;top:110px;width:min(300px,55%)}
 #stick{position:absolute;width:110px;height:110px;margin:-55px;border-radius:50%;background:#23232380;border:2px solid #fff8}
 /* narrow screens: one button for every number, a + when a second weapon is behind it. Tapping it again changes to that one */
-@media(max-width:1000px){#hud .slot button:not(.top){display:none}.slot.more .cap::after{content:"+";margin-left:-3px}}
 @media(max-width:1000px){#guns{bottom:8px}#rank{bottom:82px}#arms{bottom:82px}#life{bottom:162px}#chat{bottom:276px}}
 @media(max-width:720px){#vote{grid-template-columns:repeat(2,minmax(0,1fr))}#goal{left:0;transform:none;grid-template-columns:auto auto}#mid{grid-column:1/-1;grid-row:2;min-height:0}#goal b{min-width:70px;font-size:26px;padding:7px 14px}#feed{top:104px}#hud #map{width:112px;height:112px;top:112px}#mids{top:23%}
  #hud #guns button,#guns .none{width:min(64px,(100vw - 34px)/7);height:40px}.slot{gap:2px}#guns .cap{height:17px;gap:4px;font-size:13px}#guns .cap svg{width:13px;height:13px}#swap{bottom:auto;top:calc(50% + 44px);width:max-content;max-width:90vw}#hud #guns button[aria-pressed=true]{height:44px}#guns [aria-pressed=true] img{top:11px}#guns img{height:22px}#hp,#ammo{font-size:32px}#life{min-width:130px;padding:5px 12px}#arms{min-width:96px;padding:5px 12px;bottom:72px}#rank{bottom:72px;padding:5px 12px}#frags{font-size:30px;min-width:34px}#rank dl{display:none}#life{bottom:120px}#score{flex-direction:column}#abil{font-size:14px}}
@@ -272,9 +269,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
       <p id="keys"></p>
     </div>
     <div class="page slab" id="page3" role="tabpanel" aria-labelledby="tab3" hidden>
-      <span class="lab" id="al">Everybody carries</span>
-      <div id="start" class="row" role="group" aria-labelledby="al"></div>
-      <span class="lab" id="keyNote"></span>
+      <span class="lab" id="keyNote">You start with the pistol and the taser. The symbol under a spawn shows its type, and it brings another weapon of that type every time. Picking one up replaces the one you had of that type: a green ring is good for you, an orange ring means you would lose one.</span>
       <div id="onRow"><span class="lab" id="onNote" role="status"></span><button id="allOn">Switch all on</button></div>
       <ul id="armory"></ul>
     </div>
@@ -342,8 +337,7 @@ const RAIL=10,STICKY=11,CANNON=12,SPLAT=13,SNIPER=14,HOLE=15,WARP=16,WHIP=17,FOC
 const TYPES=[['Sidearm',[0,1,WARP],[1,WARP]],['Melee',[9,WHIP]],['Rapid fire',[2,7,6]],['Sniper',[3,RAIL,SNIPER]],['Grenades',[4,STICKY]],['Launcher',[5,CANNON,HOLE],[5,5,CANNON,CANNON,HOLE]],['Close range',[8,SPLAT]]].map(([n,w,roll=w])=>({n,w,roll})); // roll: what a spawn picks from, the black hole is the rare one
 const KINDS=['side','melee','rapid','sniper','nade','launch','close'],typeOf=w=>TYPES.findIndex(t=>t.w.includes(w)); // KINDS: their names in the maps
 const SYMBOLS=[['#ffe14d','M6 26H90V32H95V48H54L49 61Q48 64 44 64H38L31 90H9L18 50Q8 49 6 44Z'],['#3dffd8','M98 50L80 36H40V64H80ZM37 20V80H25V20ZM22 41V59H7Q0 50 7 41Z'],['#5aa9ff','M8 88V42Q8 18 20 10Q32 18 32 42V88ZM38 88V42Q38 18 50 10Q62 18 62 42V88ZM68 88V42Q68 18 80 10Q92 18 92 42V88Z'],['#b78bff','M44 2H56V17A34 34 0 0 1 83 44H98V56H83A34 34 0 0 1 56 83V98H44V83A34 34 0 0 1 17 56H2V44H17A34 34 0 0 1 44 17ZM44 29A22 22 0 0 0 29 44H40V56H29A22 22 0 0 0 44 71V60H56V71A22 22 0 0 0 71 56H60V44H71A22 22 0 0 0 56 29V40H44Z'],['#ffffff','M38 6H66L84 30V52H75V34L66 22H62V30H38ZM50 33A31 31 0 1 1 49.9 33Z'],['#ff5b4d','M30 31H62Q86 33 98 50Q86 67 62 69H30ZM40 27L24 8H10L19 27ZM40 73L24 92H10L19 73ZM25 37V63L1 50Z'],['#ff7ad1','M1 38H25V62H1ZM32 50a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM50 32a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM50 68a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM58 50a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM70 14a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM80 38a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM80 62a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM70 86a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z']]; // colour and shape of every type, in a square of 100: pistol, dagger, bullets, crosshair, grenade, rocket, spread
-const SLOTS=TYPES.map(t=>t.w),ORDER=SLOTS.flat(),slotOf= // number keys 1 to 7, one for each type. Press it again for the next weapon of that type
-  w=>SLOTS.findIndex(s=>s.includes(w));
+const SLOTS=TYPES.map(t=>t.w),ORDER=SLOTS.flat(); // number keys 1 to 7, one for each type
 const SHOTGUN=8,TASER=9; // d is per pellet for the shotgun. The taser is a live charging plug to stab with, everybody carries it from the start
 
 // Shots that are not a weapon of their own, numbered after the weapons: the laser's plasma ball, then that ball blown up by its owner's laser
@@ -1148,16 +1142,14 @@ const me={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,al:0,k:0,ds:0,by:'',w:
 let fill=[1,2,4,6].includes(+load('fill',6))?+load('fill',6):6;
 const isBot=id=>typeof id==='string'&&id.startsWith('bot');
 const nameOf=id=>id===myId?(me.name||'Player'):isZ(id)?'A Tesla':F.get(id)?.name||'Someone';
-// The rules of a game are decided by whoever starts it, and everybody who joins plays by them. One number holds them, so that they can travel:
-// bit 0: everybody starts with every weapon (otherwise with a pistol and a taser, and there is one place for each type), the other bits: weapons that are switched off
-const ENDLESS=[0,TASER,WHIP],sane=c=>ENDLESS.some(w=>!(c>>w+1&1))?c:c&~2; // these never run out. One of them has to stay on, or somebody could end up with nothing to fight with
-let myRules=sane(num(+load('off',0),0,2**GUNS.length-1)<<1|(load('allguns','0')==='1'?1:0)); // what you choose when you are the first
-let arsenal=!!(myRules&1),off=myRules>>1; // what is being played
-const inGame=w=>!(off>>w&1),ruleCode=()=>off<<1|(arsenal?1:0),startKit=()=>[[0],[TASER,WHIP]].flatMap(L=>L.filter(inGame).slice(0,1));
-function playBy(c){if(c===ruleCode())return;arsenal=!!(c&1);off=c>>1;for(const i of ITEMS)if(i.k>=0)roll(i);if(!on)kit(me);slotLast.length=0;layBar();showBinds()}
-function choose(c){if(ahead)return;myRules=c;save('allguns',c&1);save('off',c>>1);playBy(c)} // not while others are playing: their game has its rules
-const inHand=o=>{const L=ORDER.filter(w=>o.own[w]&&w!==HOLE);return L.find(w=>typeOf(w)!==1)??L[0]}; // what you start with in your hand: the pistol, or whatever there is without it
-function kit(o){const L=startKit();o.own=GUNS.map((g,w)=>inGame(w)&&(arsenal||L.includes(w)));o.ammo=GUNS.map((g,w)=>o.own[w]?g.max:0);o.w=inHand(o);o.taste=Math.random();o.lase=false;o.focus=0}
+// Everybody starts with the pistol and the taser, and holds one weapon of each type at most. Which other weapons there are is decided by whoever starts a game,
+// and everybody who joins plays by it. One bit for each weapon that is switched off, so it travels as one number
+const basic=w=>w===0||w===TASER,sane=c=>c&~(1|1<<TASER); // these two cannot be switched off
+let myOff=sane(num(+load('off',0),0,2**GUNS.length-1)),off=myOff; // what you choose when you are the first, and what is being played
+const inGame=w=>!(off>>w&1);
+function playBy(c){if(c===off)return;off=c;for(const i of ITEMS)if(i.k>=0)roll(i);showRules()}
+function choose(c){if(ahead)return;myOff=sane(c);save('off',myOff);playBy(myOff)} // not while others are playing: their game has its rules
+function kit(o){o.own=GUNS.map((g,w)=>basic(w));o.ammo=GUNS.map((g,w)=>o.own[w]?g.max:0);o.w=0;o.taste=Math.random();o.lase=false;o.focus=0}
 function place(o){
   const foes=[...F.values(),...(on?[me]:[])].filter(q=>q!==o&&q.al&&!(TEAM&&q.c===o.c)),far=s=>foes.length?Math.min(24,...foes.map(q=>Math.hypot(q.x-s[0],q.z-s[1])))+rnd(0,5):Math.random();
   const s=SPAWNS.filter((_,i)=>!TEAM||i%2===team(o)).map(s=>[far(s),s]).sort((a,b)=>b[0]-a[0])[0][1];
@@ -1356,7 +1348,7 @@ function waveStep(dt){
 const isZombie=o=>o.m>3;
 function waveNews(){
   const k=G.v.n+(G.v.t>0?'r':'');if(k===seenWave)return;seenWave=k;if(!on||winner)return;
-  const rest=G.v.t>0;note={t:now(),m:rest?(G.v.n?'Wave '+G.v.n+' cleared.'+(L=>L.length?' New: '+L.map(g=>g.n).join(' and '):'')(GUNS.filter((_,i)=>inGame(i)&&OPENS[i]===G.v.n+1)):arsenal?'Get ready, the first wave is on its way.':'Get ready, '+startKit().map(w=>GUNS[w].n.toLowerCase()).join(' and ')+' only. More weapons come with the waves.'):'Wave '+G.v.n+(G.v.n===WAVES?', the last one!':'')};snd(rest?520:160,rest?780:90,.7,rest?'triangle':'sawtooth',.16);
+  const rest=G.v.t>0;note={t:now(),m:rest?(G.v.n?'Wave '+G.v.n+' cleared.'+(L=>L.length?' New: '+L.map(g=>g.n).join(' and '):'')(GUNS.filter((_,i)=>inGame(i)&&OPENS[i]===G.v.n+1)):'Get ready, pistol and taser only. More weapons come with the waves.'):'Wave '+G.v.n+(G.v.n===WAVES?', the last one!':'')};snd(rest?520:160,rest?780:90,.7,rest?'triangle':'sawtooth',.16);
 }
 function waveHud(){
   const v=G.v,alive=[...F.values()].filter(o=>isZombie(o)&&o.al).length,L=['Wave '+Math.max(1,v.n+(v.t>0?1:0))+' of '+WAVES,v.t>0?'in '+Math.ceil(v.t):(v.left+alive)+' left'];
@@ -1732,7 +1724,7 @@ function newMesh(p){
 
 // ---------- pickups ----------
 const OPENS=[0,2,3,5,6,7,8,9,4,0,7,5,2,4,6,8,4,0]; // the wave from which each weapon can be found
-const wave=()=>G.v.n+(G.v.t>0?1:0),found=i=>TYPES[i.k].roll.filter(w=>inGame(w)&&(!COOP||OPENS[w]<=wave())),unlocked=i=>i.k<0||found(i).length>0;
+const wave=()=>G.v.n+(G.v.t>0?1:0),found=i=>TYPES[i.k].roll.filter(w=>inGame(w)&&(w!==TASER||inGame(WHIP))&&(!COOP||OPENS[w]<=wave())),unlocked=i=>i.k<0||found(i).length>0;
 const luck=globalThis.openArena?0:Math.random()*99,dice=(a,b,c)=>{const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v)}; // the same on every page of a room. Whoever joins later gets it from the page that runs the bots
 function roll(i){const all=TYPES[i.k].roll,L=found(i);i.w=(L.length?L:all)[dice(ITEMS.indexOf(i)+1,i.n,round+luck)*(L.length||all.length)|0]}
 const stock=i=>{i.n++;roll(i)};
@@ -1743,12 +1735,12 @@ const wants=(o,i)=>{if(!unlocked(i))return false;if(i.t==='hp')return o.hp<mod(o
   const q=fate(o,i),h=ofType(o,i.k);return q==='swap'?!o.bot||rank(i.w)>rank(h)||o.ammo[h]<GUNS[h].max*.2:q!=='none'}; // bots only change to something better
 function grab(o,id){
   if(!o.al)return;const T=now();
-  if(!arsenal)for(const w of [1,WARP,HOLE])if(o.own[w]&&o.ammo[w]<=0&&!projs.some(p=>p.w===w&&p.by===id&&!p.open)){o.own[w]=false;if(w!==HOLE&&inGame(0)){o.own[0]=true;o.ammo[0]=Infinity}} // an empty sidearm is thrown away for the pistol
+  for(const w of [1,WARP,HOLE])if(o.own[w]&&o.ammo[w]<=0&&!projs.some(p=>p.w===w&&p.by===id&&!p.open)){o.own[w]=false;if(w!==HOLE){o.own[0]=true;o.ammo[0]=Infinity}} // an empty sidearm is thrown away for the pistol
   ITEMS.forEach((i,n)=>{
     if(i.back>T||Math.abs(o.y-i.y)>1.2||Math.hypot(o.x-i.x,o.z-i.z)>1.1||!wants(o,i))return;
     if(i.t==='hp')o.hp=Math.min(mod(o).hp,o.hp+35);
     else if(i.t==='am')o.own.forEach((v,w)=>{if(v&&w&&!GUNS[w].solo)o.ammo[w]=Math.min(GUNS[w].max,o.ammo[w]+Math.ceil(GUNS[w].max*.4))});
-    else{const w=i.w,fresh=!o.own[w],old=fresh&&!arsenal?ofType(o,i.k):undefined;if(old!==undefined){o.own[old]=false;o.ammo[old]=0} // one of each type: the old one is gone
+    else{const w=i.w,fresh=!o.own[w],old=fresh?ofType(o,i.k):undefined;if(old!==undefined){o.own[old]=false;o.ammo[old]=0} // one of each type: the old one is gone
       o.own[w]=true;o.ammo[w]=Math.min(GUNS[w].max,o.ammo[w]+Math.ceil(GUNS[w].max*.6));if(o===me){if(fresh&&(old===me.w||rank(w)>rank(me.w)))pick(w)}else if(o.w===old)o.w=w}
     spent(i);
     if(o===me){me.p.push([++me.pid,n]);if(me.p.length>6)me.p.shift();snd(i.t==='hp'?500:300,i.t==='hp'?900:600,.16,'triangle',.18)}
@@ -1788,7 +1780,7 @@ function botThink(o,id){
   const d=o.foe?bd:20,has=w=>o.own[w]&&o.ammo[w]>0&&(w!==HOLE||pack());
   if(o.snare)return; // busy swinging somebody
   const fit=(d>16?[SNIPER,RAIL,3,7,5,2,1]:d>9?[5,7,SPLAT,HOLE,RAIL,6,WARP,2,STICKY,4,3,1,SNIPER,CANNON]:d>4?[8,SPLAT,5,7,WARP,WHIP,HOLE,6,STICKY,2,4,3,1,CANNON]:[8,SPLAT,6,7,WHIP,2,1,3]).filter(has);
-  o.w=fit[Math.floor((o.taste??0)*Math.min(arsenal?9:3,fit.length))]??(o.own[0]?0:o.own.findIndex((v,w)=>v&&o.ammo[w]>0)); if(d<2.3&&o.own[TASER]&&o.w!==WHIP)o.w=TASER; // taste: each bot has its own favourite among the best three, or the best nine when everybody has everything
+  o.w=fit[Math.floor((o.taste??0)*Math.min(3,fit.length))]??(o.own[0]?0:o.own.findIndex((v,w)=>v&&o.ammo[w]>0)); if(d<2.3&&o.own[TASER]&&o.w!==WHIP)o.w=TASER; // taste: each bot has its own favourite among the best three
   if(Math.random()<.35)o.str=Math.random()<.5?-1:1;
 }
 function botStep(o,id,dt){
@@ -1807,8 +1799,8 @@ function botStep(o,id,dt){
     const g=GUNS[o.w],dx0=f.x-o.x,dz0=f.z-o.z,d=Math.hypot(dx0,dz0)||1,far=o.w===WHIP&&d>5,lead=g.v?d/g.v:far?d/SHOT[LASSO].v:0,wob=Math.sin(T*1.7+o.c*2)*.045,
       dx=dx0+(f.vx||0)*lead,dz=dz0+(f.vz||0)*lead,ty=f.y+(o.w===5||o.w===CANNON?.3:1.1)-(o.y+eyeOf(o));
     yaw=Math.atan2(-dx,-dz)+wob;pitch=Math.atan2(ty,d)+(g.g?d*g.g/2/g.v**2-(g.up||0)/g.v:0)+wob*.4;
-    if(d<(COOP?3.5:13)&&HT[c0]<1.1&&!o.load){const s=o.str||1,to=d>(o.w===TASER?2:7)?.6:-.4;wx=-dz0/d*s+dx0/d*to;wz=dx0/d*s+dz0/d*to;if(Math.random()<dt*(o.ground?.6:0))jump=true}
-    if(T>o.react&&o.cool<=0&&o.inv<1&&!winner&&Math.abs(wrap(yaw-o.yaw))<.12&&!(g.rad>2.5&&d<(g.well?7:3))&&o.ammo[o.w]>0&&(o.w!==SNIPER||o.focus>=FOCUS)&&!(o.w===TASER&&d>2.6)&&!(o.w===WHIP&&(o.snare||d>11))){o.pitch=pitch;trigger(o,id,o.w===SNIPER?{sp:.012,focus:1}:far?{w:LASSO,rate:1.6}:{});o.focus=0;o.cool*=o.w<3?1.5:1.25}
+    if(d<(COOP?3.5:13)&&HT[c0]<1.1&&!o.load){const s=o.str||1,to=d>7?.6:-.4;wx=-dz0/d*s+dx0/d*to;wz=dx0/d*s+dz0/d*to;if(Math.random()<dt*(o.ground?.6:0))jump=true}
+    if(T>o.react&&o.cool<=0&&o.inv<1&&!winner&&Math.abs(wrap(yaw-o.yaw))<.12&&!(g.rad>2.5&&d<(g.well?7:3))&&o.ammo[o.w]>0&&(o.w!==SNIPER||o.focus>=FOCUS)&&!(o.w===WHIP&&(o.snare||d>11))){o.pitch=pitch;trigger(o,id,o.w===SNIPER?{sp:.012,focus:1}:far?{w:LASSO,rate:1.6}:{});o.focus=0;o.cool*=o.w<3?1.5:1.25}
   }
   if(o.snare){const T=who(o.snare);if(!(T?.al&&T.leash?.held&&T.leash.by===id))o.snare='';else if(T.leash.t<HOLD-1)letGo(id,3);else{yaw=o.yaw+(o.str||1)*.9;pitch=.3;wx=wz=0}} // round once, then away with them
   o.yaw=wrap(o.yaw+clamp(wrap(yaw-o.yaw),-7*dt,7*dt));o.pitch+=(pitch-o.pitch)*Math.min(1,dt*8);
@@ -1835,7 +1827,7 @@ let tick=0,sendT=0,crew=[],ahead=null; // crew: ids of everyone else in the room
 function send(){
   if(!room)return;
   const P=o=>[r2(o.x),r2(o.y),r2(o.z),r2(o.vx),r2(o.vy),r2(o.vz),r2(wrap(o.yaw)),r2(o.pitch),Math.ceil(o.hp),o.al,o.w,o.k,o.ds,o.by,(o.sh>0?1:0)+(o.lase?2:0)];
-  room.presence(on?{on:1,n:me.name,c:me.c,m:me.m,rd:round,q:[...P(me),me.vote||0,LIST.indexOf(MODE),ruleCode()],s:me.s,p:me.p,h:me.h,t:++tick%1e6,g:host?{n:chosen,w:ITEMS.map(i=>i.k<0?'-':i.w.toString(36)).join(''),...(TEAM||COOP?{m:packMatch()}:{}),...(COOP?{z:horde().map(([id,o])=>[+id.slice(3),o.m,r2(o.x),r2(o.y),r2(o.z),r2(o.yaw),Math.ceil(o.hp),o.al,o.ds,o.by,o.mal||0])}:{}),s:H.s,p:H.p,b:[...F].filter(([id,o])=>o.bot&&!isZ(id)).map(([id,o])=>[+id.slice(3),o.c,o.m,...P(o)])}:null}
+  room.presence(on?{on:1,n:me.name,c:me.c,m:me.m,rd:round,q:[...P(me),me.vote||0,LIST.indexOf(MODE),off],s:me.s,p:me.p,h:me.h,t:++tick%1e6,g:host?{n:chosen,w:ITEMS.map(i=>i.k<0?'-':i.w.toString(36)).join(''),...(TEAM||COOP?{m:packMatch()}:{}),...(COOP?{z:horde().map(([id,o])=>[+id.slice(3),o.m,r2(o.x),r2(o.y),r2(o.z),r2(o.yaw),Math.ceil(o.hp),o.al,o.ds,o.by,o.mal||0])}:{}),s:H.s,p:H.p,b:[...F].filter(([id,o])=>o.bot&&!isZ(id)).map(([id,o])=>[+id.slice(3),o.c,o.m,...P(o)])}:null}
     :{on:null,q:null,s:null,p:null,h:null,g:null,n:me.name,c:me.c,m:me.m}).catch(()=>{});
 }
 function take(id,o,q,fresh){ // copy a fighter's shared state
@@ -1851,8 +1843,8 @@ function readPeers(){
   let n=0,boss=null;const here=new Set;crew=[];ahead=null;
   for(const p of ps){
     const d=p.presence;if(p.sameTab||p.kind!=='viewer'||d.on!==1||T-p.updatedAt>4000)continue;
-    n++;crew.push(p.peer);const pm=num(arr(d.q,17)[16],0,LIST.length-1)|0,pr=num(arr(d.q,18)[17],0,2**(GUNS.length+1)-1,-1)|0,rd=num(d.rd,0,1e6)|0;
-    if(!ahead||rd>ahead.rd||rd===ahead.rd&&p.peer<ahead.id)ahead={rd,m:pm,id:p.peer,w:pr<0?ruleCode():sane(pr)};
+    n++;crew.push(p.peer);const pm=num(arr(d.q,17)[16],0,LIST.length-1)|0,pr=num(arr(d.q,18)[17],0,2**GUNS.length-1,-1)|0,rd=num(d.rd,0,1e6)|0;
+    if(!ahead||rd>ahead.rd||rd===ahead.rd&&p.peer<ahead.id)ahead={rd,m:pm,id:p.peer,w:pr<0?off:sane(pr)};
     if(!on||LIST[pm]!==MODE)continue;here.add(p.peer); // someone still on another map is not drawn
     if(d.g&&typeof d.g==='object'&&(!boss||p.peer<boss.peer))boss=p;
     let o=F.get(p.peer);const fresh=!o;if(fresh)F.set(p.peer,o={ds:0,al:0,sid:null,pid:null,hid:null});
@@ -1864,7 +1856,7 @@ function readPeers(){
     take(p.peer,o,arr(d.q,16),fresh);o.vote=num(arr(d.q,16)[15],0,LIST.length)|0;
   }
   text('net',!online?last.net||'':n?n+(n===1?' player':' players')+(!CODE?' in the public room':' in this private room')+', playing '+MODES[LIST[ahead.m]].n+' now':'Connected. Nobody else in '+(!CODE?'the public room yet.':'this private room yet.'));
-  if(!on){if(ahead&&LIST[ahead.m]!==MODE)switchTo(LIST[ahead.m]);playBy(ahead?ahead.w:myRules);set('ruleLock',(ahead?2:0)+(online?1:0),showRules);set('modeLock',!!ahead,v=>{LIST.forEach((_,i)=>$('modes'+i).disabled=v);$('gl').textContent=v?'Being played now (the next game is voted)':'Mode and map'});return}
+  if(!on){if(ahead&&LIST[ahead.m]!==MODE)switchTo(LIST[ahead.m]);playBy(ahead?ahead.w:myOff);set('ruleLock',(ahead?2:0)+(online?1:0),showRules);set('modeLock',!!ahead,v=>{LIST.forEach((_,i)=>$('modes'+i).disabled=v);$('gl').textContent=v?'Being played now (the next game is voted)':'Mode and map'});return}
   for(const [id,o] of [...F])if(!o.bot&&!here.has(id))drop(id);
   if(boss&&(!host||boss.peer<myId)){
     host=false;claimAt=now()+1+Math.random();
@@ -1906,7 +1898,7 @@ function goTo(m,r){ // the same room, on to round r
 function lead(){host=true;for(const o of F.values())if(o.bot){o.own??kit(o);o.dieAt??=now();o.shHp??=SHIELD;o.inv=0;o.cool??=0}}
 function next(r){round=r;winner='';me.vote=0;chosen=bossPick=-1;me.k=0;G=newMatch();for(const id of [...F.keys()])if(isZ(id))drop(id);for(const o of F.values())if(o.bot&&host){o.k=0;o.rd=r;place(o)}restock();spawnMe()}
 function rules(){
-  if(ahead&&(ahead.rd>round||ahead.rd===round&&ahead.id<myId&&(LIST[ahead.m]!==MODE||ahead.w!==ruleCode()))){playBy(ahead.w);goTo(LIST[ahead.m],ahead.rd);return}
+  if(ahead&&(ahead.rd>round||ahead.rd===round&&ahead.id<myId&&(LIST[ahead.m]!==MODE||ahead.w!==off))){playBy(ahead.w);goTo(LIST[ahead.m],ahead.rd);return}
   if(!winner&&(TEAM||COOP)){if(G.r===round&&G.w>=0){winner=COOP?(G.w?'Overrun in wave '+G.v.n:'You survived all '+WAVES+' waves'):TN[G.w]+' team wins';resetAt=now()+VOTE}}
   else if(!winner){const w=me.k>=FRAGS?me:[...F.values()].find(o=>o.k>=FRAGS&&(o.rd===round||o.bot&&host));if(w){winner=w===me?'You win':w.name+' wins';resetAt=now()+VOTE}}
   else{poll();return}
@@ -1926,14 +1918,10 @@ const keyName=c=>({Mouse0:'Left click',Mouse1:'Middle click',Mouse2:'Right click
 // ---------- you ----------
 const keys=new Set;let trig=false,aim=0,loaded=0,loadT=0,stick=null,look=null,touchFire=false,touchAlt=false,touchJump=false,touchDash=false;
 const RANK={[SHOTGUN]:2.5,[TASER]:-1,[RAIL]:3.5,[STICKY]:4.2,[CANNON]:1.5,[SPLAT]:5.8,[SNIPER]:2.3,[HOLE]:4.6,[WARP]:1.4,[WHIP]:.5},rank=w=>RANK[w]??w; // a fresh pickup goes into the hand only if it ranks higher
-function pick(w){if(w===me.w||!me.own[w]||(w&&me.ammo[w]<=0))return;me.prevW=me.w;me.w=w;slotLast[slotOf(w)]=w;me.cool=Math.max(me.cool,.2);me.spin=me.rail=0;me.draw=.2;aim=loaded=loadT=me.lunge=0;me.drum=null}
-const slotLast=[];let layBar;
-const nextOf=(k,L=SLOTS[k].filter(w=>me.own[w]&&me.ammo[w]>0))=>L.includes(slotLast[k])?slotLast[k]:L[0]; // what a number key brings into the hand
-function slot(k){ // a number key: the weapon last used of its type, pressed again the next one, from the bottom of the bar to the top
-  if(!SLOTS[k])return;const L=SLOTS[k].filter(w=>me.own[w]&&me.ammo[w]>0),i=L.indexOf(me.w);if(L.length)pick(i>=0?L[(i+1)%L.length]:nextOf(k));
-}
+function pick(w){if(w===me.w||!me.own[w]||(w&&me.ammo[w]<=0))return;me.prevW=me.w;me.w=w;me.cool=Math.max(me.cool,.2);me.spin=me.rail=0;me.draw=.2;aim=loaded=loadT=me.lunge=0;me.drum=null}
+function slot(k){const w=SLOTS[k]?.find(w=>me.own[w]&&me.ammo[w]>0);if(w!==undefined)pick(w)} // a number key: the weapon of that type
 function best(){ // never the black hole: its only shot should not go off by accident
-  for(const w of [5,7,RAIL,SPLAT,3,8,6,2,SNIPER,STICKY,4,1,WARP,0,WHIP,TASER])if(me.own[w]&&me.ammo[w]>0){pick(w);return}}
+  for(const w of [5,7,RAIL,SPLAT,3,8,6,2,SNIPER,STICKY,4,1,WARP,0])if(me.own[w]&&me.ammo[w]>0){pick(w);return}}
 function step(dt){
   me.inv-=dt;me.cool-=dt;me.kick*=Math.exp(-12*dt);me.red*=Math.exp(-3*dt);me.draw=Math.max(0,(me.draw||0)-dt);
   if(!me.al){aim=loaded=loadT=0;me.lase=false;me.focus=0;return}
@@ -2134,15 +2122,14 @@ function minimap(){
 }
 function hud(dt){
   if(!on)return;showChat();goalHud();minimap();
-  {const i=!arsenal&&me.al?ITEMS.filter(i=>i.k>=0&&i.back<=now()&&unlocked(i)&&Math.abs(i.y-me.y)<1.5&&Math.hypot(i.x-me.x,i.z-me.z)<4.5).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))[0]:null,q=i&&fate(me,i);
+  {const i=me.al?ITEMS.filter(i=>i.k>=0&&i.back<=now()&&unlocked(i)&&Math.abs(i.y-me.y)<1.5&&Math.hypot(i.x-me.x,i.z-me.z)<4.5).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))[0]:null,q=i&&fate(me,i);
     text('swap',!i||q==='none'?'':q==='swap'?GUNS[i.w].n+' would replace your '+GUNS[ofType(me,i.k)].n:q==='ammo'?'Ammo for your '+GUNS[i.w].n:GUNS[i.w].n);set('swapC',q==='swap',v=>$('swap').className=v?'old':'')}
   duo('hp',String(Math.ceil(me.hp)),MODELS[me.m].n+' health');duo('ammo',isFinite(me.ammo[me.w])?String(me.ammo[me.w]):'∞',loaded?'Loaded '+loaded+' of 3':me.w===RAIL&&me.spin>0?'Charging '+Math.round(me.spin/GUNS[RAIL].spin*100)+'%':me.lase?'Laser on, power '+Math.round(me.focus/FOCUS*100)+'%':me.w===WHIP&&me.snare?'Caught '+(who(me.snare)?.name||'somebody'):me.w===STICKY&&bombs(myId).length?GUNS[me.w].n+', '+bombs(myId).length+' out':GUNS[me.w].n);set('low',me.hp<30,v=>$('hp').className=v?'low':'');set('tint',COLORS[me.c],v=>$('hud').style.setProperty('--hud',v));
   {const q=mod(me),n=Math.ceil(me.abT||0),k=touchy?'':keyName(bind.abil)+': ';
     text('abilText',me.sh>0?'Shield '+Math.ceil(me.shHp):q.ab==='Jetpack'?k+'Jetpack '+Math.round((me.fuel||0)/FUEL*100)+'%':n?q.ab+' in '+n:k+q.ab+' ready');
     bar('abil',me.sh>0?me.shHp/SHIELD:q.ab==='Jetpack'?(me.fuel??FUEL)/FUEL:q.cd?1-(me.abT||0)/q.cd:1);set('blue',me.sh>0?'.4':'0',v=>$('blue').style.opacity=v);text('bDash',q.ab==='Jetpack'?'Jet':q.ab);}
   markT-=dt;set('hit',markT>0?'hit':'',v=>$('cross').className=v);set('aimed',me.ads>.5&&markT<=0,v=>$('cross').style.opacity=v?0:1);set('red',me.red.toFixed(1),v=>$('red').style.opacity=v);
-  GUNS.forEach((g,i)=>{set('own'+i,!!me.own[i]&&me.ammo[i]>0,v=>$('g'+i).disabled=!v);set('see'+i,arsenal?inGame(i):!!me.own[i],v=>$('g'+i).hidden=!v);set('sel'+i,i===me.w,v=>$('g'+i).setAttribute('aria-pressed',String(v)));bar('g'+i,isFinite(g.max)?me.ammo[i]/g.max:1)});
-  SLOTS.forEach((s,k)=>{const L=s.filter(w=>me.own[w]&&me.ammo[w]>0);set('top'+k,s.includes(me.w)?me.w:nextOf(k,L)??s.find(w=>me.own[w])??-1,v=>{for(const w of s)$('g'+w).classList.toggle('top',w===v)});set('more'+k,L.length>1,v=>$('s'+k).classList.toggle('more',v))}); // top: the only one with a tile on a small screen
+  GUNS.forEach((g,i)=>{set('own'+i,!!me.own[i]&&me.ammo[i]>0,v=>$('g'+i).disabled=!v);set('see'+i,!!me.own[i],v=>$('g'+i).hidden=!v);set('sel'+i,i===me.w,v=>$('g'+i).setAttribute('aria-pressed',String(v)));bar('g'+i,isFinite(g.max)?me.ammo[i]/g.max:1)});
   const rows=[[me.name||'Player',me.c,me.k,me.m,1],...[...F.values()].filter(o=>!isZombie(o)).map(o=>[o.name,o.c,o.k,o.m,0,o.bot])].sort((a,b)=>b[2]-a[2]),rest=rows.filter(r=>!r[4]).map(r=>r[2]),gap=rest.length?me.k-Math.max(...rest):0;
   text('frags',String(me.k));text('place',1+rest.filter(k=>k>me.k).length+' of '+rows.length);text('spread',(gap>0?'+':'')+gap);
   const show=!!winner||scoresOn||held('scores');set('scoreOn',show,v=>$('score').hidden=!v);
@@ -2204,30 +2191,26 @@ showMode();
 choices('colors',COLORS.slice(0,6),me.c,(b,v,i)=>{b.style.setProperty('--sw',v);b.setAttribute('aria-label','Colour '+(i+1))},(v,i)=>{me.c=me.col=i;save('color',i)});
 choices('models',MODELS,me.m,(b,v)=>{const t=document.createElement('b'),n=document.createElement('span');t.textContent=v.n;n.textContent=v.note+', '+v.hp+' health';b.append(t,n)},(v,i)=>useModel(i));
 choices('picks',MODELS,me.m,(b,v)=>{const t=document.createElement('b'),n=document.createElement('span');t.textContent=v.n;n.textContent=v.note+', '+v.hp+' health';b.append(t,n)},(v,i)=>useModel(i));$('respawn').addEventListener('click',respawn);
-choices('start',['One of each type','Every weapon'],arsenal?1:0,(b,v)=>b.textContent=v,(v,i)=>choose(myRules&~1|i));
 choices('fill',[1,2,4,6],[1,2,4,6].indexOf(fill),(b,v)=>b.textContent=v===1?'No bots':v,v=>{fill=v;save('fill',v)});
 const INFO=[['Never runs out.','turns it sideways: fast but wild.'],['One in each hand.','turns both sideways: faster still.'],['Steady stream of bullets.','aims down the barrel.'],['One precise shot, double damage to the top.','zooms in, closer the longer you hold.'],['Lobbed in an arc, big blast.','loads up to three.'],['Straight and heavy.','loads up to three.'],['Short burning beam.','shoots a plasma ball. Hit it with the beam for a huge blast.'],['Spins up, then pours.','runs hot: twice the rounds, less aim.'],['Eight pellets, best up close.','fires both barrels.'],['A live charging plug. Stab somebody close, it slows them.','leaps forward and stabs.'],
  ['Hold to charge. The rail goes through everybody in line.','zooms in.'],['Stick to walls and floors, and go off when somebody comes close. Three at a time.','sets them all off.'],['Hardly hurts anybody, but throws them about. Shoot the ground to launch yourself.','fires at your feet: straight up, over walls.'],['Paint that bounces three times. Shoot around corners.','splashes five at once.'],['Weak from the hip. The longer its laser rests on the target, the harder it hits.','switches the laser on and zooms in. Everybody can see the beam and where it comes from.'],
  ['A single shot. Opens a black hole that drags everybody in, you too, then bursts. A raised shield holds. Ammo boxes do not refill it, only a launcher spawn does, now and then.','opens it in mid-air.'],['Hit somebody and you swap places.','takes you to the ball while it flies.'],['Cracks at everybody close in front of you. The tip hurts most, so keep a few metres away.','throws a lasso. Hold to swing whoever you caught, let go to fling them, or press fire to hurl them where you look. Walls and other people hurt.']];
-const stuck=w=>ENDLESS.includes(w)&&!ENDLESS.some(q=>q!==w&&inGame(q)); // the last one that never runs out
 function toggle(id,name,ws){ // a switch for one weapon or for a whole type
   const b=document.createElement('button');b.id=id;b.className='sw';b.setAttribute('role','switch');b.setAttribute('aria-label',name);
-  b.addEventListener('click',()=>{const L=ws.filter(w=>inGame(w)&&!stuck(w));let c=myRules;if(ws.some(inGame)){for(const w of L)if(!ENDLESS.includes(w)||ENDLESS.some(q=>q!==w&&!(c>>q+1&1)))c|=2<<w}else for(const w of ws)c&=~(2<<w);choose(c)});return b}
+  b.addEventListener('click',()=>{const L=ws.filter(w=>!basic(w)),any=L.some(inGame);let c=myOff;for(const w of L)c=any?c|1<<w:c&~(1<<w);choose(c)});return b}
 function showRules(){ // what is on, and whether it is yours to change
   const lock=!!ahead,n=GUNS.filter((_,w)=>inGame(w)).length,put=(id,v,dis)=>{const b=$(id);b.setAttribute('aria-checked',String(v));b.disabled=lock||dis};
-  GUNS.forEach((g,w)=>{put('on'+w,inGame(w),stuck(w));const q=$('on'+w).parentNode;q.classList.toggle('off',!inGame(w));q.classList.toggle('stuck',stuck(w)&&!lock)});
-  TYPES.forEach((t,k)=>{put('onT'+k,t.w.some(inGame),t.w.filter(inGame).every(stuck)&&t.w.some(inGame));$('s'+k).hidden=!t.w.some(inGame)});
-  [0,1].forEach(i=>{const b=$('start'+i);b.disabled=lock;b.setAttribute('aria-pressed',String(arsenal===(i===1)))});$('allOn').hidden=lock||!off;
+  GUNS.forEach((g,w)=>{put('on'+w,inGame(w),basic(w));const q=$('on'+w).parentNode;q.classList.toggle('off',!inGame(w));q.classList.toggle('basic',basic(w))});
+  TYPES.forEach((t,k)=>{put('onT'+k,t.w.some(w=>!basic(w)&&inGame(w)));$('s'+k).hidden=!t.w.some(inGame)});
+  $('allOn').hidden=lock||!off;
   $('onNote').textContent=(lock?'A game is being played. Whoever started it chose the weapons: ':online?'You are the first, so you choose for everybody who joins. Switch off what you do not want in the game: ':'Switch off what you do not want in the game: ')+(off?n+' of '+GUNS.length+' weapons are on.':'all '+n+' weapons are on.')}
-$('allOn').addEventListener('click',()=>choose(myRules&1));
+$('allOn').addEventListener('click',()=>choose(0));
 {const e=(n,...c)=>{const q=document.createElement(n);q.append(...c);return q},li=GUNS.map((g,i)=>{const p=e('img');p.id='wi'+i;p.alt='';return e('li',p,e('div',e('b',g.n),i>TASER?e('em','new'):'',e('p',INFO[i][0]+' Alternate fire '+INFO[i][1])),toggle('on'+i,g.n,[i]))});
-  const but=GUNS.map((g,i)=>{const b=e('button'),p=e('img'),s=e('span',g.n);b.id='g'+i;p.id='gi'+i;p.alt='';s.className='sr';b.title=g.n;b.append(p,s,e('u'));b.addEventListener('click',()=>{if(i===me.w)slot(slotOf(i));else pick(i);b.blur()});return b});
+  const but=GUNS.map((g,i)=>{const b=e('button'),p=e('img'),s=e('span',g.n);b.id='g'+i;p.id='gi'+i;p.alt='';s.className='sr';b.title=g.n;b.append(p,s,e('u'));b.addEventListener('click',()=>{pick(i);b.blur()});return b});
   const tint=(q,k)=>{q.style.setProperty('--t',SYMBOLS[k][0]);return q};
   $('guns').replaceChildren(...SLOTS.map((s,k)=>{const cap=e('div',e('b',String(k+1)),symbol(k)),none=e('div'),d=e('div',cap,...s.map(i=>but[i]),none);cap.className='cap';cap.addEventListener('click',()=>slot(k));none.className='none';d.className='slot';d.id='s'+k;d.title=TYPES[k].n;return tint(d,k)}));
-  $('armory').replaceChildren(...TYPES.flatMap((t,k)=>{const h=e('li',e('i',String(k+1)),symbol(k),t.n,toggle('onT'+k,'All of type '+t.n,t.w));h.className='type';return[h,...t.w.map(i=>li[i])].map(q=>tint(q,k))}));
-  layBar=()=>{showRules();$('guns').classList.toggle('all',arsenal); // again whenever the rule changes
-    $('keyNote').textContent=arsenal?'Everybody starts with every weapon that is switched on. Each number key is one type, press it again for the next weapon of that type.':'You start with the '+startKit().map(w=>GUNS[w].n.toLowerCase()).join(' and the ')+'. The symbol under a spawn shows its type, and it brings another weapon of that type every time. Picking one up replaces the one you had of that type: a green ring is good for you, an orange ring means you would lose one.';}}
-layBar();
+  $('armory').replaceChildren(...TYPES.flatMap((t,k)=>{const h=e('li',e('i',String(k+1)),symbol(k),t.n,toggle('onT'+k,'All of type '+t.n,t.w));h.className='type';return[h,...t.w.map(i=>li[i])].map(q=>tint(q,k))}));}
+showRules();
 const tab=n=>{for(let i=0;i<4;i++){$('page'+i).hidden=i!==n;$('tab'+i).setAttribute('aria-selected',String(i===n))}};for(let i=0;i<4;i++)$('tab'+i).addEventListener('click',()=>tab(i));tab(0);
 $('page2').append($('opts'));
 $('scoresBtn').addEventListener('click',()=>{scoresOn=!scoresOn});
@@ -2265,7 +2248,7 @@ function resume(){closePause();if(me.al||winner)grabMouse()}
 function showBinds(){
   for(const a in ACTS){const b=$('b-'+a);b.className=waiting===a?'wait':'';b.lastChild.textContent=waiting===a?'Press a key':keyName(bind[a])}
   const k=a=>keyName(bind[a]);
-  $('keys').textContent=[k('fwd'),k('left'),k('back'),k('right')].join(' ')+' to move, mouse aims, '+k('fire')+' fires, '+k('jump')+' jumps (hold it to keep speed), '+k('abil')+' dashes, pings (opponents show through walls and on the minimap for a moment), flies or shields depending on your charger, '+k('w0')+' to '+k('w6')+' or the wheel picks a weapon, one key for each type'+(arsenal?' (press it again for the next one of that type), ':', ')+k('last')+' goes back to the last one, '+k('chat')+' opens chat, '+k('scores')+' shows the scores, '+k('zoom')+' is the alternate fire, different for every weapon: see the Weapons tab. Esc opens the menu, where you can change all of this. Teal pads throw you onto the ledges, purple lights take you up the towers.';
+  $('keys').textContent=[k('fwd'),k('left'),k('back'),k('right')].join(' ')+' to move, mouse aims, '+k('fire')+' fires, '+k('jump')+' jumps (hold it to keep speed), '+k('abil')+' dashes, pings (opponents show through walls and on the minimap for a moment), flies or shields depending on your charger, '+k('w0')+' to '+k('w6')+' or the wheel picks a weapon, one key for each type, '+k('last')+' goes back to the last one, '+k('chat')+' opens chat, '+k('scores')+' shows the scores, '+k('zoom')+' is the alternate fire, different for every weapon: see the Weapons tab. Esc opens the menu, where you can change all of this. Teal pads throw you onto the ledges, purple lights take you up the towers.';
 }
 function rebind(code){
   const a=waiting;waiting='';
@@ -2274,7 +2257,6 @@ function rebind(code){
   showBinds();
 }
 for(const a in ACTS){const b=document.createElement('button'),n=document.createElement('span'),k=document.createElement('b');b.id='b-'+a;n.textContent=ACTS[a][0];b.append(n,k);b.addEventListener('click',()=>{waiting=a;showBinds()});$('binds').append(b)}
-layBar();
 showBinds();
 let eat=false; // the click that ends a mouse binding must not press a button as well
 addEventListener('mousedown',e=>{eat=false;if(!waiting)return;e.preventDefault();e.stopPropagation();eat=true;rebind('Mouse'+e.button)},true);
@@ -2320,7 +2302,7 @@ $('private').addEventListener('click',()=>{location.hash=Array.from(crypto.getRa
 $('share1').addEventListener('click',async()=>{let ok=true;try{await navigator.clipboard.writeText(location.href)}catch{ok=false}$('share1').textContent=ok?'Link copied':location.href;setTimeout(()=>$('share1').textContent='Copy invite link',ok?2000:15000)});
 
 // ---------- start ----------
-const offline=()=>{online=false;ahead=null;playBy(myRules);showRules();text('net','Not connected to other players. You can still fight bots.')};
+const offline=()=>{online=false;ahead=null;playBy(myOff);showRules();text('net','Not connected to other players. You can still fight bots.')};
 async function connect(){
   const r=globalThis.openArena?await openArena(ARENA).catch(e=>(console.error(e),null)):null;if(!r)return offline();
   room=r;if(on)claimAt=now()+1.2;
