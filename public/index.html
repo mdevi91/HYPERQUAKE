@@ -1151,7 +1151,7 @@ const nameOf=id=>id===myId?(me.name||'Player'):isZ(id)?'A Tesla':F.get(id)?.name
 // The rules of a game are decided by whoever starts it, and everybody who joins plays by them. One number holds them, so that they can travel:
 // bit 0: everybody starts with every weapon (otherwise with a pistol and a taser, and there is one place for each type), the other bits: weapons that are switched off
 const ENDLESS=[0,TASER,WHIP],sane=c=>ENDLESS.some(w=>!(c>>w+1&1))?c:c&~2; // these never run out. One of them has to stay on, or somebody could end up with nothing to fight with
-let myRules=sane(num(+load('off',0),0,2**GUNS.length-1)<<1|(load('allguns','1')==='1'?1:0)); // what you choose when you are the first
+let myRules=sane(num(+load('off',0),0,2**GUNS.length-1)<<1|(load('allguns','0')==='1'?1:0)); // what you choose when you are the first
 let arsenal=!!(myRules&1),off=myRules>>1; // what is being played
 const inGame=w=>!(off>>w&1),ruleCode=()=>off<<1|(arsenal?1:0),startKit=()=>[[0],[TASER,WHIP]].flatMap(L=>L.filter(inGame).slice(0,1));
 function playBy(c){if(c===ruleCode())return;arsenal=!!(c&1);off=c>>1;for(const i of ITEMS)if(i.k>=0)roll(i);if(!on)kit(me);slotLast.length=0;layBar();showBinds()}
