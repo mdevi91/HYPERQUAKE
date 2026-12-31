@@ -66,6 +66,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;background:linear-gradient(var(--gold),var(--gold)) 50% 0/2px 8px no-repeat,linear-gradient(var(--gold),var(--gold)) 50% 100%/2px 8px no-repeat,linear-gradient(var(--gold),var(--gold)) 0 50%/8px 2px no-repeat,linear-gradient(var(--gold),var(--gold)) 100% 50%/8px 2px no-repeat,radial-gradient(#fff 0 1.5px,#0000 2px)}
 #cross.hit{transform:rotate(45deg) scale(1.3)}
 #blue{position:absolute;inset:0;box-shadow:inset 0 0 110px 26px #12d6b4;opacity:0}
+#glare{position:absolute;inset:0;background:radial-gradient(circle,#fff 40%,#e9f8ff);opacity:0}
 #red{position:absolute;inset:0;box-shadow:inset 0 0 130px 30px #e0201b;opacity:0}
 #feed{position:absolute;left:14px;top:12px;margin:0;padding:0;list-style:none;font-size:15px}
 #map{position:absolute;right:12px;top:12px;width:184px;height:184px;border-radius:50%;background:var(--pane);box-shadow:0 0 0 2px #0008}
@@ -213,7 +214,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 <canvas id="cv" aria-label="Arena"></canvas>
 <div id="hud" hidden>
   <div id="scope" hidden></div>
-  <div id="blue"></div><div id="red"></div><div id="cross"></div><ul id="feed"></ul><canvas id="map" role="img" aria-label="Minimap"></canvas>
+  <div id="blue"></div><div id="red"></div><div id="glare"></div><div id="cross"></div><ul id="feed"></ul><canvas id="map" role="img" aria-label="Minimap"></canvas>
   <div id="tools"><button id="talk">Chat</button><button id="scoresBtn">Scores</button><button id="menuBtn">Menu</button></div>
   <div id="goal" hidden><b id="sr">0</b><div id="mid"></div><b id="sb">0</b><div id="note" role="status"></div></div>
   <div id="frag" role="status"></div><div id="swap" role="status"></div><div id="state" role="status"></div>
@@ -349,7 +350,7 @@ const SHOTGUN=8,TASER=9; // d is per pellet for the shotgun. The taser is a live
 const BALL=GUNS.length,COMBO=BALL+1,BALLCOST=25,SHOT=[...GUNS,{n:'Plasma ball',d:80,rate:1.1,sp:0,v:14,rad:4.5,life:4,col:'#3dffd8'},{n:'Plasma combo',d:150,sp:0,rad:9,col:'#3dffd8'},{n:'Zap',d:28,rate:1.5,sp:0,range:3.8,col:'#bfe6ff'},{n:'Overload',d:75,sp:0,rad:4.5},{n:'Eye laser',d:8,rate:1.5,sp:.11,range:45,col:'#ff2a1f'},{},{},{n:'Lasso',d:0,rate:.9,sp:0,v:32,life:.42,loop:1},{},{n:'Discharge',d:95,sp:0,rad:5.2,push:1.1,col:'#ffe14d'}]; // the empty ones are messages: DET, SWAP and CATCH
 // Right click. rate and sp replace the weapon's own, zoom is the field of view while held, load is seconds per extra round
 const ALT=[{rate:.13,sp:.06,roll:1},{rate:.065,sp:.08,roll:1},{zoom:55,sp:.009},{zoom:34},{load:.55},{load:.55},{ball:1},{rate:.028,sp:.1},{rate:1.6,sp:.11,pel:16,cost:2},{lunge:1},
- {zoom:30},{det:1},{rate:.9,down:1},{rate:.65,fan:5},{zoom:24,sp:0,lase:1},{det:1},{det:1},{lasso:1},{det:1},{det:1},{rate:1,sp:.004,cost:15,fast:1},{det:1}];
+ {zoom:30},{det:1},{rate:.9,down:1},{rate:.65,fan:5},{zoom:24,sp:0,lase:1},{rate:1.6,white:1},{det:1},{lasso:1},{det:1},{det:1},{rate:1,sp:.004,cost:15,fast:1},{det:1}];
 // ---------- room and mode: the part after # picks the room. The mode belongs to the room: whoever plays there decides it, then votes do ----------
 const hash=()=>{const h=location.hash,m=/^#(tdm|dom|ctf)(?:-([a-z0-9]{1,9}))?$/.exec(h);return m?[m[1],m[2]||'']:['dm',/^#[a-z0-9]{1,12}$/.test(h)?h.slice(1):'']}; // links like #ctf-code are from an older version
 const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w3').slice(-12);let MODE,TEAM,COOP,LAB; // w3: pages with other weapons must not meet in one room, so count this up whenever GUNS changes
@@ -1013,11 +1014,12 @@ function life(o){ // a health bar over the test units
   const k=clamp(o.hp/mod(o).hp,0,1);let q=o.mesh.life;if(!q){q=o.mesh.life=[mats.dead,mats.lime].map((m,i)=>{const n=new THREE.Sprite(keep('life'+i,()=>new THREE.SpriteMaterial({color:i?'#02fd32':'#14181e',depthWrite:false})));n.center.set(0,.5);n.renderOrder=2+i;o.mesh.add(n);n.position.y=mod(o).top+.16;return n})}
   const r=[Math.cos(camera.rotation.y),Math.sin(camera.rotation.y)],w=1.1,c=Math.cos(o.yaw),s=Math.sin(o.yaw),x=-w/2*r[0],z=w/2*r[1];for(const n of q){n.position.x=x*c-z*s;n.position.z=x*s+z*c}q[0].scale.set(w,.12,1);q[1].scale.set(Math.max(.001,w*k),.08,1)}
 function tag(o){ // over the head, for everybody to see: how far somebody is charged, and whether they are live and which poles stick to them
-  if(LAB)life(o);const v=o.full?.t?100:Math.round(o.volt||0),P=o.poles||[],hot=o.live?1:0,red=o.full?.t&&o.full.t*6%1<.5,k=v||P.length||hot?[v,red?1:0,hot,P.map(p=>p.s).join()].join('|'):'';let q=o.mesh.tag;if(!k){if(q)q.visible=false;return}
+  if(LAB)life(o);const v=o.full?.t?100:Math.round(o.volt||0),P=o.poles||[],hot=o.live?1:0,dim=o.glare>.4?1:0,red=o.full?.t&&o.full.t*6%1<.5,k=v||P.length||hot||dim?[v,red?1:0,hot,dim,P.map(p=>p.s).join()].join('|'):'';let q=o.mesh.tag;if(!k){if(q)q.visible=false;return}
   if(!q){const c=document.createElement('canvas');c.width=256;c.height=96;q=o.mesh.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false}));q.scale.set(1.9,.7125,1);q.position.y=mod(o).top+(isZombie(o)?.5:.85);o.mesh.add(q)}
   q.visible=true;if(q.k===k)return;q.k=k;const c=q.material.map.image,g=c.getContext('2d');g.clearRect(0,0,256,96);g.textAlign='center';g.textBaseline='middle';
-  if(v){const x=P.length||hot?8:48;g.fillStyle='#14181ee0';g.fillRect(x,18,150,60);g.fillRect(x+150,36,9,24);g.fillStyle=red?'#ff3b2a':v>66?'#ffb01f':'#ffe14d';g.fillRect(x+6,24,138*v/100,48);g.font='900 40px Roboto,sans-serif';g.lineWidth=8;g.strokeStyle='#14181e';g.strokeText(v+'%',x+76,50);g.fillStyle='#fff';g.fillText(v+'%',x+76,50)} // a battery that fills up
-  const S=[...(hot?[0]:[]),...P.map(p=>p.s)].slice(0,v?1:3);S.forEach((n,i,L)=>{const x=v?210:128+(i-(L.length-1)/2)*78;
+  if(v){const x=P.length||hot||dim?8:48;g.fillStyle='#14181ee0';g.fillRect(x,18,150,60);g.fillRect(x+150,36,9,24);g.fillStyle=red?'#ff3b2a':v>66?'#ffb01f':'#ffe14d';g.fillRect(x+6,24,138*v/100,48);g.font='900 40px Roboto,sans-serif';g.lineWidth=8;g.strokeStyle='#14181e';g.strokeText(v+'%',x+76,50);g.fillStyle='#fff';g.fillText(v+'%',x+76,50)} // a battery that fills up
+  const S=[...(dim?[9]:[]),...(hot?[0]:[]),...P.map(p=>p.s)].slice(0,v?1:3);S.forEach((n,i,L)=>{const x=v?210:128+(i-(L.length-1)/2)*78;
+    if(n===9){g.beginPath();g.arc(x,48,34,0,7);g.fillStyle='#f4fbff';g.fill();g.lineWidth=6;g.strokeStyle='#14181e';g.stroke();g.beginPath();g.ellipse(x,48,22,13,0,0,7);g.stroke();g.beginPath();g.arc(x,48,6,0,7);g.fillStyle='#14181e';g.fill();g.beginPath();g.moveTo(x-20,70);g.lineTo(x+20,26);g.stroke();return} /* sees nothing */
     if(!n){g.lineJoin='round';g.beginPath();g.moveTo(x,10);g.lineTo(x+38,80);g.lineTo(x-38,80);g.closePath();g.lineWidth=12;g.strokeStyle='#14181e';g.stroke();g.fillStyle='#ffd21f';g.fill();g.fillStyle='#14181e';g.beginPath();for(const [a,b] of [[5,26],[-13,57],[-1,57],[-6,76],[13,46],[1,46]])g.lineTo(x+a,b);g.fill();return} /* live: the sign for dangerous voltage */
     g.beginPath();g.arc(x,48,34,0,7);g.fillStyle=n>0?'#e23b2e':'#2f7fe0';g.fill();g.lineWidth=6;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.fillRect(x-17,43,34,10);if(n>0)g.fillRect(x-5,31,10,34)});
   q.material.map.needsUpdate=true}
@@ -1233,7 +1235,7 @@ function place(o){
   const s=SPAWNS.filter((_,i)=>!TEAM||i%2===team(o)).map(s=>[far(s),s]).sort((a,b)=>b[0]-a[0])[0][1];
   Object.assign(o,{x:s[0]+.5,z:s[1]+.5,vx:0,vy:0,vz:0,hp:mod(o).hp,al:1,inv:1.5,cool:.3,spin:0,abT:0,sh:0,leash:null,snare:'',lash:null,shock:0,tase:null,stab:-9,lunge:0,flung:null,...calm(),fuel:FUEL,jetKey:false,ground:false,yaw:Math.atan2(s[0],s[1])});o.y=topAt(o.x,o.z);kit(o);
 }
-const calm=()=>({live:null,volt:0,voltT:0,voltBy:'',full:null,poles:[],stun:0,stunOff:0,touch:false}); // nothing electric going on
+const calm=()=>({glare:0,live:null,volt:0,voltT:0,voltBy:'',full:null,poles:[],stun:0,stunOff:0,touch:false}); // nothing electric going on
 function spawnMe(){streak=0;place(me);me.pitch=0;me.eye=me.y+eyeOf(me);me.prevW=0;if(LAB)me.yaw=Math.PI}
 let streak=0,multi=0,lastFrag=-9,fragMsg={t:-9,m:''};
 function fragged(n){const T=now();multi=T-lastFrag<3?multi+1:1;lastFrag=T;streak++;
@@ -1664,10 +1666,10 @@ function grill(){ // night at the motorway service area
 // ---------- shooting: the shooter decides what a bullet hit, the target takes the damage ----------
 const bombs=(id,w=STICKY)=>projs.filter(p=>p.w===w&&p.by===id&&p.t>0);
 function shot(owner,w,x,y,z,yaw,pitch,tgt,head){
-  if(w===DET){ // head: 0 sticky bombs go off, 1 a black hole opens in the air, 2 a warp ball has been used, 3 to 5 the Ultima: see launch(), 6 to 13 electricity: see surge()
+  if(w===DET){ // head: 0 sticky bombs go off, 2 a warp ball has been used, 3 to 5 the Ultima: see launch(), 6 to 13 electricity: see surge()
     if(head>5)return surge(owner,x,y,z,tgt,head);if(head>2)return launch(owner,x,y,z,yaw,pitch,tgt,head);
     if(!head)for(const p of bombs(owner))p.t=0;
-    else for(const p of projs)if(p.by===owner&&p.w===(head===1?HOLE:WARP)&&!p.open){if(head===1){Object.assign(p,{x,y,z});openHole(p)}else p.t=0}
+    else for(const p of projs)if(p.by===owner&&p.w===WARP)p.t=0;
     return}
   if(w===SWAP){const T=who(tgt);if(T){spray(T.x,T.y+1,T.z,'#9d7bff',22,4);spray(x,y+1,z,'#c9b6ff',22,4);snd(300,1500,.28,'sine',.16,owner===myId||T===me?null:{x,z});if(T===me||host&&T.bot){put(T,x,y,z);if(T===me)hurtMe(SHOT[WARP].d,owner);else hurtBot(T,tgt,SHOT[WARP].d,owner)}}return}
   if(w===CATCH){const A=who(owner),T=who(tgt);if(!A||!T)return;const here=T===me||host&&T.bot,at=owner===myId||T===me?null:{x,z};
@@ -1681,7 +1683,7 @@ function shot(owner,w,x,y,z,yaw,pitch,tgt,head){
   const g=SHOT[w],d=dir(yaw,pitch),o=[x,y,z],mine=owner===myId,by=who(owner);if(by)by.loud=now();if(w!==ZAP&&w!==TASER&&!g.hot&&!g.whip&&!(g.pierce&&head===2))pew(w,mine?null:{x,z});
   if(DRUM[w]){const o=who(owner);if(o)drumShot(o,w)}
   if(g.v){
-    projs.push({w,by:owner,x,y,z,vx:d[0]*g.v,vy:d[1]*g.v+(g.up||0),vz:d[2]*g.v,t:g.life||5,b:g.bounce||0,m:null,s:head===2?-1:1});
+    projs.push({w,by:owner,x,y,z,vx:d[0]*g.v,vy:d[1]*g.v+(g.up||0),vz:d[2]*g.v,t:w===HOLE&&head===2?.3:g.life||5,b:g.bounce||0,m:null,s:head===2?-1:1});
     if(g.stick){const b=bombs(owner,w);if(b.length>g.stick)b[0].t=0} // one too many: the oldest goes off
     return}
   const T=tgt===myId?me:F.get(tgt),len=T&&!g.pierce?Math.hypot(T.x-x,T.y+1-y,T.z-z):rayWorld(o,d,g.range||90),e=[x+d[0]*len,y+d[1]*len,z+d[2]*len];
@@ -1716,14 +1718,26 @@ function trigger(o,id,a={}){ // fires the held weapon of a fighter this page con
     const n={};for(let i=0;i<(a.pel||g.pel);i++){const [h]=aimed(scatter(yaw,pitch,sp));if(h)n[h]=(n[h]||0)+1}
     for(const h in n)if(n[h]>head){head=n[h];tgt=h}}
   else if(!g.v){[tgt,head]=aimed(d);if(w===SNIPER)head=Math.round((a.focus||0)*10);if(g.volt)head=a.fast?2:0}
-  else{const f=Math.min(.5,rayWorld(p,d));p[0]+=d[0]*f*.8;p[1]+=d[1]*f*.8-.08;p[2]+=d[2]*f*.8;if(g.clamp)head=nextPole(id)>0?1:2}
+  else{const f=Math.min(.5,rayWorld(p,d));p[0]+=d[0]*f*.8;p[1]+=d[1]*f*.8-.08;p[2]+=d[2]*f*.8;if(g.clamp)head=nextPole(id)>0?1:2;if(a.white)head=2}
   const e=[w,r2(p[0]),r2(p[1]),r2(p[2]),r3(wrap(yaw)),r3(pitch),tgt,head];
   for(const m of [e,...more.map(i=>Array.isArray(i)?i:[...e.slice(0,6),i,2])]){ // more: everybody else a rail went through
     if(id===myId){me.s.push([++me.sid,...m]);if(me.s.length>10)me.s.shift()}else{H.s.push([++H.sid,id,...m]);if(H.s.length>14)H.s.shift()}
     shot(id,...m)}
 }
 // ---- black hole, warp gun
-function openHole(p){p.open=SHOT[p.w].well;p.t=9;p.vx=p.vy=p.vz=0;p.tick=.3;if(p.m){scene.remove(p.m);p.m=null}snd(160,38,p.open,'sawtooth',.16,p);snd(700,90,p.open,'noise',.14,p)}
+const WHITE=4,DAZZLE=40; // a white hole: seconds it stays open, metres from which it still blinds
+function openHole(p){const white=p.s<0;p.open=p.span=white?WHITE:SHOT[p.w].well;p.t=9;p.vx=p.vy=p.vz=0;p.tick=.3;if(p.m){scene.remove(p.m);p.m=null}
+  if(white){p.y=Math.max(p.y,floorAt(p.x,p.y,p.z)+1.3);const m=fx('boom','#ffffff',1);m.position.set(p.x,p.y,p.z);scene.add(m);booms.push({m,t:.32,r:5});snd(70,520,.5,'sawtooth',.2,p);snd(400,3200,p.open,'noise',.12,p);snd(520,660,p.open,'sine',.06,p);return}
+  snd(160,38,p.open,'sawtooth',.16,p);snd(700,90,p.open,'noise',.14,p)}
+function repel(p,dt){ // the way out of a black hole. Opponents and what they shoot are pushed away, and whoever looks at it sees nothing but white
+  const R0=SHOT[p.w].pull,from={x:p.x,y:p.y-EYE,z:p.z},T=now(),first=!p.began;p.began=true;
+  for(const [id,o] of everybody()){if(!o.al||id===p.by||ally(id,p.by)||!sees(from,o))continue;const dx=o.x-p.x,dy=o.y+.9-p.y,dz=o.z-p.z,l=Math.hypot(dx,dy,dz)||.01;
+    if(l<DAZZLE&&!isZ(id)){const ey=p.y-o.y-eyeOf(o),d=dir(o.yaw,o.pitch),L=Math.hypot(dx,ey,dz)||1,k=clamp(((ey*d[1]-dx*d[0]-dz*d[2])/L-.55)/.25,0,1)*clamp(1.5-L/DAZZLE,0,1);if((o.glare||0)<k)o.glare=Math.min(k,(o.glare||0)+7*dt)} // the closer to the middle of the view, the worse
+    if(l>R0||o.inv>0||o.sh>0||!(o===me||host&&o.bot))continue;const f=1-l/R0,big=mod(o).r>.7?.5:1;o.flung={by:p.by,t:T};
+    if(first){const v=(8+9*f)*big;o.vx+=dx/l*v;o.vz+=dz/l*v;o.vy=Math.max(o.vy,(3.5+3*f)*big);o.ground=false;if(o!==me){o.fly=true;o.air=isZ(id);o.goalT=0}}
+    else{if((o.vx*dx+o.vz*dz)/l<12){const a=(34+80*f)*dt*big;o.vx+=dx/l*a;o.vz+=dz/l*a}if(o.ground&&f>.2){o.ground=false;o.vy=Math.max(o.vy,2.2*big)}}}
+  for(const q of projs){if(q===p||q.stuck||q.open||q.by===p.by||ally(q.by,p.by))continue;const dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,l=Math.hypot(dx,dy,dz);if(l<R0&&l>.1){const a=190*(1-l/R0)*dt/l;q.vx+=dx*a;q.vy+=dy*a;q.vz+=dz*a}}
+}
 function suck(p,dt){ // everybody this page controls is drawn in, and so is anything that flies by. Raised shields, team mates and fresh arrivals are left alone
   const g=SHOT[p.w],R0=g.pull,from={x:p.x,y:p.y-EYE,z:p.z};p.tick-=dt;const bite=p.tick<=0;if(bite)p.tick+=.25;
   for(const [id,o] of [...(on?[[myId,me]]:[]),...(host?[...F].filter(q=>q[1].bot):[])]){
@@ -1857,7 +1871,7 @@ function faults(dt){
   pulses(all,mine,dt,say);
   for(const [id,o] of all){
     const my=mine.has(id);if(!o.al){if(o.full?.t){if(my)tell(id,[DET,r2(o.x),r2(o.y+.9),r2(o.z),0,0,0,8]);o.full=null}o.live=null;o.volt=0;o.poles=[];continue} // whoever dies overcharged discharges at once
-    const c=o.full;
+    if(o.glare>0)o.glare=Math.max(0,o.glare-.75*dt);const c=o.full;
     if(c?.t){c.t-=dt;const n=Math.ceil(c.t*(c.t<.8?9:4));if(n!==c.n){c.n=n;snd(1500,1500,.05,'square',.11,o===me?null:o)}if(my&&c.t<=0)tell(id,[DET,r2(o.x),r2(o.y+.9),r2(o.z),0,0,0,8]);else if(c.t<-2)o.full=null}
     else if(o.volt>0){if(T-o.voltT>1)o.volt=Math.max(0,o.volt-14*dt);if(my&&o.volt>=100)say(id,o,o.voltBy||0,7)}
     if(o.poles?.length){for(const p of o.poles)p.t-=dt;o.poles=o.poles.filter(p=>p.t>0)}
@@ -1865,12 +1879,12 @@ function faults(dt){
   for(const id of mine.keys()){const [p,m]=polesOf(id);if(!p||!m)continue; // a short circuit, on the page of whoever set the poles
     const how=o=>o.stunOff>T?13:11;if(p[0]===m[0])say(id,p[1],p[0],how(p[1]));else if(apart(p[1],m[1])<ARC-1&&Math.abs(p[1].y-m[1].y)<4&&sees(p[1],m[1])){const a=[r2(p[1].x),r2(p[1].y),r2(p[1].z)],b=[r2(m[1].x),r2(m[1].y),r2(m[1].z)];const k=how(p[1]),l=how(m[1]);tell(id,[DET,...b,0,0,p[0],k]);tell(id,[DET,...a,0,0,m[0],l])}}
 }
-function setOff(){ // right click on what you already have out there: bombs go off, a black hole opens, a warp ball takes you along
+function setOff(){ // right click on what you already have out there: bombs go off, a warp ball takes you along
   if(me.w===EARTH){if(me.selfT>now())snd(240,170,.07,'square',.07);else if(me.cool<=0&&!me.live&&!(me.sh>0)){me.cool=1;me.selfT=now()+AGAIN;tell(myId,[DET,r2(me.x),r2(me.y),r2(me.z),0,0,myId,6])}return}
   if(me.w===SHORT){if(me.cool<=0)me.cool=pull(myId)?.8:.3;return}
   if(me.w===ULTIMA){if(bombs(myId,ULTIMA).some(p=>p.stuck))tell(myId,[DET,0,0,0,0,0,0,5]);return}
   if(me.w!==STICKY){const p=projs.filter(q=>q.w===me.w&&q.by===myId&&q.t>0&&!q.open).pop();if(!p||me.w===WARP&&!warpTo(p))return;
-    const e=[DET,r2(p.x),r2(p.y),r2(p.z),0,0,0,me.w===HOLE?1:2];me.s.push([++me.sid,...e]);if(me.s.length>10)me.s.shift();shot(myId,...e);return}
+    const e=[DET,r2(p.x),r2(p.y),r2(p.z),0,0,0,2];me.s.push([++me.sid,...e]);if(me.s.length>10)me.s.shift();shot(myId,...e);return}
   if(!bombs(myId).length)return;const e=[DET,0,0,0,0,0,0,0];me.s.push([++me.sid,...e]);if(me.s.length>10)me.s.shift();snd(1400,1900,.07,'square',.08);shot(myId,...e);
 }
 const okShot=(id,a)=>shot(id,num(a[0],0,CATCH)|0,num(a[1],-SX,SX),num(a[2],0,30),num(a[3],-SZ,SZ),num(a[4],-4,4),num(a[5],-1.6,1.6),typeof a[6]==='string'?a[6]:0,num(a[7],0,16)|0);
@@ -1878,7 +1892,7 @@ function stepProjs(dt){
   tethers(dt);faults(dt);
   projs=projs.filter(p=>{
     p.t-=dt;const n=Math.ceil(dt/.008),h=dt/n,g=SHOT[p.w];let dead=p.t<=0,gone=false;const fat=p.w===BALL?.45:g.splat?.18:g.warp?.25:g.loop?.55:g.clamp?.3:.1;
-    if(p.open){suck(p,dt);dead=(p.open-=dt)<=0;p.open=Math.max(p.open,.001)}else if(g.well&&dead){dead=false;openHole(p)}
+    if(p.open){(p.s<0?repel:suck)(p,dt);dead=(p.open-=dt)<=0;p.open=Math.max(p.open,.001)}else if(g.well&&dead){dead=false;openHole(p)}
     if(p.stuck&&!dead&&(p.arm+=dt)>.6&&!g.pad)for(const [id,o] of [...F,...(on?[[myId,me]]:[])])if(o.al&&id!==p.by&&!ally(id,p.by)&&Math.hypot(o.x-p.x,o.y+.9-p.y,o.z-p.z)<2){dead=true;break} // an armed bomb also goes off when somebody comes close
     if(g.pad&&p.stuck&&!dead)for(const [id,o] of ours())if(o.al&&gap(o,p)<.45){tell(id,[DET,r2(p.x),r2(p.y),r2(p.z),...aimOf(p.n),p.by,3]);break}
     if(p.done){if(p.m)scene.remove(p.m);return false}
@@ -1906,22 +1920,24 @@ function stepProjs(dt){
     if(p.w===BALL){p.m.rotation.set(p.t*9,p.t*7,0);p.m.scale.setScalar(1+Math.sin(p.t*30)*.08);spray(p.x,p.y,p.z,'#3dffd8',1,1.4)}if(p.w===5){p.m.rotation.order='YXZ';p.m.rotation.set(Math.asin(clamp(p.vy/GUNS[5].v,-1,1)),Math.atan2(-p.vx,-p.vz),0);spray(p.x,p.y,p.z,'#ffd0a0',1,.6)}
     if(p.w===STICKY){const s=p.stuck&&(p.t%.5<.25||p.arm<.6);p.m.children[1].visible=!s;if(!p.stuck)p.m.rotation.set(p.t*9,p.t*6,0)}
     else if(g.pad){const q=p.m.children[2];if(p.stuck){const k=p.arm*.9%1;p.m.quaternion.setFromUnitVectors(UP3,tmpV.set(...p.n));p.m.scale.setScalar(p.arm<.3?.7+.5*Math.sin(p.arm/.3*2.2):1.1);q.position.y=.08+k*.65;q.scale.setScalar(1-k*.6)}else{p.m.rotation.set(p.t*8,0,p.t*5);p.m.scale.multiplyScalar(.7);if(p.by!==myId||p.age>.2)spray(p.x,p.y,p.z,'#3dffd8',1,.7)}} // opens up when it sticks, with a ring rising from it
-    else if(p.open){const a=g.well-p.open;p.m.scale.setScalar(Math.max(.02,Math.min(1,a*5)*Math.min(1,p.open*4)*(1+Math.sin(a*23)*.03)));p.m.children[1].rotation.z-=dt*6;p.m.children[2].rotation.z-=dt*4;
+    else if(p.open){const a=p.span-p.open;p.m.scale.setScalar(Math.max(.02,Math.min(1,a*5)*Math.min(1,p.open*4)*(1+Math.sin(a*23)*.03)));p.m.children[1].rotation.z-=dt*6*p.s;p.m.children[2].rotation.z-=dt*4*p.s;
+      if(p.s<0)for(let i=0;i<4;i++){const u=rnd(0,6.283),h=rnd(-.6,1),q=Math.sqrt(1-h*h),v=rnd(9,17),x=Math.cos(u)*q,z=Math.sin(u)*q;if(dots.length<380)dots.push({x:p.x+x*.7,y:Math.max(.1,p.y+h*.7),z:p.z+z*.7,vx:x*v,vy:h*v+2,vz:z*v,t:.42,col:i%3?'#5cc4ff':'#ffffff'})} // everything flies out of it
+      else
       for(let i=0;i<3;i++){const u=rnd(0,6.283),h=rnd(-1,1),q=rnd(2.5,6),r=Math.sqrt(1-h*h),x=Math.cos(u)*r*q,y=Math.max(h*q,.1-p.y),z=Math.sin(u)*r*q;if(dots.length<380)dots.push({x:p.x+x,y:p.y+y,z:p.z+z,vx:-x*3-z*1.2,vy:-y*3+2.4,vz:-z*3+x*1.2,t:.3,col:i?'#ffb35c':'#fff1d8'})}} // dust falling in
-    else if(p.w===HOLE){p.m.children[1].rotation.set(p.t*5,p.t*7,0);if(p.by!==myId||p.age>.2)spray(p.x,p.y,p.z,'#ff9a3d',1,.7)}
+    else if(p.w===HOLE){p.m.children[1].rotation.set(p.t*5,p.t*7,0);if(p.by!==myId||p.age>.2)spray(p.x,p.y,p.z,p.s<0?'#c9f2ff':'#ff9a3d',1,.7)}
     else if(g.clamp){p.m.lookAt(p.m.position.x+p.vx,p.m.position.y+p.vy,p.m.position.z+p.vz);if(p.by!==myId||p.age>.15)spray(p.x,p.y,p.z,p.s>0?'#ff5b4d':'#5aa9ff',1,.6)}
     else if(g.warp){p.m.rotation.set(p.t*5,p.t*9,0);if(p.by!==myId||p.age>.2)spray(p.x,p.y,p.z,'#9d7bff',1,.7)}
     else if(p.w===CANNON){p.m.rotation.set(p.t*6,p.t*4,0);if(p.by!==myId||p.age>.2)spray(p.x,p.y,p.z,'#81fe99',1,.8)}
     else if(g.splat){if((p.by!==myId||p.age>.2)&&Math.random()<.4)spray(p.x,p.y,p.z,GOOP[Math.random()*2|0],1,.8)}
     if(dead){scene.remove(p.m);
-      if(!gone)boom(p);if(p.hit&&(p.by===myId||host&&isBot(p.by)))(g.loop?snare:g.clamp?pin:swap)(p.by,p.hit,p.s)}
+      if(p.open&&p.s<0){spray(p.x,p.y,p.z,'#e6faff',24,5);snd(500,90,.35,'sine',.1,p)}else if(!gone)boom(p);if(p.hit&&(p.by===myId||host&&isBot(p.by)))(g.loop?snare:g.clamp?pin:swap)(p.by,p.hit,p.s)}
     return !dead;
   });
 }
 const kept={},keep=(k,make)=>kept[k]??=make(); // shapes the added projectiles share, there can be dozens in the air
-function discMat(k){ // glowing dust on its way round the hole
+function discMat(k,C=['#fff1d8','#ffb35c','#ff7a1f','#ff5a3a']){ // glowing dust on its way round the hole
   const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.lineCap='round';
-  for(let i=0;i<90;i++){const r=rnd(34,122),a=rnd(0,6.283),l=rnd(.5,2.2),q=1-(r-34)/88;g.strokeStyle=['#fff1d8','#ffb35c','#ff7a1f','#ff5a3a'][Math.min(3,(1-q)*4+rnd(-.5,.5)|0)]||'#fff1d8';g.globalAlpha=.15+.6*q;g.lineWidth=rnd(1,5)*(.4+q);g.beginPath();g.arc(128,128,r,a,a+l);g.stroke()}
+  for(let i=0;i<90;i++){const r=rnd(34,122),a=rnd(0,6.283),l=rnd(.5,2.2),q=1-(r-34)/88;g.strokeStyle=C[Math.min(3,(1-q)*4+rnd(-.5,.5)|0)]||C[0];g.globalAlpha=.15+.6*q;g.lineWidth=rnd(1,5)*(.4+q);g.beginPath();g.arc(128,128,r,a,a+l);g.stroke()}
   return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,opacity:k===1?.95:.6,side:THREE.DoubleSide,depthWrite:false,fog:false,blending:THREE.AdditiveBlending});
 }
 function glintMat(mid='#ffd0c8',col='#ff2a1f'){ // a glare with a white heart
@@ -1939,6 +1955,9 @@ function newMesh(p){
   if(p.w===SHORT){const m=new THREE.Group,c=p.s>0?mats.red:mats.minus,b=(k,w,h,d,x,y,z,q)=>{const n=new THREE.Mesh(keep('jaw'+k,()=>new THREE.BoxGeometry(w,h,d)),q);n.position.set(x,y,z);m.add(n)}; // a battery clamp, jaws first
     b('b',.13,.13,.2,0,0,-.06,c);for(const e of [-1,1]){b('j',.09,.05,.2,0,e*.07,.12,mats.brass);b('w',.03,.012,.12,.071,0,-.06,mats.shell)}if(p.s>0)b('p',.012,.12,.03,.071,0,-.06,mats.shell);return m}
   if(p.w===WARP){const m=new THREE.Group;m.add(new THREE.Mesh(ball('orb',.13),mats.violet),rim('orb',.147));for(const r of [.4,-.9]){const a=new THREE.Mesh(keep('orbit',()=>new THREE.TorusGeometry(.24,.02,6,24)),mats.shell);a.rotation.x=r;m.add(a)}return m}
+  if(p.w===HOLE&&p.s<0){const m=new THREE.Group,W=keep('pure',()=>new THREE.MeshBasicMaterial({color:'#ffffff',fog:false}));if(!p.open){m.add(new THREE.Mesh(ball('seed',.15),W),new THREE.Mesh(keep('seedRing',()=>new THREE.TorusGeometry(.23,.03,6,24)),keep('ice',()=>new THREE.MeshBasicMaterial({color:'#6fd4ff'}))));return m}
+    const disc=k=>new THREE.Mesh(keep('disc',()=>new THREE.PlaneGeometry(5,5)),keep('discW'+k,()=>{const q=discMat(k,['#ffffff','#bfeaff','#4db8ff','#1a7fe0']);q.blending=THREE.NormalBlending;return q}));m.add(new THREE.Mesh(ball('hole',.62),W),disc(1),disc(2));m.children[1].rotation.x=-1.25;m.children[2].rotation.set(-1.05,.35,0);
+    for(const [k,z] of [['haloW',7],['haloC',3]]){const h=new THREE.Sprite(keep(k,()=>{const q=glintMat('#ffffff',k==='haloW'?'#58bdff':'#c4ecff');q.blending=THREE.NormalBlending;q.sizeAttenuation=true;q.opacity=k==='haloW'?.55:.95;return q}));h.scale.set(z,z,1);m.add(h)}return m}
   if(p.w===HOLE){const m=new THREE.Group;if(!p.open){m.add(new THREE.Mesh(ball('seed',.15),mats.dead),new THREE.Mesh(keep('seedRing',()=>new THREE.TorusGeometry(.23,.03,6,24)),mats.amber));return m}
     const disc=k=>new THREE.Mesh(keep('disc',()=>new THREE.PlaneGeometry(5,5)),keep('disc'+k,()=>discMat(k)));m.add(new THREE.Mesh(ball('hole',.62),mats.dead),disc(1),disc(2));m.children[1].rotation.x=-1.25;m.children[2].rotation.set(-1.05,.35,0);
     const h=new THREE.Sprite(keep('halo',()=>{const q=glintMat('#ffb060','#ff7a1f');q.sizeAttenuation=true;q.opacity=.55;return q}));h.scale.set(5.5,5.5,1);m.add(h);return m}
@@ -2025,7 +2044,8 @@ function botStep(o,id,dt){
       dx=dx0+(f.vx||0)*lead,dz=dz0+(f.vz||0)*lead,ty=f.y+(o.w===5||o.w===CANNON||o.w===ULTIMA?.3:1.1)-(o.y+eyeOf(o));
     yaw=Math.atan2(-dx,-dz)+wob;pitch=Math.atan2(ty,d)+(g.g?d*g.g/2/g.v**2-(g.up||0)/g.v:0)+wob*.4;
     if(d<(COOP?3.5:13)&&HT[c0]<1.1&&!o.load){const s=o.str||1,to=d>7?.6:-.4;wx=-dz0/d*s+dx0/d*to;wz=dx0/d*s+dz0/d*to;if(Math.random()<dt*(o.ground?.6:0))jump=true}
-    if(T>o.react&&o.cool<=0&&o.inv<1&&!winner&&Math.abs(wrap(yaw-o.yaw))<.12&&!(g.rad>2.5&&d<(g.well?7:3))&&o.ammo[o.w]>0&&(o.w!==SNIPER||o.focus>=FOCUS)&&!(o.w===WHIP&&(o.snare||d>11))){o.pitch=pitch;trigger(o,id,o.w===SNIPER?{sp:.012,focus:1}:far?{w:LASSO,rate:1.6}:{});o.focus=0;o.cool*=o.w<3?1.5:1.25}
+    if(o.own[HOLE]&&o.ammo[HOLE]>0&&o.hp<mod(o).hp*.5&&d>2.5&&d<13&&T>o.react&&o.cool<=.3&&!winner&&!o.snare&&!(o.glare>.4)&&Math.abs(wrap(yaw-o.yaw))<.25){o.w=HOLE;o.pitch=0;trigger(o,id,{white:1,rate:1.2})}
+    else if(T>o.react&&o.cool<=0&&o.inv<1&&!winner&&!(o.glare>.4)&&Math.abs(wrap(yaw-o.yaw))<.12&&!(g.rad>2.5&&d<(g.well?7:3))&&o.ammo[o.w]>0&&(o.w!==SNIPER||o.focus>=FOCUS)&&!(o.w===WHIP&&(o.snare||d>11))){o.pitch=pitch;trigger(o,id,o.w===SNIPER?{sp:.012,focus:1}:far?{w:LASSO,rate:1.6}:{});o.focus=0;o.cool*=o.w<3?1.5:1.25}
   }
   {const near=[...F,...(on?[[myId,me]]:[])].filter(([i,q])=>i!==id&&q.al&&Math.abs(q.y-o.y)<3).map(([i,q])=>[Math.hypot(q.x-o.x,q.z-o.z)||1,q,i]).sort((a,b)=>a[0]-b[0]),prey=near.find(q=>!ally(q[2],id)&&!q[1].live),hunt=o.full?.t>0||o.own[EARTH]&&!(o.selfT>T)&&!o.live&&prey?.[0]<7;
     if(o.own[EARTH]&&!o.live&&o.cool<.3&&!(o.selfT>T)&&!(o.sh>0)&&prey?.[0]<REACH-.8&&prey[1].ground&&o.hp>40&&Math.random()<dt*5){o.cool=.6;o.selfT=T+AGAIN;tell(id,[DET,r2(o.x),r2(o.y),r2(o.z),0,0,id,6])} // gets close enough, then sends a pulse through the ground
@@ -2033,6 +2053,7 @@ function botStep(o,id,dt){
     if(run){const k=hunt?1:-1;wx=(run[1].x-o.x)/run[0]*k;wz=(run[1].z-o.z)/run[0]*k} // straight at somebody. Everybody else gets out of the way
     const fault=o.live||near.find(q=>q[1].live&&q[0]<REACH&&risky(id,q[1].live))?.[1].live;if(fault){const n=Math.ceil(fault.t),w=fault.t%1;if(o.hopN!==n){o.hopN=n;o.hop=Math.random()<.5}if(o.hop&&o.ground&&w>.18&&w<.36)jump=true} // half of the time they jump in time
     if(o.w===SHORT&&Math.random()<dt*1.6)pull(id)}
+  if(o.glare>.4){yaw=o.yaw+(o.str||1)*1.1;pitch=0;o.lase=false}
   if(o.snare){const T=who(o.snare);if(!(T?.al&&T.leash?.held&&T.leash.by===id))o.snare='';else if(T.leash.t<HOLD-1)letGo(id,3);else{yaw=o.yaw+(o.str||1)*.9;pitch=.3;wx=wz=0}} // round once, then away with them
   o.yaw=wrap(o.yaw+clamp(wrap(yaw-o.yaw),-7*dt,7*dt));o.pitch+=(pitch-o.pitch)*Math.min(1,dt*8);
   if(o.fly)wx=wz=0;else if(!(o.abT>0)&&!MAP.wet?.(o.x,o.z,-12)&&(o.m!==1||!f&&!o.load)&&Math.random()<dt*(o.m===3?(f?.8:0):f?.5:.25))ability(o,wx,wz);
@@ -2368,7 +2389,7 @@ function hud(dt){
   duo('hp',String(Math.ceil(me.hp)),MODELS[me.m].n+' health');duo('ammo',isFinite(me.ammo[me.w])&&!LAB?String(me.ammo[me.w]):'∞',loaded?'Loaded '+loaded+' of 3':me.w===RAIL&&me.spin>0?'Charging '+Math.round(me.spin/GUNS[RAIL].spin*100)+'%':me.lase?'Laser on, power '+Math.round(me.focus/FOCUS*100)+'%':me.w===EARTH&&me.selfT>now()?'Again in '+Math.ceil(me.selfT-now())+' s':me.w===SHORT?(nextPole(myId)>0?'Plus':'Minus')+' pole next':me.w===WHIP&&me.snare?'Caught '+(who(me.snare)?.name||'somebody'):bombs(myId,me.w).length&&GUNS[me.w].stick?GUNS[me.w].n+', '+bombs(myId,me.w).length+' out':GUNS[me.w].n);set('low',me.hp<30,v=>$('hp').className=v?'low':'');set('tint',COLORS[me.c],v=>$('hud').style.setProperty('--hud',v));
   {const q=mod(me),n=Math.ceil(me.abT||0),k=touchy?'':keyName(bind.abil)+': ';
     text('abilText',me.sh>0?'Shield '+Math.ceil(me.shHp):q.ab==='Jetpack'?k+'Jetpack '+Math.round((me.fuel||0)/FUEL*100)+'%':n?q.ab+' in '+n:k+q.ab+' ready');
-    bar('abil',me.sh>0?me.shHp/SHIELD:q.ab==='Jetpack'?(me.fuel??FUEL)/FUEL:q.cd?1-(me.abT||0)/q.cd:1);set('blue',me.stun>now()?'1':me.sh>0?'.4':me.live?(.25+.3*Math.random()).toFixed(1):'0',v=>$('blue').style.opacity=v);text('bDash',q.ab==='Jetpack'?'Jet':q.ab);}
+    bar('abil',me.sh>0?me.shHp/SHIELD:q.ab==='Jetpack'?(me.fuel??FUEL)/FUEL:q.cd?1-(me.abT||0)/q.cd:1);set('glare',me.al?Math.min(.97,Math.min(1,(me.glare||0)*1.15)).toFixed(2):'0',v=>$('glare').style.opacity=v);set('blue',me.stun>now()?'1':me.sh>0?'.4':me.live?(.25+.3*Math.random()).toFixed(1):'0',v=>$('blue').style.opacity=v);text('bDash',q.ab==='Jetpack'?'Jet':q.ab);}
   markT-=dt;set('hit',markT>0?'hit':'',v=>$('cross').className=v);set('aimed',me.ads>.5&&markT<=0,v=>$('cross').style.opacity=v?0:1);set('red',me.red.toFixed(1),v=>$('red').style.opacity=v);
   GUNS.forEach((g,i)=>{set('own'+i,!!me.own[i]&&me.ammo[i]>0,v=>$('g'+i).disabled=!v);set('see'+i,!!me.own[i],v=>$('g'+i).hidden=!v);set('sel'+i,i===me.w,v=>$('g'+i).setAttribute('aria-pressed',String(v)));bar('g'+i,isFinite(g.max)?me.ammo[i]/g.max:1)});
   const rows=[[me.name||'Player',me.c,me.k,me.m,1],...[...F.values()].filter(o=>!isZombie(o)).map(o=>[o.name,o.c,o.k,o.m,0,o.bot])].sort((a,b)=>b[2]-a[2]),rest=rows.filter(r=>!r[4]).map(r=>r[2]),gap=rest.length?me.k-Math.max(...rest):0;
@@ -2380,7 +2401,7 @@ function hud(dt){
     for(const [n,c,k,m,mine,bot] of rows)if(t<0||c===TC[t]){const r=e('tr',e('td',n,e('small',MODELS[m].n+(bot?' bot':''))),e('td',String(k)));if(mine)r.className='me';T.append(r)}
     return T})));
   text('frag',now()-fragMsg.t<2.5?fragMsg.m:'');
-  {const P=me.al?me.poles||[]:[];text('state',!me.al?'':me.stun>now()?'Short circuit: no moving, no shooting':me.full?.t>0?'You discharge in '+me.full.t.toFixed(1)+' seconds. Take somebody with you':me.live?'Electrified: jump before every pulse, '+Math.ceil(me.live.t)+' more':[...F.values()].some(o=>o.al&&o.live&&risky(myId,o.live)&&Math.hypot(o.x-me.x,o.z-me.z)<REACH)?'Jump before the ring is full':me.volt>0?'You are charged to '+Math.round(me.volt)+'%':P.length?(P.length>1?'Both poles stick':'A '+(P[0].s>0?'plus':'minus')+' pole sticks')+' to you. Keep away from the '+(P[0].s>0?'minus':'plus'):'')}
+  {const P=me.al?me.poles||[]:[];text('state',!me.al?'':me.stun>now()?'Short circuit: no moving, no shooting':me.glare>.3?'Blinded by the white hole: look away':me.full?.t>0?'You discharge in '+me.full.t.toFixed(1)+' seconds. Take somebody with you':me.live?'Electrified: jump before every pulse, '+Math.ceil(me.live.t)+' more':[...F.values()].some(o=>o.al&&o.live&&risky(myId,o.live)&&Math.hypot(o.x-me.x,o.z-me.z)<REACH)?'Jump before the ring is full':me.volt>0?'You are charged to '+Math.round(me.volt)+'%':P.length?(P.length>1?'Both poles stick':'A '+(P[0].s>0?'plus':'minus')+' pole sticks')+' to you. Keep away from the '+(P[0].s>0?'minus':'plus'):'')}
   feed=feed.filter(f=>now()-f[0]<5);set('feedk',feed.map(f=>f[1]).join('|'),()=>$('feed').replaceChildren(...feed.map(f=>li(f[1]))));
   {const n=winner?tally():null;set('vote',JSON.stringify([n,me.vote,chosen]),()=>{$('vote').hidden=!n;if(n)LIST.forEach((_,i)=>{$('vc'+i).textContent=n[i];$('vote'+i).setAttribute('aria-pressed',String(me.vote===i+1))})})}
   const pickd=host?chosen:bossPick;
@@ -2437,7 +2458,7 @@ choices('picks',MODELS,me.m,(b,v)=>{const t=document.createElement('b'),n=docume
 choices('fill',[1,2,4,6],[1,2,4,6].indexOf(fill),(b,v)=>b.textContent=v===1?'No bots':v,v=>{fill=v;save('fill',v)});
 const INFO=[['Never runs out.','turns it sideways: fast but wild.'],['One in each hand.','turns both sideways: faster still.'],['Steady stream of bullets.','aims down the barrel.'],['One precise shot, double damage to the top.','zooms in, closer the longer you hold.'],['Lobbed in an arc, big blast.','loads up to three.'],['Straight and heavy.','loads up to three.'],['Short burning beam.','shoots a plasma ball. Hit it with the beam for a huge blast.'],['Spins up, then pours.','runs hot: twice the rounds, less aim.'],['Eight pellets, best up close.','fires both barrels.'],['A live charging plug. Stab somebody close, it slows them.','leaps forward and stabs.'],
  ['Hold to charge. The rail goes through everybody in line.','zooms in.'],['Stick to walls and floors, and go off when somebody comes close. Three at a time.','sets them all off.'],['Hardly hurts anybody, but throws them about. Shoot the ground to launch yourself.','fires at your feet: straight up, over walls.'],['Paint that bounces three times. Shoot around corners.','splashes five at once.'],['Weak from the hip. The longer its laser rests on the target, the harder it hits.','switches the laser on and zooms in. Everybody can see the beam and where it comes from.'],
- ['A single shot. Opens a black hole that drags everybody in, you too, then bursts. A raised shield holds. Ammo boxes do not refill it, only a launcher spawn does, now and then.','opens it in mid-air.'],['Hit somebody and you swap places.','takes you to the ball while it flies.'],['Cracks at everybody close in front of you. The tip hurts most, so keep a few metres away.','throws a lasso. Hold to swing whoever you caught, let go to fling them, or press fire to hurl them where you look. Walls and other people hurt.'],['Its charge sticks where it lands. Whoever touches it, you too, is thrown far away from there. It hardly hurts, so use it as your own launch pad or leave it as a trap. Three at a time.','sets them all off.'],
+ ['A single shot. Opens a black hole that drags everybody in, you too, then bursts. A raised shield holds. Ammo boxes do not refill it, only a launcher spawn does, now and then.','makes it a white hole instead, a few metres ahead of you. For four seconds it pushes opponents and what they shoot away and blinds whoever looks at it. It does no damage, and it does nothing to you and your team.'],['Hit somebody and you swap places.','takes you to the ball while it flies.'],['Cracks at everybody close in front of you. The tip hurts most, so keep a few metres away.','throws a lasso. Hold to swing whoever you caught, let go to fling them, or press fire to hurl them where you look. Walls and other people hurt.'],['Its charge sticks where it lands. Whoever touches it, you too, is thrown far away from there. It hardly hurts, so use it as your own launch pad or leave it as a trap. Three at a time.','sets them all off.'],
  ['A live cable end. A hit hurts a lot and electrifies the other one for six seconds. Every second a pulse fills the ring on the ground around them. Whoever stands in it then takes damage and is electrified too, so jump just before. Your own never jumps back to you.','sends one pulse through the ground around you. It costs you some health, and everybody who stands in the ring is electrified. Takes eight seconds to come back.'],['Every hit charges the other one a little. Everybody sees the percentage over their head, and it drops again when you stop. At 100% they discharge two seconds later, hit everybody around them and charge them a good bit too.','shoots one thick bolt that charges a lot at once.'],['The first shot sticks a plus pole on somebody, the next one a minus pole. Both on the same charger is a short circuit: no moving and no shooting for a moment. Again right after that, it only hurts. On two different ones it happens as soon as they get close to each other.','pulls the two together.']];
 function toggle(id,name,ws){ // a switch for one weapon or for a whole type
   const b=document.createElement('button');b.id=id;b.className='sw';b.setAttribute('role','switch');b.setAttribute('aria-label',name);
