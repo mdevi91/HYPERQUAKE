@@ -1989,7 +1989,7 @@ function strike(by,x,y,z,body){ // from the sky into the highest thing at this p
   for(const [c,w,j] of [['#8fd0ff',.3,.9],['#ffffff',.15,.9],['#cfe6ff',.07,1.7]])bolt([x+rnd(-1,1),H,z+rnd(-1,1)],[x,Y,z],c,w,.42,Math.max(5,(H-Y)/3|0),j);
   boom({w:STRIKE,by,x,y:Y+(dry||!body?.35:.9),z})}
 // ---- card reader
-const PRICE=20; // health for a quarter of a magazine
+const PRICE=20; // health you get for a quarter of a magazine
 function emptiest(o){ // the weapon that needs ammo most, -1 if all are full
   let b=-1,f=.999;for(let w=1;w<GUNS.length;w++){const m=GUNS[w].max;if(!o.own?.[w]||!isFinite(m)||GUNS[w].solo||w===CARD)continue;const k=LAB?0:o.ammo[w]/m;if(k<f){f=k;b=w}}return b}
 function bill(T,id,by){ // only on the page that controls whoever has to pay
@@ -1998,9 +1998,10 @@ function bill(T,id,by){ // only on the page that controls whoever has to pay
     const n=Math.min(T.ammo[w],Math.floor(GUNS[w].max*k+Math.random()));if(!n)return;T.ammo[w]-=n;k=n/GUNS[w].max;if(T===me)me.owe={t:now(),s:n+' of your '+GUNS[w].n+' ammo'}} // Teslas have no ammo, but good credit
   tell(id,[DET,r2(T.x),r2(T.y),r2(T.z),0,r3(k),by,21])}
 function coins(a,b,n){for(let i=0;i<n;i++){const t=rnd(.35,.6);bit(a[0]+rnd(-.3,.3),a[1]+rnd(-.3,.4),a[2]+rnd(-.3,.3),(b[0]-a[0])/t,(b[1]-a[1])/t,(b[2]-a[2])/t,t,.34,'\u20ac')}}
-function buy(o){ // your own health for ammo
-  const w=emptiest(o),no=w<0?'Everything is full':o.hp<=PRICE?'Not enough health':'';if(no){if(o===me){me.earn={t:now(),s:no};snd(240,170,.07,'square',.07)}return}
-  const n=Math.ceil(GUNS[w].max/4);o.hp-=PRICE;o.ammo[w]=Math.min(GUNS[w].max,o.ammo[w]+n);const q=o===me?null:o;for(const [i,f] of [1320,1760].entries())setTimeout(()=>snd(f,f,.08,'triangle',.16,q),i*90);if(o===me){me.red=Math.min(1,me.red+.35);me.earn={t:now(),s:'Paid: +'+n+' '+GUNS[w].n}}}
+const fullest=o=>{let b=-1,f=.2499;for(let w=1;w<GUNS.length;w++){const m=GUNS[w].max;if(o.own?.[w]&&isFinite(m)&&!GUNS[w].solo&&w!==CARD&&o.ammo[w]/m>f){f=o.ammo[w]/m;b=w}}return b}; // the weapon that can spare ammo most, -1 if none has a quarter left
+function sell(o){ // ammo for health
+  const w=fullest(o),top=mod(o).hp,no=o.hp>=top?'Health is full':w<0?'No ammo to sell':'';if(no){if(o===me){me.earn={t:now(),s:no};snd(240,170,.07,'square',.07)}return false}
+  const n=Math.min(o.ammo[w],Math.ceil(GUNS[w].max/4));if(!LAB)o.ammo[w]-=n;o.hp=Math.min(top,o.hp+PRICE);const q=o===me?null:o;for(const [i,f] of [1320,1760].entries())setTimeout(()=>snd(f,f,.08,'triangle',.16,q),i*90);if(o===me)me.earn={t:now(),s:'Sold '+n+' '+GUNS[w].n};return true}
 // ---- emergency stop
 const LOCK=4,HALT=6; // seconds without the ability, and how many metres the right click reaches
 function halt(o,id,s,lock){ // on every page
@@ -2169,7 +2170,7 @@ function setOff(){ // right click on what you already have out there: bombs go o
   if(me.w===DRAIN){if(me.cool>.12)return;if(me.bank>=8){me.cool=.6;tell(myId,[DET,r2(me.x),r2(me.y+.9),r2(me.z),0,r2(me.bank/BANK),0,17]);me.bank=0}else snd(240,170,.07,'square',.07);return}
   if(me.w===BREAKER){if(me.offT>now()||me.ammo[BREAKER]<PLUG||carries(myId)){if(carries(myId))me.deny=now();snd(240,170,.07,'square',.07)}else{me.ammo[BREAKER]-=PLUG;tell(myId,[DET,r2(me.x),r2(me.y),r2(me.z),0,0,myId,18])}return} // at any time, also right after a shot
   if(me.w===UPDATE){if(me.cool<=0){me.cool=1;tell(myId,[DET,r2(me.x),r2(me.y),r2(me.z),0,0,myId,19])}return}
-  if(me.w===CARD){if(me.cool<=.12){me.cool=.35;buy(me)}return}
+  if(me.w===CARD){if(me.cool<=.12)me.cool=sell(me)?1:.35;return}
   if(me.w===STOP){if(me.haltOff>now())snd(240,170,.07,'square',.07);else{me.cool=Math.max(me.cool,.4);tell(myId,[DET,r2(me.x),r2(me.y),r2(me.z),0,0,myId,23])}return}
   if(me.w===TRAFO){const p=crates.find(p=>p.by===myId&&p.arm>.4&&!p.done);if(p)tell(myId,[DET,r2(p.x),r2(p.y),r2(p.z),0,1,0,25]);else snd(240,170,.07,'square',.07);return}
   if(me.w===SHORT){if(me.cool<=0)me.cool=pull(myId)?.8:.3;return}
@@ -2365,7 +2366,7 @@ function botStep(o,id,dt){
     if(o.rod&&!o.fly){const q=o.rod;if(q.go===undefined){q.go=null;if(Math.random()<.65&&!roofOver(o.x,o.y+2,o.z))look:for(let l=1.5;l<11;l+=1.5)for(let i=0,a=rnd(0,6.28);i<12;i++,a+=.5236){const x=o.x+Math.cos(a)*l,z=o.z+Math.sin(a)*l;if(Math.abs(x)<SX-1&&Math.abs(z)<SZ-1&&!overlap(x,o.y+.1,z)&&roofOver(x,o.y+2,z)&&rayWorld([o.x,o.y+1,o.z],[Math.cos(a),0,Math.sin(a)],l)>l-.05){q.go=[x,z];break look}}}
       if(q.go){const l=Math.hypot(q.go[0]-o.x,q.go[1]-o.z);wx=l>.3?(q.go[0]-o.x)/l:0;wz=l>.3?(q.go[1]-o.z)/l:0}else if(q.go===null&&roofOver(o.x,o.y+2,o.z))wx=wz=0} // two out of three know that a roof helps
     if(o.own[STOP]&&!jammed(o)&&!(o.haltOff>T)&&Math.random()<dt*2.5&&(projs.some(p=>!p.stuck&&foeOf(id,p)&&(SHOT[p.w].rad>2||p.open)&&Math.hypot(p.x-o.x,p.y-o.y-1,p.z-o.z)<HALT-1)||crates.some(p=>foeOf(id,p)&&Math.hypot(p.x-o.x,p.z-o.z)<HALT-.5)||near.filter(q=>q[0]<HALT-1&&!ally(q[2],id)).length>1&&Math.random()<.25))tell(id,[DET,r2(o.x),r2(o.y),r2(o.z),0,0,id,23]);
-    if(o.own[CARD]&&!jammed(o)&&!f&&o.hp>Math.max(PRICE+30,mod(o).hp*.7)&&Math.random()<dt*.4){const w=emptiest(o);if(w>=0&&o.ammo[w]<GUNS[w].max*.4)buy(o)}
+    if(o.own[CARD]&&!jammed(o)&&!f&&o.hp<mod(o).hp*.6&&Math.random()<dt*.6)sell(o)
     {const p=Math.random()<dt*2&&crates.find(p=>p.by===id&&p.arm>1&&p.hp<TOUGH*.4);if(p&&near.some(q=>!ally(q[2],id)&&Math.hypot(q[1].x-p.x,q[1].z-p.z)<3.5))tell(id,[DET,r2(p.x),r2(p.y),r2(p.z),0,1,0,25])}
     if(o.w===SHORT&&!jammed(o)&&Math.random()<dt*1.6)pull(id);
     if(o.bank>BANK*.6&&!jammed(o)&&near.find(q=>!ally(q[2],id))?.[0]<3.2&&Math.random()<dt*3){tell(id,[DET,r2(o.x),r2(o.y+.9),r2(o.z),0,r2(o.bank/BANK),0,17]);o.bank=0;o.cool=Math.max(o.cool,.5)}
@@ -2789,7 +2790,7 @@ const INFO=[['Never runs out.','turns it sideways: fast but wild.'],['One in eac
  ['A short blast at everybody close in front of you. It trips their fuse: no shooting for two seconds. Point-blank it hurts more.','takes you offline for two seconds: nothing can hurt you and everything electric is gone, but you cannot shoot. Costs three shots, and it does not work while you carry a generator.'],
  ['Installs an update on somebody within eight metres. They cannot shoot meanwhile, and then the weapon in their hands is replaced by a random one. With bad luck it is a better one.','updates yourself: removes a virus, and turns this weapon into a random other one.'],
  ['Whoever it hits is struck by lightning two seconds later, together with everybody close by. Only a roof helps. If you miss, the rod sticks where it landed and the lightning strikes there.','zooms in.'],
- ['Every hit bills the other one: a tenth of a magazine moves from the weapon in their hands to your emptiest one. It cannot read anybody behind a raised shield.','pays with your own health: 20 of it buy a quarter of a magazine for your emptiest weapon.'],
+ ['Every hit bills the other one: a tenth of a magazine moves from the weapon in their hands to your emptiest one. It cannot read anybody behind a raised shield.','sells ammo: a quarter of a magazine from your fullest weapon gives you 20 health.'],
  ['Slap the red button on somebody and they stop dead. For four seconds they have no jetpack, dash, ping or shield, and a raised shield goes down.','presses it for everybody within six metres, you too. Whatever flies drops, bombs and transformers are gone, black holes close, and nobody can walk for a second.'],
  ['A heavy box that stays where it lands and zaps every opponent who comes close. You can stand on it or hide behind it. After 150 damage it bursts, so shoot it from far away. One at a time.','blows it up.']];
 // Damage, fire rate, magazine and range as [name, value, note], worked out from the numbers the game itself uses
