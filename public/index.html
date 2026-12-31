@@ -1664,7 +1664,7 @@ function grill(){ // night at the motorway service area
 // ---------- shooting: the shooter decides what a bullet hit, the target takes the damage ----------
 const bombs=(id,w=STICKY)=>projs.filter(p=>p.w===w&&p.by===id&&p.t>0);
 function shot(owner,w,x,y,z,yaw,pitch,tgt,head){
-  if(w===DET){ // head: 0 sticky bombs go off, 1 a black hole opens in the air, 2 a warp ball has been used, 3 to 5 the Ultima: see launch(), 6 to 12 electricity: see surge()
+  if(w===DET){ // head: 0 sticky bombs go off, 1 a black hole opens in the air, 2 a warp ball has been used, 3 to 5 the Ultima: see launch(), 6 to 13 electricity: see surge()
     if(head>5)return surge(owner,x,y,z,tgt,head);if(head>2)return launch(owner,x,y,z,yaw,pitch,tgt,head);
     if(!head)for(const p of bombs(owner))p.t=0;
     else for(const p of projs)if(p.by===owner&&p.w===(head===1?HOLE:WARP)&&!p.open){if(head===1){Object.assign(p,{x,y,z});openHole(p)}else p.t=0}
@@ -1796,7 +1796,7 @@ function fling(p,first){ // first: whoever touched it gets the full throw, every
   if(on&&p.by===myId&&[...F].some(([id,o])=>o.al&&!ally(id,myId)&&(id===first||gap(o,p)<NEAR)))mark();
 }
 // ---- electricity. Every page keeps these states for everybody it sees, and the page that controls somebody decides what comes of them
-const LIVE=6,FUSE=2,POLE=10,STUN=1.2,ARC=4.5,REST=4; // seconds somebody is live, until they discharge, a pole stays on, a short circuit lasts. ARC: metres two poles jump. REST: seconds nobody can be shorted again
+const LIVE=6,FUSE=2,POLE=10,STUN=1.2,ARC=4.5,REST=2.5; // seconds somebody is live, until they discharge, a pole stays on, a short circuit lasts. ARC: metres two poles jump. REST: seconds after that in which a short circuit still hurts, but does not stop them again
 function bolt(a,b,col,w,life,n=5,j=.2){let p=a;for(let i=1;i<=n;i++){const q=i<n?a.map((v,k)=>v+(b[k]-v)*i/n+rnd(-j,j)):b;trail(p,q,col,w,life);p=q}} // a jagged line
 const everybody=()=>[...(on?[[myId,me]]:[]),...F];
 const ache=(o,id,d,by)=>{if(o===me)hurtMe(d,by);else hurtBot(o,id,d,by);if(by===myId&&o!==me)mark()};
@@ -1806,7 +1806,7 @@ function wire(T,by,g,head){ // hit by the earth fault or by the overcharge
 const polesOf=by=>{const p=[];for(const [id,o] of everybody())if(o.al)for(const q of o.poles||[])if(q.by===by)p[q.s>0?0:1]=[id,o,q];return p}; // [who has the plus pole, who has the minus pole]
 function nextPole(by){const [p,m]=polesOf(by);return p&&m?p[2].t<m[2].t?1:-1:p?-1:1} // with both out, the older one is moved
 function pin(by,id,s){ // only on the page that controls the shooter
-  const T=who(id);if(!T?.al)return;if(T.inv>0||T.sh>0||T.stunOff>now()){spray(T.x,T.y+1.1,T.z,'#ffffff',6,3);snd(1500,600,.08,'square',.08,T);return}
+  const T=who(id);if(!T?.al)return;if(T.inv>0){spray(T.x,T.y+1.1,T.z,'#ffffff',6,3);snd(1500,600,.08,'square',.08,T);return}
   tell(by,[DET,r2(T.x),r2(T.y),r2(T.z),0,0,id,s>0?9:10]);if(by===myId)mark()}
 function pull(by){ // the two who carry the poles fly at each other
   const [p,m]=polesOf(by);if(!p||!m||p[0]===m[0]||Math.hypot(p[1].x-m[1].x,p[1].z-m[1].z)>30){if(by===myId)snd(240,170,.07,'square',.07);return false}
@@ -1818,12 +1818,12 @@ function surge(by,x,y,z,tgt,head){
   else if(head===7){if(!A?.al)return;A.full={by:tgt||'',t:FUSE,n:9};A.volt=100;snd(500,1700,.3,'square',.1,A===me?null:A)}
   else if(head===8){const o=A?.full?.by||'';if(A){A.full=null;A.volt=0}boom({w:DIS,by:o,x,y,z})}
   else if(!T)return;
-  else if(head===9||head===10){const s=head===9?1:-1;for(const [,o] of everybody())if(o.poles?.length)o.poles=o.poles.filter(q=>q.by!==by||q.s!==s);(T.poles??=[]).push({by,s,t:POLE});
+  else if(head===9||head===10){const s=head===9?1:-1;if(T.sh>0){spray(T.x,T.y+1.1,T.z,'#ffffff',8,3);snd(1500,600,.08,'square',.1,at);if(here)ache(T,tgt,GUNS[SHORT].d,by);return}for(const [,o] of everybody())if(o.poles?.length)o.poles=o.poles.filter(q=>q.by!==by||q.s!==s);(T.poles??=[]).push({by,s,t:POLE});
     spray(T.x,T.y+1.1,T.z,s>0?'#ff5b4d':'#5aa9ff',10,3);snd(s>0?700:520,s>0?1100:300,.09,'square',.12,at);if(here)ache(T,tgt,GUNS[SHORT].d,by)}
-  else if(head===11){T.poles=(T.poles||[]).filter(q=>q.by!==by);T.stun=now()+STUN;T.stunOff=now()+STUN+REST;const b=[T.x,T.y+1.1,T.z],twin=Math.hypot(x-T.x,z-T.z)<.5;
-    for(let i=0;i<4;i++)bolt(twin?[T.x-.7,T.y+.4+i*.35,T.z]:[x,y+1.1,z],twin?[T.x+.7,T.y+1.5-i*.3,T.z]:b,i%2?'#ffffff':'#8fd0ff',.06,.3,6,.3);spray(b[0],b[1],b[2],'#cfe8ff',26,6);
-    if(!sample('combo',.45,at,1.7))snd(3000,60,.4,'sawtooth',.2,at);snd(90,40,.5,'square',.14,at);
-    if(here){T.vx*=.2;T.vz*=.2;T.lase=false;T.jetKey=false;if(T.snare)letGo(tgt,2);ache(T,tgt,38,by)}}
+  else if(head===11||head===13){const stop=head===11;T.poles=(T.poles||[]).filter(q=>q.by!==by);if(stop){T.stun=now()+STUN;T.stunOff=now()+STUN+REST}const b=[T.x,T.y+1.1,T.z],twin=Math.hypot(x-T.x,z-T.z)<.5;
+    for(let i=0;i<(stop?4:2);i++)bolt(twin?[T.x-.7,T.y+.4+i*.35,T.z]:[x,y+1.1,z],twin?[T.x+.7,T.y+1.5-i*.3,T.z]:b,i%2?'#ffffff':'#8fd0ff',.06,.3,6,.3);spray(b[0],b[1],b[2],'#cfe8ff',stop?26:12,6);
+    if(!sample('combo',stop?.45:.25,at,stop?1.7:2.2))snd(3000,60,.4,'sawtooth',.2,at);if(stop)snd(90,40,.5,'square',.14,at);
+    if(here){if(stop){T.vx*=.2;T.vz*=.2;T.lase=false;T.jetKey=false;if(T.snare)letGo(tgt,2)}ache(T,tgt,stop?38:20,by)}}
   else if(head===12){bolt([T.x,T.y+1.1,T.z],[x,y+1.1,z],'#ffffff',.05,.2,8,.35);snd(120,700,.25,'sawtooth',.12,at);
     if(here&&!(T.sh>0)){const dx=x-T.x,dy=y-T.y,dz=z-T.z,l=Math.hypot(dx,dz)||1,v=Math.min(24,7+l*1.1)*(mod(T).r>.7?.5:1);T.vx=dx/l*v;T.vz=dz/l*v;T.vy=clamp(4.5+dy*1.5,3,13);T.ground=false;if(T!==me){T.fly=true;T.air=isZ(tgt);T.goalT=0}T.flung={by,t:now()}}}
 }
@@ -1842,7 +1842,7 @@ function faults(dt){
     if(o.poles?.length){for(const p of o.poles)p.t-=dt;o.poles=o.poles.filter(p=>p.t>0)}
   }
   for(const id of mine.keys()){const [p,m]=polesOf(id);if(!p||!m)continue; // a short circuit, on the page of whoever set the poles
-    if(p[0]===m[0])say(id,p[1],p[0],11);else if(apart(p[1],m[1])<ARC-1&&Math.abs(p[1].y-m[1].y)<4&&sees(p[1],m[1])){const a=[r2(p[1].x),r2(p[1].y),r2(p[1].z)],b=[r2(m[1].x),r2(m[1].y),r2(m[1].z)];tell(id,[DET,...b,0,0,p[0],11]);tell(id,[DET,...a,0,0,m[0],11])}}
+    const how=o=>o.stunOff>T?13:11;if(p[0]===m[0])say(id,p[1],p[0],how(p[1]));else if(apart(p[1],m[1])<ARC-1&&Math.abs(p[1].y-m[1].y)<4&&sees(p[1],m[1])){const a=[r2(p[1].x),r2(p[1].y),r2(p[1].z)],b=[r2(m[1].x),r2(m[1].y),r2(m[1].z)];const k=how(p[1]),l=how(m[1]);tell(id,[DET,...b,0,0,p[0],k]);tell(id,[DET,...a,0,0,m[0],l])}}
 }
 function setOff(){ // right click on what you already have out there: bombs go off, a black hole opens, a warp ball takes you along
   if(me.w===EARTH){if(me.cool<=0&&!me.live&&!(me.sh>0)){me.cool=1;tell(myId,[DET,r2(me.x),r2(me.y),r2(me.z),0,0,myId,6])}return}
@@ -1980,7 +1980,7 @@ function botThink(o,id){
     if(list.length&&!load&&Math.random()<(!aim?.85:armed?.2:.6))g=list.sort((a,b)=>Math.hypot(a.x-o.x,a.z-o.z)+rnd(0,16)-Math.hypot(b.x-o.x,b.z-o.z)-rnd(0,16))[0];else if(aim)g=aim;else g=foes.length?foes[Math.random()*foes.length|0][1]:{x:rnd(-8,8),z:rnd(-28,28)};
     o.goal=cell(g.x,g.z);o.path=route(g.x,g.z);o.goalT=T+(aim&&MODE==='ctf'?rnd(2,4):rnd(6,10))}
   const pack=()=>{const q=o.foe&&who(o.foe);return !!q&&foes.filter(([,p])=>Math.hypot(p.x-q.x,p.z-q.z)<7).length>1}; // the only black hole is kept for two or more at once
-  const d=o.foe?bd:20,has=w=>o.own[w]&&o.ammo[w]>0&&(w!==HOLE||pack())&&(w!==CHARGE||!who(o.foe)?.full)&&(w!==SHORT||!(who(o.foe)?.stunOff>T));
+  const d=o.foe?bd:20,has=w=>o.own[w]&&o.ammo[w]>0&&(w!==HOLE||pack())&&(w!==CHARGE||!who(o.foe)?.full);
   if(o.snare)return; // busy swinging somebody
   const fit=(d>16?[SNIPER,RAIL,3,7,5,CHARGE,2,1]:d>9?[5,7,SPLAT,CHARGE,HOLE,RAIL,6,WARP,2,STICKY,4,3,1,ULTIMA,SNIPER,SHORT,CANNON]:d>4?[8,SPLAT,5,7,CHARGE,SHORT,WARP,WHIP,HOLE,6,STICKY,2,4,ULTIMA,3,1,CANNON]:[8,SPLAT,SHORT,6,7,CHARGE,WHIP,2,1,3]).filter(has);
   o.w=fit[Math.floor((o.taste??0)*Math.min(3,fit.length))]??(o.own[0]?0:o.own.findIndex((v,w)=>v&&o.ammo[w]>0)); if(d<2.3&&o.own[TASER]&&o.w!==WHIP)o.w=TASER;if(d<3&&o.own[EARTH]&&!(who(o.foe)?.live?.t>2.5))o.w=EARTH; // taste: each bot has its own favourite among the best three
@@ -2416,7 +2416,7 @@ choices('fill',[1,2,4,6],[1,2,4,6].indexOf(fill),(b,v)=>b.textContent=v===1?'No 
 const INFO=[['Never runs out.','turns it sideways: fast but wild.'],['One in each hand.','turns both sideways: faster still.'],['Steady stream of bullets.','aims down the barrel.'],['One precise shot, double damage to the top.','zooms in, closer the longer you hold.'],['Lobbed in an arc, big blast.','loads up to three.'],['Straight and heavy.','loads up to three.'],['Short burning beam.','shoots a plasma ball. Hit it with the beam for a huge blast.'],['Spins up, then pours.','runs hot: twice the rounds, less aim.'],['Eight pellets, best up close.','fires both barrels.'],['A live charging plug. Stab somebody close, it slows them.','leaps forward and stabs.'],
  ['Hold to charge. The rail goes through everybody in line.','zooms in.'],['Stick to walls and floors, and go off when somebody comes close. Three at a time.','sets them all off.'],['Hardly hurts anybody, but throws them about. Shoot the ground to launch yourself.','fires at your feet: straight up, over walls.'],['Paint that bounces three times. Shoot around corners.','splashes five at once.'],['Weak from the hip. The longer its laser rests on the target, the harder it hits.','switches the laser on and zooms in. Everybody can see the beam and where it comes from.'],
  ['A single shot. Opens a black hole that drags everybody in, you too, then bursts. A raised shield holds. Ammo boxes do not refill it, only a launcher spawn does, now and then.','opens it in mid-air.'],['Hit somebody and you swap places.','takes you to the ball while it flies.'],['Cracks at everybody close in front of you. The tip hurts most, so keep a few metres away.','throws a lasso. Hold to swing whoever you caught, let go to fling them, or press fire to hurl them where you look. Walls and other people hurt.'],['Its charge sticks where it lands. Whoever touches it, you too, is thrown far away from there. It hardly hurts, so use it as your own launch pad or leave it as a trap. Three at a time.','sets them all off.'],
- ['A live cable end. Whoever it hits is electrified for six seconds. It hurts only while they touch the ground, so they have to hop. It jumps to everybody they come close to, you too.','electrifies yourself. Run into people to pass it on.'],['Every hit charges the other one a little. Everybody sees the percentage over their head, and it drops again when you stop. At 100% they discharge two seconds later and hit everybody around them.','shoots one thick bolt that charges a lot at once.'],['The first shot sticks a plus pole on somebody, the next one a minus pole. Both on the same charger is a short circuit: no moving and no shooting for a moment. On two different ones it happens as soon as they get close to each other.','pulls the two together.']];
+ ['A live cable end. Whoever it hits is electrified for six seconds. It hurts only while they touch the ground, so they have to hop. It jumps to everybody they come close to, you too.','electrifies yourself. Run into people to pass it on.'],['Every hit charges the other one a little. Everybody sees the percentage over their head, and it drops again when you stop. At 100% they discharge two seconds later and hit everybody around them.','shoots one thick bolt that charges a lot at once.'],['The first shot sticks a plus pole on somebody, the next one a minus pole. Both on the same charger is a short circuit: no moving and no shooting for a moment. Again right after that, it only hurts. On two different ones it happens as soon as they get close to each other.','pulls the two together.']];
 function toggle(id,name,ws){ // a switch for one weapon or for a whole type
   const b=document.createElement('button');b.id=id;b.className='sw';b.setAttribute('role','switch');b.setAttribute('aria-label',name);
   b.addEventListener('click',()=>{const L=ws.filter(w=>!basic(w)),any=L.some(inGame);let c=myOff;for(const w of L)c=any?c|1<<w:c&~(1<<w);choose(c)});return b}
