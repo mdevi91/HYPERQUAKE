@@ -1,0 +1,442 @@
+#!/usr/bin/env python3
+"""Hyperquake on a server of your own: serves the game and passes the players' states on, in place of Firebase.
+   python3 server.py [port] [address to listen on]
+Needs nothing but Python 3.8. Serves only the files listed below, keeps no players on disk, and logs no addresses.
+   A new version of the game comes in through POST /deploy, signed with the key that belongs to deploy.pub (see deploy.py)."""
+import asyncio, base64, gzip, hashlib, io, json, math, os, re, shutil, signal, struct, sys, tarfile, time, zlib
+from urllib.parse import urlsplit
+
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8420
+HOST = sys.argv[2] if len(sys.argv) > 2 else '0.0.0.0'
+HERE = os.path.dirname(os.path.abspath(__file__))
+MAX_PLAYERS, MAX_ROOMS, MAX_MESSAGE, SILENT = 32, 50, 64 * 1024, 12
+MAX_LINKS, PER_ADDRESS, MAX_OPEN = 200, 60, 500   # players in all, from one address (a whole office can share one), connections of any kind
+MESSAGES, BYTES = 90, 150e3                       # what one page may send per second, about ten times what the game does
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+# ---------- files: read once, nothing else can be asked for ----------
+STATE = os.environ.get('STATE_DIRECTORY')         # where uploaded versions go, from systemd. Without it there are no uploads
+VERSION = ''
+
+
+def load():
+    """Reads the uploaded version if there is one, otherwise the one that lies next to this program."""
+    global VERSION
+    up = STATE and os.path.join(STATE, 'game')
+    home = up if up and os.path.isfile(os.path.join(up, 'index.html')) else HERE
+    names = {'/': 'index.html', '/index.html': 'index.html', '/net.js': 'net.js'}
+    for f in sorted(os.listdir(os.path.join(home, 'sound'))):
+        if f.endswith('.mp3'):
+            names['/sound/' + f] = 'sound/' + f
+    kinds, out = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg'}, {}
+    raw = {}
+    for f in names.values():
+        with open(os.path.join(home, f), 'rb') as h:
+            raw[f] = h.read()
+    VERSION = hashlib.sha256(raw['index.html'] + raw['net.js']).hexdigest()[:10]
+    raw['net.js'] = raw['net.js'].replace(b'__VERSION__', VERSION.encode())   # the page knows which version it is
+    for url, f in names.items():
+        data = raw[f]
+        ext = os.path.splitext(f)[1]
+        out[url] = (kinds[ext], data, None if ext == '.mp3' else gzip.compress(data, 9), 'max-age=3600' if ext == '.mp3' else 'no-cache')
+    return out
+
+
+FILES = load()
+
+# ---------- a new version of the game: only files for the page, and only signed ----------
+MAX_UPLOAD, MAX_UNPACKED, MAX_AGE = 4 * 1024 * 1024, 16 * 1024 * 1024, 600
+GAME_FILE = re.compile(r'(index\.html|net\.js|sound/[A-Za-z0-9_-]{1,40}\.mp3)\Z')
+SHA256 = bytes.fromhex('3031300d060960864801650304020105000420')   # what RSA puts in front of a SHA-256
+busy = False
+
+
+class Refused(Exception):
+    pass
+
+
+def modulus():
+    try:
+        with open(os.path.join(HERE, 'deploy.pub')) as h:
+            n = int(h.read().strip(), 16)
+        return n if n.bit_length() >= 2048 else 0
+    except (OSError, ValueError):
+        return 0
+
+
+def signed(text, signature):
+    """RSA, PKCS #1 v1.5 with SHA-256, compared as a whole."""
+    n = modulus()
+    size = (n.bit_length() + 7) // 8
+    if not n or len(signature) != size:
+        return False
+    end = SHA256 + hashlib.sha256(text).digest()
+    return pow(int.from_bytes(signature, 'big'), 65537, n).to_bytes(size, 'big') == b'\0\1' + b'\xff' * (size - 3 - len(end)) + b'\0' + end
+
+
+def last_upload():
+    try:
+        with open(os.path.join(STATE, 'last')) as h:
+            return int(h.read())
+    except (OSError, ValueError):
+        return 0
+
+
+def allowed(h):
+    """Checks the signature before the first byte of the package is read. Returns its size, checksum and time."""
+    size, sha, at = h.get('content-length', ''), h.get('x-sha256', ''), h.get('x-time', '')
+    if not STATE or not re.match(r'\d{1,8}\Z', size) or not re.match(r'[0-9a-f]{64}\Z', sha) or not re.match(r'\d{1,12}\Z', at):
+        raise Refused('incomplete')
+    try:
+        signature = base64.b64decode(h.get('x-signature', ''), validate=True)
+    except ValueError:
+        raise Refused('not signed')
+    if not signed(('hyperquake %s %s' % (at, sha)).encode(), signature):
+        raise Refused('not signed with the right key')
+    if abs(time.time() - int(at)) > MAX_AGE or int(at) <= last_upload():   # nobody can send an old package again
+        raise Refused('too old, or sent before')
+    if not 0 < int(size) <= MAX_UPLOAD:
+        raise Refused('too big')
+    return int(size), sha, at
+
+
+def unpack(body):
+    z = zlib.decompressobj(31)
+    try:
+        flat = z.decompress(body, MAX_UNPACKED)
+        if not z.eof:
+            raise Refused('too big, or cut off')
+        files = {}
+        with tarfile.open(fileobj=io.BytesIO(flat), mode='r:') as t:
+            for m in t:
+                if m.isfile() and GAME_FILE.match(m.name) and m.name not in files:
+                    files[m.name] = t.extractfile(m).read()
+                elif not m.isdir():
+                    raise Refused('a file that does not belong here')
+    except (zlib.error, tarfile.TarError, EOFError, ValueError):
+        raise Refused('not a package')
+    if not files.get('index.html') or not files.get('net.js') or not any(f.startswith('sound/') for f in files):
+        raise Refused('something is missing')
+    return files
+
+
+def install(files, at):
+    """Puts the new version in place of the old one, which stays as "before", and tells every page."""
+    global FILES
+    new, game, before = (os.path.join(STATE, x) for x in ('new', 'game', 'before'))
+    shutil.rmtree(new, ignore_errors=True)
+    os.makedirs(os.path.join(new, 'sound'))
+    for f, data in files.items():
+        with open(os.path.join(new, f), 'wb') as h:
+            h.write(data)
+    shutil.rmtree(before, ignore_errors=True)
+    if os.path.isdir(game):
+        os.rename(game, before)
+    os.rename(new, game)
+    with open(os.path.join(STATE, 'last'), 'w') as h:
+        h.write(at)
+    FILES = load()
+    log('new version %s, %d files' % (VERSION, len(files)))
+    for l in list(links):
+        l.send(pack({'new': VERSION}))
+
+
+async def deploy(r, w, h):
+    global busy
+    try:
+        size, sha, at = allowed(h)
+        if busy:
+            raise Refused('another one is on its way')
+        busy = True
+        try:
+            body = await asyncio.wait_for(r.readexactly(size), 90)
+            if hashlib.sha256(body).hexdigest() != sha:
+                raise Refused('damaged on the way')
+            install(unpack(body), at)
+        finally:
+            busy = False
+    except Refused as e:
+        log('refused an upload: %s' % e)
+        return await answer(w, 403, data=(str(e) + '\n').encode())
+    except OSError as e:
+        log('could not store an upload: %s' % e)
+        return await answer(w, 500, data=b'could not be stored\n')
+    await answer(w, 200, data=(VERSION + '\n').encode())
+
+# ---------- rooms: the same limits as database.rules.json ----------
+rooms = {}   # room -> {player id: Player}
+OK_ROOM, OK_ID, OK_VERSION = re.compile(r'[a-z0-9]{1,12}\Z'), re.compile(r'p-[a-z0-9]{1,20}-[a-z0-9]{1,10}\Z'), re.compile(r'[a-z0-9_]{0,12}\Z', re.I)
+FIELDS = {'on', 'n', 'c', 'm', 'rd', 'q', 's', 'p', 'g', 'h', 't'}
+
+
+def ok_value(v):
+    if v is None:
+        return True
+    if isinstance(v, str):
+        return len(v) <= 3000
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and abs(v) < 1e15
+
+
+def pack(o):
+    return json.dumps(o, separators=(',', ':'))
+
+
+def no_constant(_):
+    raise ValueError('not JSON')
+
+
+class Player:
+    def __init__(self, link, key):
+        self.data, self.link, self.key, self.seen = {}, link, key, False
+
+    def name(self):
+        return re.sub(r'[^\w ._-]', '', str(self.data.get('n', '?')))[:14] or '?'
+
+
+def tell_room(room, but, msg):
+    text = pack(msg)
+    for i, p in list(room.items()):
+        if i != but:
+            p.link.send(text)
+
+
+def leave(link):
+    name, i, link.room = link.room, link.id, None
+    room = rooms.get(name)
+    if not room or i not in room or room[i].link is not link:
+        return
+    p = room.pop(i)
+    tell_room(room, i, {'gone': i})
+    if p.seen:
+        log('%s left, %d in room %s' % (p.name(), len(room), name))
+    if not room and rooms.get(name) is room:
+        del rooms[name]
+
+
+def hear(link, text):
+    try:
+        m = json.loads(text, parse_constant=no_constant)
+    except (ValueError, RecursionError):
+        return link.close(1007)
+    if not isinstance(m, dict):
+        return link.close(1008)
+    if 'join' in m:   # the first message: which room, and who
+        r, i, key, v = m['join'], m.get('id'), m.get('key'), m.get('v', '')
+        if link.room or not all(isinstance(x, str) for x in (r, i, key, v)) or not OK_ROOM.match(r) or not OK_ID.match(i) or not 8 <= len(key) <= 64 or not OK_VERSION.match(v):
+            return link.close(1008)
+        r += ' ' + v   # different versions of the game do not understand each other, so each has rooms of its own
+        old = rooms.get(r, {}).get(i)
+        if old:       # the same page again, after a break
+            if old.key != key:
+                return link.close(1008)
+            leave(old.link)
+            old.link.close(1000)
+        if r not in rooms and len(rooms) >= MAX_ROOMS or len(rooms.get(r, {})) >= MAX_PLAYERS:
+            return link.close(1013)
+        room = rooms.setdefault(r, {})
+        link.send(pack({'all': {j: p.data for j, p in room.items() if p.data}}))
+        link.room, link.id, room[i] = r, i, Player(link, key)
+        if v != VERSION:   # the page was opened before an update
+            link.send(pack({'new': VERSION}))
+        return
+    diff = m.get('set')
+    if not link.room or not isinstance(diff, dict):
+        return link.close(1008)
+    room = rooms[link.room]
+    p = room[link.id]
+    if not all(k in FIELDS and ok_value(v) for k, v in diff.items()):   # all or nothing, like the database
+        return log('refused a message of ' + p.name())
+    had = bool(p.data)
+    for k, v in diff.items():
+        if v is None:
+            p.data.pop(k, None)
+        else:
+            p.data[k] = v
+    if not p.seen and p.data.get('on') == 1:
+        p.seen = True
+        log('%s plays, %d in room %s' % (p.name(), len(room), link.room))
+    if p.data:
+        tell_room(room, link.id, {'id': link.id, 'set': diff})
+    elif had:
+        tell_room(room, link.id, {'gone': link.id})
+
+
+# ---------- WebSocket (RFC 6455), only what the game needs: text messages ----------
+links = set()
+
+
+class Link:
+    def __init__(self, reader, writer, address):
+        self.r, self.w, self.address = reader, writer, address
+        self.room = self.id = None
+        self.closed = False
+        self.left, self.fill = [MESSAGES * 3, BYTES * 3], time.monotonic()
+
+    def frame(self, op, data):
+        if self.closed:
+            return
+        n = len(data)
+        head = bytes([0x80 | op, n]) if n < 126 else struct.pack('>BBH', 0x80 | op, 126, n) if n < 65536 else struct.pack('>BBQ', 0x80 | op, 127, n)
+        if self.w.transport.get_write_buffer_size() > 4 * 1024 * 1024:   # cannot keep up
+            return self.drop()
+        self.w.write(head + data)
+
+    def send(self, text):
+        self.frame(1, text.encode('utf-8'))
+
+    def close(self, code):
+        if self.closed:
+            return
+        self.frame(8, struct.pack('>H', code))
+        self.closed = True
+        leave(self)
+        self.w.close()
+
+    def drop(self):
+        if not self.closed:
+            self.closed = True
+            leave(self)
+        self.w.transport.abort()
+
+    def too_much(self, messages, size):
+        t = time.monotonic()
+        dt, self.fill = t - self.fill, t
+        self.left = [min(MESSAGES * 3, self.left[0] + dt * MESSAGES) - messages, min(BYTES * 3, self.left[1] + dt * BYTES) - size]
+        return min(self.left) < 0
+
+    async def run(self):
+        parts, size = [], 0
+        while not self.closed:
+            a, b = await asyncio.wait_for(self.r.readexactly(2), SILENT)
+            fin, op, n = a & 0x80, a & 15, b & 127
+            if a & 0x70 or not b & 0x80:   # browsers always mask what they send
+                return self.close(1002)
+            if op >= 8 and (n > 125 or not fin):
+                return self.close(1002)
+            if n == 126:
+                n, = struct.unpack('>H', await asyncio.wait_for(self.r.readexactly(2), SILENT))
+            elif n == 127:
+                n, = struct.unpack('>Q', await asyncio.wait_for(self.r.readexactly(8), SILENT))
+            if n > MAX_MESSAGE:
+                return self.close(1009)
+            body = await asyncio.wait_for(self.r.readexactly(4 + n), SILENT)
+            if self.too_much(1, n):
+                log('a page sent too much')
+                return self.close(1008)
+            mask = (body[:4] * (n // 4 + 1))[:n]
+            data = (int.from_bytes(body[4:], 'big') ^ int.from_bytes(mask, 'big')).to_bytes(n, 'big')
+            if op == 8:
+                return self.close(1000)
+            if op == 9:
+                self.frame(10, data)
+            if op >= 8:
+                continue
+            if op != (0 if parts else 1):
+                return self.close(1003)
+            parts.append(data)
+            size += n
+            if size > MAX_MESSAGE:
+                return self.close(1009)
+            if fin:
+                whole, parts, size = b''.join(parts), [], 0
+                try:
+                    text = whole.decode('utf-8')
+                except UnicodeDecodeError:
+                    return self.close(1007)
+                hear(self, text)
+
+
+async def ping():   # browsers answer by themselves. Whoever is silent for too long is dropped in run()
+    while True:
+        await asyncio.sleep(4)
+        for l in list(links):
+            l.frame(9, b'')
+
+
+# ---------- http ----------
+REASON = {200: 'OK', 400: 'Bad Request', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 500: 'Internal Server Error', 503: 'Service Unavailable'}
+opened = 0
+
+
+async def answer(w, code, kind='text/plain; charset=utf-8', data=None, extra='', head=False):
+    data = REASON[code].encode() if data is None else data
+    w.write(('HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n%s\r\n' % (code, REASON[code], kind, len(data), extra)).encode() + (b'' if head else data))
+    await asyncio.wait_for(w.drain(), 60)
+
+
+async def visit(r, w):
+    global opened
+    opened += 1
+    link = None
+    try:
+        if opened > MAX_OPEN:
+            return await answer(w, 503)
+        lines = (await asyncio.wait_for(r.readuntil(b'\r\n\r\n'), 10)).decode('latin-1').split('\r\n')
+        first, h = lines[0].split(' '), {}
+        if len(first) != 3:
+            return await answer(w, 400)
+        for l in lines[1:]:
+            k, _, v = l.partition(':')
+            h[k.strip().lower()] = v.strip()
+        method, url = first[0], first[1].split('?')[0]
+        if method == 'POST' and url == '/deploy':
+            return await deploy(r, w, h)
+        if method not in ('GET', 'HEAD'):
+            return await answer(w, 405)
+        if h.get('upgrade', '').lower() != 'websocket':
+            if url not in FILES:
+                return await answer(w, 404)
+            kind, data, small, keep = FILES[url]
+            extra = 'Cache-Control: %s\r\n' % keep
+            if small and 'gzip' in h.get('accept-encoding', ''):
+                data, extra = small, extra + 'Content-Encoding: gzip\r\nVary: Accept-Encoding\r\n'
+            return await answer(w, 200, kind, data, extra, method == 'HEAD')
+        key = h.get('sec-websocket-key', '')
+        if url != '/play' or h.get('sec-websocket-version') != '13' or not re.match(r'[A-Za-z0-9+/]{22}==\Z', key):
+            return await answer(w, 400)
+        try:
+            origin = urlsplit(h.get('origin', '')).netloc
+        except ValueError:
+            origin = ''
+        if not origin or origin != h.get('host'):   # only the page this server served itself, no other website
+            return await answer(w, 403)
+        address = (w.get_extra_info('peername') or ['?'])[0]
+        if len(links) >= MAX_LINKS or sum(l.address == address for l in links) >= PER_ADDRESS:
+            return await answer(w, 503)
+        accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
+        w.write(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n' % accept).encode())
+        link = Link(r, w, address)
+        links.add(link)
+        await link.run()
+    except (asyncio.TimeoutError, asyncio.IncompleteReadError, asyncio.LimitOverrunError, ConnectionError, OSError):
+        pass   # gone, too slow, or not a browser
+    finally:
+        opened -= 1
+        if link:
+            links.discard(link)
+            if not link.closed:
+                link.drop()
+        w.close()
+
+
+async def main():
+    server = await asyncio.start_server(visit, HOST, PORT, limit=128 * 1024)
+    log('Hyperquake at port %d' % PORT)
+    done = asyncio.Event()
+    for s in (signal.SIGINT, signal.SIGTERM):
+        asyncio.get_running_loop().add_signal_handler(s, done.set)
+    task = asyncio.ensure_future(ping())
+    await done.wait()
+    task.cancel()
+    server.close()
+    for l in list(links):
+        l.drop()
+    log('Closed.')
+
+
+if __name__ == '__main__':
+    asyncio.run(main())

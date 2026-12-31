@@ -1,2 +1,5 @@
 .firebase/
 *.log
+__pycache__/
+*.key
+server/deploy.pub
