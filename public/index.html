@@ -66,6 +66,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;background:linear-gradient(var(--gold),var(--gold)) 50% 0/2px 8px no-repeat,linear-gradient(var(--gold),var(--gold)) 50% 100%/2px 8px no-repeat,linear-gradient(var(--gold),var(--gold)) 0 50%/8px 2px no-repeat,linear-gradient(var(--gold),var(--gold)) 100% 50%/8px 2px no-repeat,radial-gradient(#fff 0 1.5px,#0000 2px)}
 #cross.hit{transform:rotate(45deg) scale(1.3)}
 #blue{position:absolute;inset:0;box-shadow:inset 0 0 110px 26px #12d6b4;opacity:0}
+#bug{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#b545ff14 0 2px,transparent 2px 5px);box-shadow:inset 0 0 100px 22px #a02df0;opacity:0}
 #glare{position:absolute;inset:0;background:radial-gradient(circle,#fff 40%,#e9f8ff);opacity:0}
 #red{position:absolute;inset:0;box-shadow:inset 0 0 130px 30px #e0201b;opacity:0}
 #feed{position:absolute;left:14px;top:12px;margin:0;padding:0;list-style:none;font-size:15px}
@@ -109,7 +110,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #frag{position:absolute;left:12px;right:12px;top:62%;text-align:center;font:400 clamp(20px,3vw,28px)/1.25 Roboto,sans-serif;color:#81fe99;white-space:pre-line;text-shadow:0 2px 3px #000,0 0 3px #000,0 0 8px #000}
 #frag::first-line{color:#fff}
-#swap{position:absolute;left:50%;bottom:148px;transform:translateX(-50%);padding:4px 14px;border-radius:4px;background:#232323d9;color:#fff;text-align:center;font-size:16px}#swap:empty,#state:empty{display:none}#state{position:absolute;left:50%;top:56%;transform:translateX(-50%);padding:4px 14px;border-radius:4px;background:#232323d9;color:#ffe14d;text-align:center;font-size:20px;width:max-content;max-width:90vw}#swap.old{color:#ffc163}
+#swap{position:absolute;left:50%;bottom:148px;transform:translateX(-50%);padding:4px 14px;border-radius:4px;background:#232323d9;color:#fff;text-align:center;font-size:16px}#swap:empty,#state:empty,#virus:empty{display:none}#states{position:absolute;left:50%;top:56%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:90vw}#virus{padding:4px 14px;border-radius:4px;background:#232323d9;color:#dba6ff;text-align:center;font-size:20px}#state{padding:4px 14px;border-radius:4px;background:#232323d9;color:#ffe14d;text-align:center;font-size:20px;width:max-content;max-width:90vw}#swap.old{color:#ffc163}
 #chat{position:absolute;left:14px;bottom:206px;width:min(380px,calc(100% - 40px))}
 #lines{margin:0 0 6px;padding:0;list-style:none;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
 #lines li{width:fit-content;max-width:100%;padding:2px 9px;margin-top:2px;background:#232323d9;color:#9dff9d}
@@ -214,10 +215,10 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 <canvas id="cv" aria-label="Arena"></canvas>
 <div id="hud" hidden>
   <div id="scope" hidden></div>
-  <div id="blue"></div><div id="red"></div><div id="glare"></div><div id="cross"></div><ul id="feed"></ul><canvas id="map" role="img" aria-label="Minimap"></canvas>
+  <div id="blue"></div><div id="red"></div><div id="bug"></div><div id="glare"></div><div id="cross"></div><ul id="feed"></ul><canvas id="map" role="img" aria-label="Minimap"></canvas>
   <div id="tools"><button id="talk">Chat</button><button id="scoresBtn">Scores</button><button id="menuBtn">Menu</button></div>
   <div id="goal" hidden><b id="sr">0</b><div id="mid"></div><b id="sb">0</b><div id="note" role="status"></div></div>
-  <div id="frag" role="status"></div><div id="swap" role="status"></div><div id="state" role="status"></div>
+  <div id="frag" role="status"></div><div id="swap" role="status"></div><div id="states"><div id="state" role="status"></div><div id="virus" role="status"></div></div>
   <div id="chat"><ul id="lines"></ul><input id="say" maxlength="120" autocomplete="off" enterkeyhint="send" aria-label="Chat message" placeholder="Enter sends, Esc cancels" hidden></div>
   <div id="life"><div id="hp"></div><div id="abil"><span id="abilText"></span></div></div>
   <div id="rank"><div id="frags">0</div><dl><dt id="dtA">Rank</dt><dd id="place"></dd><dt id="dtB">Spread</dt><dd id="spread"></dd></dl></div>
@@ -337,10 +338,11 @@ const GUNS=[
  // The electric ones only do something small themselves. What follows is in surge() and faults()
  {n:'Earth fault',d:50,rate:.85,sp:0,max:Infinity,col:'#c8ff3d',range:2.8,hot:1,kick:.5},                         // whoever it hits is live for a while: every second a pulse runs through the ground around them, into everybody who stands there
  {n:'Overcharge',d:2,rate:.075,sp:.014,max:120,col:'#ffe14d',range:34,volt:4,kick:.18},                           // volt: percent a hit adds. At 100 they discharge a moment later, into everybody around
- {n:'Short circuit',d:10,rate:.5,sp:0,max:16,v:40,g:7,up:1,life:.55,clamp:1,kick:.6}];                            // sticks a plus pole on somebody, then a minus pole. Where both meet, nobody can move or shoot for a moment
-const RAIL=10,STICKY=11,CANNON=12,SPLAT=13,SNIPER=14,HOLE=15,WARP=16,WHIP=17,ULTIMA=18,EARTH=19,CHARGE=20,SHORT=21,FOCUS=1.1; // FOCUS: seconds until the sniper's laser is at full power
+ {n:'Short circuit',d:10,rate:.5,sp:0,max:16,v:40,g:7,up:1,life:.55,clamp:1,kick:.6},
+ {n:'Virus',d:5,rate:1.3,sp:0,max:4,v:38,g:5,up:1,life:1.6,bug:3,kick:.6}];                                             // an infected USB stick, see infect(). bug: how many can lie on the ground at once                            // sticks a plus pole on somebody, then a minus pole. Where both meet, nobody can move or shoot for a moment
+const RAIL=10,STICKY=11,CANNON=12,SPLAT=13,SNIPER=14,HOLE=15,WARP=16,WHIP=17,ULTIMA=18,EARTH=19,CHARGE=20,SHORT=21,VIRUS=22,FOCUS=1.1; // FOCUS: seconds until the sniper's laser is at full power
 // Types of weapons. A spawn on the map always brings the same type, but every time another weapon of it. Unless everybody starts with everything, you hold one of each type at most
-const TYPES=[['Sidearm',[0,1,WARP],[1,WARP]],['Melee',[9,WHIP,EARTH],[9,WHIP,WHIP,EARTH,EARTH]],['Rapid fire',[2,7,6,CHARGE]],['Sniper',[3,RAIL,SNIPER]],['Grenades',[4,STICKY,ULTIMA]],['Launcher',[5,CANNON,HOLE],[5,5,CANNON,CANNON,HOLE]],['Close range',[8,SPLAT,SHORT]]].map(([n,w,roll=w])=>({n,w,roll})); // roll: what a spawn picks from, the black hole and the taser, which everybody has anyway, are the rare ones
+const TYPES=[['Sidearm',[0,1,WARP],[1,WARP]],['Melee',[9,WHIP,EARTH],[9,WHIP,WHIP,EARTH,EARTH]],['Rapid fire',[2,7,6,SPLAT,CHARGE]],['Sniper',[3,RAIL,SNIPER]],['Grenades',[4,STICKY,ULTIMA,HOLE],[4,4,STICKY,STICKY,ULTIMA,ULTIMA,HOLE]],['Launcher',[5,CANNON,VIRUS]],['Close range',[8,SHORT]]].map(([n,w,roll=w])=>({n,w,roll})); // roll: what a spawn picks from, the black hole and the taser, which everybody has anyway, are the rare ones
 const KINDS=['side','melee','rapid','sniper','nade','launch','close'],typeOf=w=>TYPES.findIndex(t=>t.w.includes(w)); // KINDS: their names in the maps
 const SYMBOLS=[['#ffe14d','M6 26H90V32H95V48H54L49 61Q48 64 44 64H38L31 90H9L18 50Q8 49 6 44Z'],['#3dffd8','M98 50L80 36H40V64H80ZM37 20V80H25V20ZM22 41V59H7Q0 50 7 41Z'],['#5aa9ff','M8 88V42Q8 18 20 10Q32 18 32 42V88ZM38 88V42Q38 18 50 10Q62 18 62 42V88ZM68 88V42Q68 18 80 10Q92 18 92 42V88Z'],['#b78bff','M44 2H56V17A34 34 0 0 1 83 44H98V56H83A34 34 0 0 1 56 83V98H44V83A34 34 0 0 1 17 56H2V44H17A34 34 0 0 1 44 17ZM44 29A22 22 0 0 0 29 44H40V56H29A22 22 0 0 0 44 71V60H56V71A22 22 0 0 0 71 56H60V44H71A22 22 0 0 0 56 29V40H44Z'],['#ffffff','M38 6H66L84 30V52H75V34L66 22H62V30H38ZM50 33A31 31 0 1 1 49.9 33Z'],['#ff5b4d','M30 31H62Q86 33 98 50Q86 67 62 69H30ZM40 27L24 8H10L19 27ZM40 73L24 92H10L19 73ZM25 37V63L1 50Z'],['#ff7ad1','M1 38H25V62H1ZM32 50a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM50 32a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM50 68a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM58 50a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM70 14a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM80 38a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM80 62a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM70 86a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z']]; // colour and shape of every type, in a square of 100: pistol, dagger, bullets, crosshair, grenade, rocket, spread
 const SLOTS=TYPES.map(t=>t.w),ORDER=SLOTS.flat(); // number keys 1 to 7, one for each type
@@ -350,7 +352,7 @@ const SHOTGUN=8,TASER=9; // d is per pellet for the shotgun. The taser is a live
 const BALL=GUNS.length,COMBO=BALL+1,BALLCOST=25,SHOT=[...GUNS,{n:'Plasma ball',d:80,rate:1.1,sp:0,v:14,rad:4.5,life:4,col:'#3dffd8'},{n:'Plasma combo',d:150,sp:0,rad:9,col:'#3dffd8'},{n:'Zap',d:28,rate:1.5,sp:0,range:3.8,col:'#bfe6ff'},{n:'Overload',d:75,sp:0,rad:4.5},{n:'Eye laser',d:8,rate:1.5,sp:.11,range:45,col:'#ff2a1f'},{},{},{n:'Lasso',d:0,rate:.9,sp:0,v:32,life:.42,loop:1},{},{n:'Discharge',d:95,sp:0,rad:5.2,push:1.1,col:'#ffe14d'}]; // the empty ones are messages: DET, SWAP and CATCH
 // Right click. rate and sp replace the weapon's own, zoom is the field of view while held, load is seconds per extra round
 const ALT=[{rate:.13,sp:.06,roll:1},{rate:.065,sp:.08,roll:1},{zoom:55,sp:.009},{zoom:34},{load:.55},{load:.55},{ball:1},{rate:.028,sp:.1},{rate:1.6,sp:.11,pel:16,cost:2},{lunge:1},
- {zoom:30},{det:1},{rate:.9,down:1},{rate:.65,fan:5},{zoom:24,sp:0,lase:1},{rate:1.6,white:1},{det:1},{lasso:1},{det:1},{det:1},{rate:1,sp:.004,cost:15,fast:1},{det:1}];
+ {zoom:30},{det:1},{rate:.9,down:1},{rate:.65,fan:5},{zoom:24,sp:0,lase:1},{rate:1.6,white:1},{det:1},{lasso:1},{det:1},{det:1},{rate:1,sp:.004,cost:15,fast:1},{det:1},{rate:1,drop:1}];
 // ---------- room and mode: the part after # picks the room. The mode belongs to the room: whoever plays there decides it, then votes do ----------
 const hash=()=>{const h=location.hash,m=/^#(tdm|dom|ctf)(?:-([a-z0-9]{1,9}))?$/.exec(h);return m?[m[1],m[2]||'']:['dm',/^#[a-z0-9]{1,12}$/.test(h)?h.slice(1):'']}; // links like #ctf-code are from an older version
 const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w3').slice(-12);let MODE,TEAM,COOP,LAB; // w3: pages with other weapons must not meet in one room, so count this up whenever GUNS changes
@@ -372,7 +374,7 @@ const MAPS={
    [-35,0,-15,70,.5,3,'belt'],[-35,3.2,-15.5,4,3.8,4,'scan'],[-35,0,-15.5,4,3.2,.5,'scan'],[-35,0,-12,4,3.2,.5,'scan'],[31,3.2,-15.5,4,3.8,4,'scan'],[31,0,-15.5,4,3.2,.5,'scan'],[31,0,-12,4,3.2,.5,'scan'],
    [-35,8,-23,70,8.4,3,'walk'],[-24,0,-20.5,.5,8,.5,'post'],[-8,0,-20.5,.5,8,.5,'post'],[8,0,-20.5,.5,8,.5,'post'],[24,0,-20.5,.5,8,.5,'post'],
    [14,0,1,8,3,1,'panel'],[14,0,-4,1,3,5,'panel'],[26,0,-4,7,5,6,'rack'],[23,0,6,3,1.2,2,'crate'],[-34,0,-3,2,1.2,3,'crate'],[-33,1.2,-2.5,1,2.2,1,'crate'],[-33,0,3,1.5,2,2,'crate']],items=[];
-  let x=-31;for(const t of TYPES){for(const w of t.w){items.push([KINDS[TYPES.indexOf(t)],x,20.4,.5,false,w]);x+=2.7}x+=.88} // a place for every weapon, sorted by type
+  let x=-32.35;for(const t of TYPES){for(const w of t.w){items.push([KINDS[TYPES.indexOf(t)],x,20.4,.5,false,w]);x+=2.7}x+=.88} // a place for every weapon, sorted by type
   return{sx:36,sz:24,ceil:16.5,roof:18.5,solo:true,hall:true,cam:[24,15,9],half:[],mid:B,both:[],pads:[],bays:[],arrows:[],items,spawns:[[0,13.5]],
    // chargers to shoot at: x, y, z, model, what they do. 0 stands, 1 rides on the belt, 2 runs up and down
    units:[[-29,0,9,1,0],[-25,0,4,2,0],[-20,0,-6,1,0],[-15.5,0,-18.5,3,0],[-1.5,0,-1,2,0],[.8,0,-.2,1,0],[2.7,0,-1.6,0,0],[-.2,0,-3.1,3,0],[2,0,-3.8,1,0],[-24,.5,-13.5,2,1],[-8,.5,-13.5,0,1],[8,.5,-13.5,3,1],[24,.5,-13.5,1,1],[0,0,-8.6,0,2],[18.5,0,-1.5,2,0],[29.5,5,-1,1,0],[16,8.4,-21.6,2,0]]};
@@ -686,7 +688,7 @@ function animateDrum(g,o,w,dt,full=0,part=0){ // full: rounds loaded so far, par
 const STEEL='#8d97a3',BLUED='#4d5b70',NICKEL='#d3dae2',BLACK='#2f353d',RUBBER='#2a2e35',WALNUT='#9c4f22',BRASS='#ffb92e',DRAB='#7d9440',CYAN='#3dffd8',FAT=1.22;
 const ROUNDS={4:{r:.068,R:.036,L:.2,z:-.16},5:{r:.082,R:.05,L:.3,z:-.2}}; // drum radius, chamber radius, drum length, drum centre
 const SIGHT={2:.118,3:.1,[RAIL]:.136,[SNIPER]:.13},AIMZ={2:-.165,3:-.186,[RAIL]:-.186,[SNIPER]:-.19}; // aiming: height of the sight line above the gun's origin, and where the gun sits then
-const MUZZLE=[[.05,.27],[.05,.27],[.037,.74],[.043,1.08],[.107,.66],[.124,.9],[.024,.76],[0,.86],[.043,.8],[0,0],[.035,.98],[.05,.58],[.03,.69],[.032,.56],[.04,1.12],[.02,.62],[.024,.56],[0,0],[.03,.6],[0,0],[.03,.68],[.03,.55]]; // height and distance of the flash
+const MUZZLE=[[.05,.27],[.05,.27],[.037,.74],[.043,1.08],[.107,.66],[.124,.9],[.024,.76],[0,.86],[.043,.8],[0,0],[.035,.98],[.05,.58],[.03,.69],[.032,.56],[.04,1.12],[.02,.62],[.024,.56],[0,0],[.03,.6],[0,0],[.03,.68],[.03,.55],[.02,.54]]; // height and distance of the flash
 function forge(w,low=false,part=''){ // part: the whip's coil and its grip are apart, the coil is gone while it is out
   const node=(name,x=0,y=0,z=0)=>({name,p:[x,y,z],b:{},kids:[]}),root=node('');let N=root;
   const into=(name,x,y,z,f)=>{const was=N,n=node(name,x,y,z);was.kids.push(n);N=n;f();N=was;return n};
@@ -907,6 +909,16 @@ function forge(w,low=false,part=''){ // part: the whip's coil and its grip are a
     side('poly',SLATE,[[-.2,-.028],[-.2,.056],[-.165,.082],[.05,.082],[.085,.066],[.085,-.02],[.04,-.05],[-.14,-.05]],.13,0,.016);for(const x of [-.066,.066]){side('metal',STEEL,[[-.14,.0],[-.14,.05],[-.125,.062],[.03,.062],[.045,.05],[.045,.0]],.005,x,.002);block('lit',x<0?GLARE:'#5aa9ff',.0068,.012,.1,x,.031,-.05,.001)}screws(.07,[[-.128,.008],[-.128,.053],[.034,.008],[.034,.053]]);
     tube('metal',BLACK,[[-.13,.03],[-.12,.034],[0,.034],[.01,.03]],.105,0,20);for(let i=0;i<5;i++)tube('metal','#c96a2e',[[-.11+i*.022,.0365],[-.098+i*.022,.0365]],.105,0,20); // a copper coil
     grip('poly',RUBBER,-.1,-.044,.13,.048);trigger(-.035,-.078,BLACK,.03);side('poly',SLATE,[[-.19,.05],[-.36,.036],[-.375,.02],[-.375,-.1],[-.34,-.1],[-.315,-.035],[-.19,-.015]],.05,0,.01);block('poly',RUBBER,.053,.14,.02,0,-.035,-.38,.006)}
+  if(w===VIRUS){ // what it spreads turns in a tank on top, a USB stick waits in the muzzle
+    const V='#b545ff',L='#dcaeff';side('poly',SLATE,[[-.2,-.028],[-.2,.056],[-.165,.08],[.12,.08],[.17,.058],[.17,-.02],[.11,-.05],[-.14,-.05]],.1,0,.016);
+    for(const x of [-.0515,.0515]){side('metal',STEEL,[[-.14,.0],[-.14,.05],[-.125,.062],[.09,.062],[.125,.048],[.125,.0]],.005,x,.002);for(let i=0;i<4;i++)block('lit',i%3?V:L,.0066,.007,.018+i%2*.022,x,.045-i*.011,-.08+i*.035,.001)}screws(.0545,[[-.128,.008],[-.128,.053],[.108,.008]]);
+    block('metal',BLUED,.112,.074,.17,0,.02,.25,.01);block('metal',NICKEL,.12,.082,.018,0,.02,.2,.003);block('metal',NICKEL,.12,.082,.018,0,.02,.32,.003);block('poly','#0b0c0e',.082,.046,.012,0,.02,.333,.002);for(const x of [-.0575,.0575])block('lit',V,.003,.012,.075,x,.02,.26,.001);
+    block('poly','#23272c',.07,.036,.12,0,.02,.39,.01);block('lit',V,.0715,.009,.1,0,.02,.39,.002);block('metal',NICKEL,.05,.021,.08,0,.02,.485,.002);for(const x of [-.012,.012])block('poly','#0b0c0e',.011,.0225,.012,x,.02,.5,.0005);
+    for(const f of [-.07,.02,.11])ring('metal',f===.02?NICKEL:BLACK,.042,f===.02?.003:.0065,0,.128,f);tube('glass','#d9b0ff',[[.02,.04],[.106,.04]],.128,0,20);for(const x of [-.042,.042])block('metal',BLACK,.006,.008,.18,x,.128,.02,.002);block('metal',BLACK,.03,.014,.17,0,.085,.02,.003);
+    into('turn',0,.128,.01,()=>{ball('lit',V,.017,0,0,0);for(let i=0;i<14;i++){const y=1-(i+.5)/7,q=Math.sqrt(1-y*y),a=i*2.4,x=Math.cos(a)*q,z=Math.sin(a)*q;wire('lit',V,[[x*.015,y*.015,z*.015],[x*.022,y*.022,z*.022],[x*.029,y*.029,z*.029]],.002);ball('lit',L,.0045,x*.03,y*.03,z*.03)}});
+    side('metal',BLACK,[[-.2,.074],[-.17,.074],[-.155,.108],[-.166,.112]],.062,0,.003);side('lit',V,[[-.2015,.08],[-.1985,.08],[-.1715,.107],[-.1745,.109]],.05,0,.0005);for(const [a,b] of [[.44,.88],[.14,.29]]){const P=(t,e)=>[-.2015+.027*t-.0011*e,.08+.029*t+.001*e];side('lit',WHITE,[P(a,-1),P(a,1.4),P(b,1.4),P(b,-1)],.0075,0,.0003)} // a small screen with a warning on it
+    wire('poly',V,[[-.03,.1,.11],[-.05,.095,.16],[-.05,.07,.2],[-.045,.05,.23]],.006);grip('poly',RUBBER,-.1,-.044,.13,.046);trigger(-.035,-.078,BLACK,.03);side('poly',RUBBER,smooth([[.14,-.02],[.2,-.02],[.195,-.08],[.185,-.125],[.146,-.125],[.142,-.07]],24),.04,0,.01);
+    side('poly',SLATE,[[-.19,.05],[-.36,.036],[-.375,.02],[-.375,-.1],[-.34,-.1],[-.315,-.035],[-.19,-.015]],.046,0,.01);block('poly',RUBBER,.049,.14,.02,0,-.035,-.38,.006)}
   // ink outline: every piece of some size again, pushed outward, dark and inside out
   const ink=n=>{const P=[],J=.0024;for(const m in n.b)if(m!=='lit'&&m!=='glass')for(const [g] of n.b[m]){if(g.noInk)continue;g.computeBoundingBox();const q=g.boundingBox.getSize(new THREE.Vector3).toArray().sort((a,b)=>b-a);if(q[0]<.045||q[1]<.022)continue;
       const a=g.attributes.position,o=g.attributes.normal,sum={},key=i=>Math.round(a.getX(i)*4e3)+','+Math.round(a.getY(i)*4e3)+','+Math.round(a.getZ(i)*4e3);
@@ -1014,11 +1026,12 @@ function life(o){ // a health bar over the test units
   const k=clamp(o.hp/mod(o).hp,0,1);let q=o.mesh.life;if(!q){q=o.mesh.life=[mats.dead,mats.lime].map((m,i)=>{const n=new THREE.Sprite(keep('life'+i,()=>new THREE.SpriteMaterial({color:i?'#02fd32':'#14181e',depthWrite:false})));n.center.set(0,.5);n.renderOrder=2+i;o.mesh.add(n);n.position.y=mod(o).top+.16;return n})}
   const r=[Math.cos(camera.rotation.y),Math.sin(camera.rotation.y)],w=1.1,c=Math.cos(o.yaw),s=Math.sin(o.yaw),x=-w/2*r[0],z=w/2*r[1];for(const n of q){n.position.x=x*c-z*s;n.position.z=x*s+z*c}q[0].scale.set(w,.12,1);q[1].scale.set(Math.max(.001,w*k),.08,1)}
 function tag(o){ // over the head, for everybody to see: how far somebody is charged, and whether they are live and which poles stick to them
-  if(LAB)life(o);const v=o.full?.t?100:Math.round(o.volt||0),P=o.poles||[],hot=o.live?1:0,dim=o.glare>.4?1:0,red=o.full?.t&&o.full.t*6%1<.5,k=v||P.length||hot||dim?[v,red?1:0,hot,dim,P.map(p=>p.s).join()].join('|'):'';let q=o.mesh.tag;if(!k){if(q)q.visible=false;return}
+  if(LAB)life(o);const v=o.full?.t?100:Math.round(o.volt||0),P=o.poles||[],hot=o.live?1:0,dim=o.glare>.4?1:0,ill=o.virus?Math.ceil(o.virus.t):0,red=o.full?.t&&o.full.t*6%1<.5,k=v||P.length||hot||dim||ill?[v,red?1:0,hot,dim,ill,P.map(p=>p.s).join()].join('|'):'';let q=o.mesh.tag;if(!k){if(q)q.visible=false;return}
   if(!q){const c=document.createElement('canvas');c.width=256;c.height=96;q=o.mesh.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false}));q.scale.set(1.9,.7125,1);q.position.y=mod(o).top+(isZombie(o)?.5:.85);o.mesh.add(q)}
   q.visible=true;if(q.k===k)return;q.k=k;const c=q.material.map.image,g=c.getContext('2d');g.clearRect(0,0,256,96);g.textAlign='center';g.textBaseline='middle';
-  if(v){const x=P.length||hot||dim?8:48;g.fillStyle='#14181ee0';g.fillRect(x,18,150,60);g.fillRect(x+150,36,9,24);g.fillStyle=red?'#ff3b2a':v>66?'#ffb01f':'#ffe14d';g.fillRect(x+6,24,138*v/100,48);g.font='900 40px Roboto,sans-serif';g.lineWidth=8;g.strokeStyle='#14181e';g.strokeText(v+'%',x+76,50);g.fillStyle='#fff';g.fillText(v+'%',x+76,50)} // a battery that fills up
-  const S=[...(dim?[9]:[]),...(hot?[0]:[]),...P.map(p=>p.s)].slice(0,v?1:3);S.forEach((n,i,L)=>{const x=v?210:128+(i-(L.length-1)/2)*78;
+  if(v){const x=P.length||hot||dim||ill?8:48;g.fillStyle='#14181ee0';g.fillRect(x,18,150,60);g.fillRect(x+150,36,9,24);g.fillStyle=red?'#ff3b2a':v>66?'#ffb01f':'#ffe14d';g.fillRect(x+6,24,138*v/100,48);g.font='900 40px Roboto,sans-serif';g.lineWidth=8;g.strokeStyle='#14181e';g.strokeText(v+'%',x+76,50);g.fillStyle='#fff';g.fillText(v+'%',x+76,50)} // a battery that fills up
+  const S=[...(ill?[8]:[]),...(dim?[9]:[]),...(hot?[0]:[]),...P.map(p=>p.s)].slice(0,v?1:3);S.forEach((n,i,L)=>{const x=v?210:128+(i-(L.length-1)/2)*78;
+    if(n===8){g.strokeStyle='#14181e';for(const [w,c] of [[15,'#14181e'],[7,'#b545ff']]){g.lineWidth=w;g.strokeStyle=c;g.fillStyle=c;for(let j=0;j<8;j++){const a=j*.7854+.39,p=Math.cos(a),q=Math.sin(a);g.beginPath();g.moveTo(x+p*22,48+q*22);g.lineTo(x+p*37,48+q*37);g.stroke();g.beginPath();g.arc(x+p*38,48+q*38,w*.5+1,0,7);g.fill()}g.beginPath();g.arc(x,48,w>9?31:27,0,7);g.fill()}g.fillStyle='#fff';g.font='900 38px Roboto,sans-serif';g.fillText(String(ill),x,51);return} /* the virus, with the seconds it has left */
     if(n===9){g.beginPath();g.arc(x,48,34,0,7);g.fillStyle='#f4fbff';g.fill();g.lineWidth=6;g.strokeStyle='#14181e';g.stroke();g.beginPath();g.ellipse(x,48,22,13,0,0,7);g.stroke();g.beginPath();g.arc(x,48,6,0,7);g.fillStyle='#14181e';g.fill();g.beginPath();g.moveTo(x-20,70);g.lineTo(x+20,26);g.stroke();return} /* sees nothing */
     if(!n){g.lineJoin='round';g.beginPath();g.moveTo(x,10);g.lineTo(x+38,80);g.lineTo(x-38,80);g.closePath();g.lineWidth=12;g.strokeStyle='#14181e';g.stroke();g.fillStyle='#ffd21f';g.fill();g.fillStyle='#14181e';g.beginPath();for(const [a,b] of [[5,26],[-13,57],[-1,57],[-6,76],[13,46],[1,46]])g.lineTo(x+a,b);g.fill();return} /* live: the sign for dangerous voltage */
     g.beginPath();g.arc(x,48,34,0,7);g.fillStyle=n>0?'#e23b2e':'#2f7fe0';g.fill();g.lineWidth=6;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.fillRect(x-17,43,34,10);if(n>0)g.fillRect(x-5,31,10,34)});
@@ -1146,7 +1159,7 @@ function snd(f,f2,t,type,v,at){
 }
 const boing=o=>snd(140,620,.3,'sine',.16,o===me?null:o);
 const SHOTS={0:['pistol',.5],1:['pistol',.42,1.12],2:['mg',.42],3:['rifle',.75],4:['grenade',.7],5:['rocket',.75],6:['laser',.16],7:['minigun',.36]};SHOTS[SHOTGUN]=['rifle',.85,.62];SHOTS[BALL]=['ball',.6];SHOTS[BALL+4]=['beam',.22];
-Object.assign(SHOTS,{[RAIL]:['beam',.8,.55],[STICKY]:['grenade',.6,1.3],[CANNON]:['rocket',.9,.62],[SPLAT]:['laser',.3,.65],[SNIPER]:['rifle',.95,.72],[HOLE]:['grenade',.8,.5],[WARP]:['ball',.5,1.6],[ULTIMA]:['grenade',.65,.85],[CHARGE]:['laser',.2,1.4],[SHORT]:['grenade',.45,1.7]});
+Object.assign(SHOTS,{[RAIL]:['beam',.8,.55],[STICKY]:['grenade',.6,1.3],[CANNON]:['rocket',.9,.62],[SPLAT]:['laser',.3,.65],[SNIPER]:['rifle',.95,.72],[HOLE]:['grenade',.8,.5],[WARP]:['ball',.5,1.6],[ULTIMA]:['grenade',.65,.85],[CHARGE]:['laser',.2,1.4],[SHORT]:['grenade',.45,1.7],[VIRUS]:['grenade',.5,1.45]});
 const pew=(w,at)=>SHOTS[w]&&sample(SHOTS[w][0],SHOTS[w][1],at,SHOTS[w][2])?0:w===3?snd(5000,200,.4,'noise',.3,at):w===4?snd(260,90,.16,'triangle',.25,at):w===5?snd(1600,150,.5,'noise',.25,at):w===LASSO?snd(400,1300,.32,'noise',.22,at):w===BALL?snd(180,520,.45,'sawtooth',.14,at):w===BEAM?snd(1500,260,.18,'sawtooth',.07,at):w===6?snd(900,820,.07,'sawtooth',.035,at):w===SHOTGUN?snd(1500,90,.32,'noise',.34,at):snd(w<2?3400:2400,300,w<2?.13:.09,'noise',.18,at);
 
 // ---------- effects ----------
@@ -1164,6 +1177,7 @@ function boom(p){
   const g=SHOT[p.w],blue=p.w===BALL||p.w===COMBO;
   if(g.splat){const m=fx('boom','#ffc45c',1);m.position.set(p.x,p.y,p.z);scene.add(m);booms.push({m,t:.2,r:g.rad*.26});spray(p.x,p.y,p.z,GOOP[0],7,4.5);spray(p.x,p.y,p.z,GOOP[1],3,3);snd(620,170,.08,'sine',.09,p)}
   else if(g.loop)return;
+  else if(g.bug){if(!p.hit){spray(p.x,p.y,p.z,'#b545ff',7,2.5);spray(p.x,p.y,p.z,'#cfd6dc',4,2);snd(1100,300,.07,'square',.06,p)}return}
   else if(g.clamp){if(!p.hit){spray(p.x,p.y,p.z,p.s>0?'#ff5b4d':'#5aa9ff',5,2.5);snd(1900,900,.05,'square',.06,p)}return}
   else if(p.w===DIS){for(const [s,c] of [[.7,'#ffe14d'],[.4,'#ffffff']]){const m=fx('boom',c,1);m.position.set(p.x,p.y,p.z);scene.add(m);booms.push({m,t:.32,r:g.rad*s})}
     for(let i=0;i<12;i++){const a=i*.5236+rnd(-.2,.2),l=g.rad*rnd(.6,1);bolt([p.x,p.y,p.z],[p.x+Math.cos(a)*l,Math.max(.05,p.y+rnd(-.9,1.6)),p.z+Math.sin(a)*l],i%2?'#ffffff':'#ffe14d',.07,.3,4,.45)}spray(p.x,p.y,p.z,'#ffe14d',50,11);
@@ -1220,7 +1234,7 @@ function labStep(dt){
     const id='bot'+String.fromCharCode(65+i),home=o=>{place(o);Object.assign(o,{x,y,z,inv:0,yaw:job?-Math.PI/2:Math.PI,hitT:-9,away:0,dir:1,w:0})};let o=F.get(id);
     if(!o){F.set(id,o={bot:true,name:MODELS[m].n,c:i%6,m,k:0,ds:0,by:'',pitch:0,rd:round});home(o)}
     if(!o.al){if(T-o.dieAt>1.8){home(o);spray(o.x,o.y+1,o.z,'#3dffd8',16,3)}return}
-    if(T-o.hitT>3&&!o.live)o.hp=mod(o).hp; // whole again for the next test
+    if(T-o.hitT>3&&!o.live&&!o.virus)o.hp=mod(o).hp; // whole again for the next test
     let wx=0,wz=0,jump=false;const idle=o.stun>T||o.full?.t>0;
     if(o.stun>T);
     else if(job===1&&Math.abs(o.z-z)<1.3&&o.y>.3){if(o.ground)o.x+=1.8*dt;wz=Math.abs(z-o.z)>.2?Math.sign(z-o.z)*.5:0;o.yaw=-Math.PI/2;o.away=0;if(o.x>33.4&&!o.live){o.x=-33.4;o.vx=0}} // out through one scanner, in through the other
@@ -1235,7 +1249,7 @@ function place(o){
   const s=SPAWNS.filter((_,i)=>!TEAM||i%2===team(o)).map(s=>[far(s),s]).sort((a,b)=>b[0]-a[0])[0][1];
   Object.assign(o,{x:s[0]+.5,z:s[1]+.5,vx:0,vy:0,vz:0,hp:mod(o).hp,al:1,inv:1.5,cool:.3,spin:0,abT:0,sh:0,leash:null,snare:'',lash:null,shock:0,tase:null,stab:-9,lunge:0,flung:null,...calm(),fuel:FUEL,jetKey:false,ground:false,yaw:Math.atan2(s[0],s[1])});o.y=topAt(o.x,o.z);kit(o);
 }
-const calm=()=>({glare:0,live:null,volt:0,voltT:0,voltBy:'',full:null,poles:[],stun:0,stunOff:0,touch:false}); // nothing electric going on
+const calm=()=>({glare:0,virus:null,live:null,volt:0,voltT:0,voltBy:'',full:null,poles:[],stun:0,stunOff:0,touch:false}); // nothing electric going on, and no virus
 function spawnMe(){streak=0;place(me);me.pitch=0;me.eye=me.y+eyeOf(me);me.prevW=0;if(LAB)me.yaw=Math.PI}
 let streak=0,multi=0,lastFrag=-9,fragMsg={t:-9,m:''};
 function fragged(n){const T=now();multi=T-lastFrag<3?multi+1:1;lastFrag=T;streak++;
@@ -1381,7 +1395,7 @@ function spawnZombie(){
   let id='';for(let i=10;i<10+HORDE&&!id;i++)if(!F.has('bot'+i))id='bot'+i;if(!id)return;
   if(!edge.length)for(let i=0;i<HT.length;i++){const x=i%N,z=i/N|0;if(HT[i]<.1&&(x<3||z<3||x>N-4||z>NZ-4))edge.push([x-SX+.5,z-SZ+.5])}
   const [x,z]=edge[Math.random()*edge.length|0],n=G.v.n,big=n>=3&&Math.random()<.05+n*.012;
-  F.set(id,{bot:true,name:'',c:4,m:big?5:4,x,y:0,z,vx:0,vy:0,vz:0,yaw:Math.atan2(x,z),pitch:0,hp:(42+n*11)*(big?5:1),al:1,w:0,k:0,ds:0,by:'',inv:0,cool:rnd(0,1),ground:true,rd:round,mal:0,malT:0,pace:clamp(.6+n*.045+rnd(-.1,.1),.5,1.15)});
+  F.set(id,{bot:true,name:'',c:4,m:big?5:4,x,y:0,z,vx:0,vy:0,vz:0,yaw:Math.atan2(x,z),pitch:0,hp:(42+n*11)*(big?5:1),hp0:(42+n*11)*(big?5:1),al:1,w:0,k:0,ds:0,by:'',inv:0,cool:rnd(0,1),ground:true,rd:round,mal:0,malT:0,pace:clamp(.6+n*.045+rnd(-.1,.1),.5,1.15)});
 }
 const covered=q=>UP!==HT&&UP[cell(q.x,q.z)]!==HT[cell(q.x,q.z)],HIGH=5.5; // under or on the roof; feet above HIGH are upstairs
 function laneTo(id,q,o){ // the way to one player as [steps, heights], shared by every zombie that comes from the same floor
@@ -1610,7 +1624,7 @@ function testhall(){ // bright, clean and tall: white walls, a grey floor with y
   for(let i=-4;i<5;i++){B(beam,.4,.9,48,i*8,ROOF-.45,0,'#8d969c');for(let j=-1;j<2;j++)if(i<4)B(glow,.5,.1,7,i*8+4,ROOF-.5,j*14,'#ffffff')}for(const z of [-12,12])B(beam,72,.5,.4,0,ROOF-1.1,z,'#8d969c');
   // over the weapons: the name of every type, and under it the names of its weapons
   const at=[];ITEMS.forEach(i=>(at[i.k]??=[]).push(i));at.forEach((L,t)=>{const x0=L[0].x-1.35,W=L.length*2.7,c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*1.9/W);const q=c.getContext('2d'),u=1024/W;q.scale(u,u);q.fillStyle='#20262c';q.fillRect(0,0,W,1.9);q.fillStyle=SYMBOLS[t][0];q.fillRect(0,0,W,.12);
-    q.save();q.translate(.3,.3);q.scale(.0085,.0085);q.fill(new Path2D(SYMBOLS[t][1]));q.restore();q.textBaseline='middle';q.font='700 .62px Roboto,sans-serif';q.fillText((t+1)+'  '+TYPES[t].n,1.4,.74);q.fillStyle='#ffffff';q.font='500 .4px Roboto,sans-serif';q.textAlign='center';L.slice().reverse().forEach((i,n)=>q.fillText(GUNS[i.w].n,1.35+n*2.7,1.5,2.5));
+    q.save();q.translate(.3,.3);q.scale(.0085,.0085);q.fill(new Path2D(SYMBOLS[t][1]));q.restore();q.textBaseline='middle';q.font='700 .62px Roboto,sans-serif';q.fillText((t+1)+'  '+TYPES[t].n,1.4,.74,W-1.6);q.fillStyle='#ffffff';q.font='500 .4px Roboto,sans-serif';q.textAlign='center';L.slice().reverse().forEach((i,n)=>q.fillText(GUNS[i.w].n,1.35+n*2.7,1.5,2.5));
     const m=new THREE.Mesh(new THREE.PlaneGeometry(W-.1,1.9),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.material.map.anisotropy=8;m.position.set(x0+W/2,3.5,22.74);m.rotation.y=Math.PI;scene.add(m)});
   {const m=board(20.8,2.4,'END OF LINE TEST','#20262c','#02fd32');m.position.set(0,10.35,-22.74);scene.add(m);const n=board(18,2,'WALK OVER A WEAPON TO TAKE IT','#20262c','#ffffff');n.position.set(0,6,22.74);n.rotation.y=Math.PI;scene.add(n)}
   for(const [x,y,z,,job] of MAP.units)if(!job&&!y){B(beam,.09,ROOF-5.4,.09,x,(ROOF+4.4)/2,z,'#20262b');B(beam,.34,.5,.34,x,4.2,z,'#ffc81f');B(glow,.36,.07,.36,x,4.12,z,'#02fd32')} // the supply for every place on the test bench
@@ -1666,7 +1680,7 @@ function grill(){ // night at the motorway service area
 // ---------- shooting: the shooter decides what a bullet hit, the target takes the damage ----------
 const bombs=(id,w=STICKY)=>projs.filter(p=>p.w===w&&p.by===id&&p.t>0);
 function shot(owner,w,x,y,z,yaw,pitch,tgt,head){
-  if(w===DET){ // head: 0 sticky bombs go off, 2 a warp ball has been used, 3 to 5 the Ultima: see launch(), 6 to 13 electricity: see surge()
+  if(w===DET){ // head: 0 sticky bombs go off, 2 a warp ball has been used, 3 to 5 the Ultima: see launch(), 6 to 13 electricity, 14 to 16 the virus: see surge()
     if(head>5)return surge(owner,x,y,z,tgt,head);if(head>2)return launch(owner,x,y,z,yaw,pitch,tgt,head);
     if(!head)for(const p of bombs(owner))p.t=0;
     else for(const p of projs)if(p.by===owner&&p.w===WARP)p.t=0;
@@ -1683,7 +1697,9 @@ function shot(owner,w,x,y,z,yaw,pitch,tgt,head){
   const g=SHOT[w],d=dir(yaw,pitch),o=[x,y,z],mine=owner===myId,by=who(owner);if(by)by.loud=now();if(w!==ZAP&&w!==TASER&&!g.hot&&!g.whip&&!(g.pierce&&head===2))pew(w,mine?null:{x,z});
   if(DRUM[w]){const o=who(owner);if(o)drumShot(o,w)}
   if(g.v){
-    projs.push({w,by:owner,x,y,z,vx:d[0]*g.v,vy:d[1]*g.v+(g.up||0),vz:d[2]*g.v,t:w===HOLE&&head===2?.3:g.life||5,b:g.bounce||0,m:null,s:head===2?-1:1});
+    const lure=g.bug&&head===2,v=lure?7:g.v; // dropped, not shot
+    projs.push({w,by:owner,x,y,z,vx:d[0]*v,vy:d[1]*v+(g.up||0),vz:d[2]*v,t:lure?45:w===HOLE&&head===2?.3:g.life||5,b:g.bounce||0,m:null,s:head===2?-1:1});
+    if(lure){const b=bombs(owner,w).filter(p=>p.s<0);if(b.length>g.bug)b[0].t=0}
     if(g.stick){const b=bombs(owner,w);if(b.length>g.stick)b[0].t=0} // one too many: the oldest goes off
     return}
   const T=tgt===myId?me:F.get(tgt),len=T&&!g.pierce?Math.hypot(T.x-x,T.y+1-y,T.z-z):rayWorld(o,d,g.range||90),e=[x+d[0]*len,y+d[1]*len,z+d[2]*len];
@@ -1718,7 +1734,7 @@ function trigger(o,id,a={}){ // fires the held weapon of a fighter this page con
     const n={};for(let i=0;i<(a.pel||g.pel);i++){const [h]=aimed(scatter(yaw,pitch,sp));if(h)n[h]=(n[h]||0)+1}
     for(const h in n)if(n[h]>head){head=n[h];tgt=h}}
   else if(!g.v){[tgt,head]=aimed(d);if(w===SNIPER)head=Math.round((a.focus||0)*10);if(g.volt)head=a.fast?2:0}
-  else{const f=Math.min(.5,rayWorld(p,d));p[0]+=d[0]*f*.8;p[1]+=d[1]*f*.8-.08;p[2]+=d[2]*f*.8;if(g.clamp)head=nextPole(id)>0?1:2;if(a.white)head=2}
+  else{const f=Math.min(.5,rayWorld(p,d));p[0]+=d[0]*f*.8;p[1]+=d[1]*f*.8-.08;p[2]+=d[2]*f*.8;if(g.clamp)head=nextPole(id)>0?1:2;if(a.white||a.drop)head=2}
   const e=[w,r2(p[0]),r2(p[1]),r2(p[2]),r3(wrap(yaw)),r3(pitch),tgt,head];
   for(const m of [e,...more.map(i=>Array.isArray(i)?i:[...e.slice(0,6),i,2])]){ // more: everybody else a rail went through
     if(id===myId){me.s.push([++me.sid,...m]);if(me.s.length>10)me.s.shift()}else{H.s.push([++H.sid,id,...m]);if(H.s.length>14)H.s.shift()}
@@ -1827,6 +1843,9 @@ function pull(by){ // the two who carry the poles fly at each other
   for(const [a,b] of [[p,m],[m,p]])tell(by,[DET,r2(b[1].x),r2(b[1].y),r2(b[1].z),0,0,a[0],12]);return true}
 function surge(by,x,y,z,tgt,head){
   const A=who(by),T=who(tgt),here=T===me||host&&T?.bot,at=T===me||by===myId?null:{x,z};
+  if(head===14){if(T){if(here)ache(T,tgt,GUNS[VIRUS].d,by);infect(T,tgt,by)}return} // `by` has shot it at tgt
+  if(head===15){const q=T?.virus;if(A&&q)infect(A,by,q.by,T);return} // `by` caught it from tgt
+  if(head===16){const l=p=>Math.hypot(p.x-x,p.y-y,p.z-z),p=bombs(tgt,VIRUS).filter(p=>p.stuck).sort((a,b)=>l(a)-l(b))[0];if(p&&l(p)<1)p.done=true;if(A)infect(A,by,tgt);return} // `by` found one that tgt has dropped
   if(head===6){if(!A?.al)return;const q=T?.live; // `by` caught the current from tgt, or sets off a pulse of their own
     if(by===tgt){A.burst=true;return}A.live={by:q?.by||tgt,t:q?q.t:SPREAD};if(T&&T!==A)for(let i=0;i<3;i++)bolt([T.x,T.y+1.1,T.z],[A.x,A.y+1.1,A.z],'#c8ff3d',.05,.16);if(!sample('zap',.5,A===me?null:A,1.1))snd(1900,120,.2,'sawtooth',.12,A===me?null:A)}
   else if(head===7){if(!A?.al)return;A.full={by:tgt||'',t:FUSE,n:9};A.volt=100;snd(500,1700,.3,'square',.1,A===me?null:A)}
@@ -1844,6 +1863,35 @@ function surge(by,x,y,z,tgt,head){
   else if(head===12){bolt([T.x,T.y+1.1,T.z],[x,y+1.1,z],'#ffffff',.05,.2,8,.35);snd(120,700,.25,'sawtooth',.12,at);
     if(here&&!(T.sh>0)){const dx=x-T.x,dy=y-T.y,dz=z-T.z,l=Math.hypot(dx,dz)||1,v=Math.min(24,7+l*1.1)*(mod(T).r>.7?.5:1);T.vx=dx/l*v;T.vz=dz/l*v;T.vy=clamp(4.5+dy*1.5,3,13);T.ground=false;if(T!==me){T.fly=true;T.air=isZ(tgt);T.goalT=0}T.flung={by,t:now()}}}
 }
+// ---- the virus. Everybody who has it from the same shooter is on the same clock, and when it is up they share the damage: SHARE of a full health bar, but nobody more than one
+const SICK=10,CLOSE=3.4,SHARE=1.5,sick=by=>everybody().filter(([,o])=>o.al&&o.virus?.by===by);
+const immune=(id,o,by)=>!o.al||!!o.virus||o.inv>0||o.sh>0||(id===by?TEAM||COOP:ally(id,by)); // team mates never get it. The shooter does when everybody plays for themselves
+const share=o=>{const f=Math.min(1,SHARE/Math.max(1,sick(o.virus.by).length));return isZombie(o)?Math.max(.5,f)*(o.m===5?.5:1):f}; // a crowd of Teslas would hardly feel it
+const felt=o=>share(o)*(o===me&&isBot(o.virus.by)?.6:1); // see hurtMe()
+function plug(by,id){ // only on the page that controls the shooter
+  const T=who(id);if(!T?.al)return;if(T.inv>0||T.sh>0){spray(T.x,T.y+1.1,T.z,'#ffffff',6,3);snd(1500,600,.08,'square',.08,T);return}
+  tell(by,[DET,r2(T.x),r2(T.y),r2(T.z),0,0,id,14]);if(by===myId)mark()}
+function infect(o,id,by,from){
+  if(immune(id,o,by))return;const run=sick(by)[0]?.[1].virus,at=o===me?null:o;o.virus={by,t:run?run.t:SICK,hop:now()+.35,n:99};o.goalT=0;
+  if(from)for(let i=0;i<4;i++)bolt([from.x,from.y+1.1,from.z],[o.x,o.y+.7+i*.3,o.z],i%2?'#e7c6ff':'#b545ff',.05,.28,5,.4);
+  if(at){spray(o.x,o.y+1.1,o.z,'#b545ff',18,4);spray(o.x,o.y+1.1,o.z,'#e7c6ff',8,3)}for(let i=0;i<3;i++)snd(880/(1+i*.45),440/(1+i*.45),.09+i*.05,'square',.1,at)}
+function outbreak(all,mine,dt,say){
+  const T=now(),due=[];
+  for(const [id,o] of all){const q=o.virus;if(!q)continue;if(!o.al||winner){o.virus=null;continue}
+    q.t-=dt;if(q.t<=0){due.push([id,o,q,share(o)]);continue}
+    const n=Math.ceil(q.t);if(n!==q.n){q.n=n;if(n<4)snd(1250,1250,.07,'square',o===me?.12:.07,o===me?null:o)}
+    if(o!==me&&Math.random()<dt*7)spray(o.x+rnd(-.4,.4),o.y+rnd(.3,1.6),o.z+rnd(-.4,.4),'#b545ff',1,.8)}
+  for(const [id,o,q,f] of due){o.virus=null;if(o!==me){spray(o.x,o.y+1.1,o.z,'#b545ff',40,8);spray(o.x,o.y+1.1,o.z,'#ffffff',12,6)}snd(420,40,.45,'sawtooth',.2,o===me?null:o);snd(1800,90,.25,'square',.1,o===me?null:o);
+    if(mine.has(id)){const s=o.sh;o.sh=0;ache(o,id,f*(o.hp0||mod(o).hp),q.by);if(o.al)o.sh=s}} // it comes from inside: a shield is no help
+  if(winner)return;
+  for(const [id,o] of mine){if(!o.al||o.virus)continue;const c=all.find(([,p])=>p!==o&&p.al&&p.virus&&p.virus.hop<T&&!immune(id,o,p.virus.by)&&Math.hypot(o.x-p.x,o.z-p.z)<CLOSE&&Math.abs(o.y-p.y)<2.2&&sees(p,o));if(c)say(id,o,c[0],15)}
+}
+let cages=[];
+function drawVirus(t){ // a turning, broken ring: who comes inside catches it. Faint if you cannot
+  let n=0;for(const [id,o] of everybody()){const q=o.al&&o.virus;if(!q)continue;const h=cages[n++]??=(()=>{const g=new THREE.Group,m=(k,e,c)=>{const q=new THREE.Mesh(keep(k,()=>e().rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({color:c,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));q.renderOrder=2;g.add(q)};
+      m('cage',()=>{const P=[],N=14,at=(r,a)=>[Math.cos(a)*r,Math.sin(a)*r,0];for(let i=0;i<N;i++)for(let j=0;j<4;j++){const a=(i+j*.15)/N*6.2832,b=(i+(j+1)*.15)/N*6.2832;P.push(...at(.93,a),...at(1,a),...at(1,b),...at(.93,a),...at(1,b),...at(.93,b))}for(let i=0;i<N;i++){const a=(i+.3)/N*6.2832;P.push(...at(.93,a-.05),...at(.93,a+.05),...at(.84,a))}const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));return g},'#b545ff');m('hoopFill',()=>new THREE.CircleGeometry(1,48),'#8a1fd6');scene.add(g);return g})();
+    const risk=o===me||!immune(myId,me,q.by),[ring,fill]=h.children,end=q.t<3?.5+.5*Math.cos(q.t*6.2832):0;h.visible=true;h.position.set(o.x,floorAt(o.x,o.y,o.z)+.055,o.z);h.scale.setScalar(CLOSE);ring.rotation.y=t*.7;ring.material.opacity=risk?1:.45;fill.material.opacity=(risk?.2:.07)+end*.25}
+  for(;n<cages.length;n++)cages[n].visible=false}
 const apart=(o,p)=>Math.hypot(o.x-p.x,o.z-p.z)-mod(o).r-mod(p).r;
 const risky=(id,q)=>q.by!==id&&!ally(id,q.by); // does this earth fault jump to them?
 function thump(o){o.beat=now();const y=floorAt(o.x,o.y,o.z)+.06;for(let i=0;i<9;i++){const a=i*.698+rnd(-.2,.2),l=REACH*rnd(.75,1);bolt([o.x,y+(i%3?0:.5),o.z],[o.x+Math.cos(a)*l,y,o.z+Math.sin(a)*l],i%2?'#ffffff':'#c8ff3d',.06,.2,6,.22)}
@@ -1868,7 +1916,7 @@ function drawPulses(){ // the ring everybody sees: it fills up until the pulse c
   for(;n<hoops.length;n++)hoops[n].visible=false}
 function faults(dt){
   const T=now(),all=everybody(),mine=new Map(ours()),say=(id,o,tgt,head)=>tell(id,[DET,r2(o.x),r2(o.y),r2(o.z),0,0,tgt,head]);
-  pulses(all,mine,dt,say);
+  pulses(all,mine,dt,say);outbreak(all,mine,dt,say);
   for(const [id,o] of all){
     const my=mine.has(id);if(!o.al){if(o.full?.t){if(my)tell(id,[DET,r2(o.x),r2(o.y+.9),r2(o.z),0,0,0,8]);o.full=null}o.live=null;o.volt=0;o.poles=[];continue} // whoever dies overcharged discharges at once
     if(o.glare>0)o.glare=Math.max(0,o.glare-.75*dt);const c=o.full;
@@ -1891,10 +1939,11 @@ const okShot=(id,a)=>shot(id,num(a[0],0,CATCH)|0,num(a[1],-SX,SX),num(a[2],0,30)
 function stepProjs(dt){
   tethers(dt);faults(dt);
   projs=projs.filter(p=>{
-    p.t-=dt;const n=Math.ceil(dt/.008),h=dt/n,g=SHOT[p.w];let dead=p.t<=0,gone=false;const fat=p.w===BALL?.45:g.splat?.18:g.warp?.25:g.loop?.55:g.clamp?.3:.1;
+    p.t-=dt;const n=Math.ceil(dt/.008),h=dt/n,g=SHOT[p.w];let dead=p.t<=0,gone=false;const fat=p.w===BALL?.45:g.splat?.18:g.warp?.25:g.loop?.55:g.clamp||g.bug?.3:.1;
     if(p.open){(p.s<0?repel:suck)(p,dt);dead=(p.open-=dt)<=0;p.open=Math.max(p.open,.001)}else if(g.well&&dead){dead=false;openHole(p)}
-    if(p.stuck&&!dead&&(p.arm+=dt)>.6&&!g.pad)for(const [id,o] of [...F,...(on?[[myId,me]]:[])])if(o.al&&id!==p.by&&!ally(id,p.by)&&Math.hypot(o.x-p.x,o.y+.9-p.y,o.z-p.z)<2){dead=true;break} // an armed bomb also goes off when somebody comes close
+    if(p.stuck&&!dead&&(p.arm+=dt)>.6&&!g.pad&&!g.bug)for(const [id,o] of [...F,...(on?[[myId,me]]:[])])if(o.al&&id!==p.by&&!ally(id,p.by)&&Math.hypot(o.x-p.x,o.y+.9-p.y,o.z-p.z)<2){dead=true;break} // an armed bomb also goes off when somebody comes close
     if(g.pad&&p.stuck&&!dead)for(const [id,o] of ours())if(o.al&&gap(o,p)<.45){tell(id,[DET,r2(p.x),r2(p.y),r2(p.z),...aimOf(p.n),p.by,3]);break}
+    if(g.bug&&p.stuck&&!dead&&p.arm>.5)for(const [id,o] of ours())if(id!==p.by&&!immune(id,o,p.by)&&gap(o,p)<.9){tell(id,[DET,r2(p.x),r2(p.y),r2(p.z),0,0,p.by,16]);break} // somebody has found it
     if(p.done){if(p.m)scene.remove(p.m);return false}
     for(let i=0;i<n&&!dead&&!p.stuck&&!p.open;i++){
       if(g.g)p.vy-=g.g*h;
@@ -1904,13 +1953,15 @@ function stepProjs(dt){
           if(g.pad){if(a!=='y'&&p.y>2.4&&(Math.abs(p.x)>SX-.4||Math.abs(p.z)>SZ-.4)){p[v]=0;continue} // slides down the invisible edge of the map
             if(p.y<.4&&MAP.wet?.(p.x,p.z)){spray(p.x,.1,p.z,'#dff6f2',14,4);gone=dead=true;break}
             lay(p,a,-Math.sign(p[v]));p.stuck=true;p.arm=0;break}
+          if(g.bug&&p.s<0){if(a!=='y'||p[v]>0){p[v]*=-.3;continue}if(p.y<.4&&MAP.wet?.(p.x,p.z)){spray(p.x,.1,p.z,'#dff6f2',14,4);gone=dead=true;break}
+            lay(p,a,1);p.stuck=true;p.arm=0;p.turn=rnd(0,6.283);break}
           if(g.stick){p.stuck=true;p.arm=0;snd(900,500,.06,'square',.06,p);break}
           if(g.well){openHole(p);break}
           if(g.splat)paint(p,a,Math.sign(p[v]));
           if(p.b>0){p.b--;p[v]*=-.85;p.sq=.14;snd(420,240,.05,'sine',.05,p);continue}
           dead=true;break}}
       const t=[...F,...(on?[[myId,me]]:[])];
-      if(!dead)for(const [id,o] of t)if(o.al&&id!==p.by&&!ally(id,p.by)&&Math.abs(o.x-p.x)<mod(o).r+fat&&Math.abs(o.z-p.z)<mod(o).r+fat&&p.y>o.y-fat&&p.y<o.y+mod(o).top+fat){if(g.well){openHole(p);break}if(g.pad){if(p.by!==myId&&!(host&&isBot(p.by)))continue;tell(p.by,[DET,r2(p.x),r2(p.y),r2(p.z),r3(Math.atan2(-p.vx,-p.vz)),.75,id,4]);gone=true}if(g.warp||g.loop||g.clamp)p.hit=id;dead=true;break}
+      if(!dead)for(const [id,o] of t)if(o.al&&id!==p.by&&!ally(id,p.by)&&Math.abs(o.x-p.x)<mod(o).r+fat&&Math.abs(o.z-p.z)<mod(o).r+fat&&p.y>o.y-fat&&p.y<o.y+mod(o).top+fat){if(g.well){openHole(p);break}if(g.pad){if(p.by!==myId&&!(host&&isBot(p.by)))continue;tell(p.by,[DET,r2(p.x),r2(p.y),r2(p.z),r3(Math.atan2(-p.vx,-p.vz)),.75,id,4]);gone=true}if(g.warp||g.loop||g.clamp||g.bug)p.hit=id;dead=true;break}
     }
     if(!p.m&&(p.m=newMesh(p)))scene.add(p.m);
     if(!p.m){p.m=p.w===4?new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),mats.olive):new THREE.Group;if(p.w===BALL){const c=new THREE.Mesh(new THREE.SphereGeometry(.3,14,10),new THREE.MeshBasicMaterial({color:'#e8fffb'})),q=new THREE.Mesh(new THREE.IcosahedronGeometry(.52,1),mats.bubble);p.m.add(c,q)}if(p.w===5)p.m.add(rod(.08,.45,mats.bone),rod(.1,.16,mats.fire,0,0,.28));scene.add(p.m)}
@@ -1925,12 +1976,13 @@ function stepProjs(dt){
       else
       for(let i=0;i<3;i++){const u=rnd(0,6.283),h=rnd(-1,1),q=rnd(2.5,6),r=Math.sqrt(1-h*h),x=Math.cos(u)*r*q,y=Math.max(h*q,.1-p.y),z=Math.sin(u)*r*q;if(dots.length<380)dots.push({x:p.x+x,y:p.y+y,z:p.z+z,vx:-x*3-z*1.2,vy:-y*3+2.4,vz:-z*3+x*1.2,t:.3,col:i?'#ffb35c':'#fff1d8'})}} // dust falling in
     else if(p.w===HOLE){p.m.children[1].rotation.set(p.t*5,p.t*7,0);if(p.by!==myId||p.age>.2)spray(p.x,p.y,p.z,p.s<0?'#c9f2ff':'#ff9a3d',1,.7)}
+    else if(g.bug){if(p.stuck){p.m.rotation.set(0,p.turn,0);p.m.scale.setScalar(1.6);p.m.position.y+=.03;p.m.children[3].visible=p.t%1<.5}else{p.m.lookAt(p.m.position.x+p.vx,p.m.position.y+p.vy,p.m.position.z+p.vz);if(p.by!==myId||p.age>.15)spray(p.x,p.y,p.z,'#b545ff',1,.6)}} // lies there and blinks
     else if(g.clamp){p.m.lookAt(p.m.position.x+p.vx,p.m.position.y+p.vy,p.m.position.z+p.vz);if(p.by!==myId||p.age>.15)spray(p.x,p.y,p.z,p.s>0?'#ff5b4d':'#5aa9ff',1,.6)}
     else if(g.warp){p.m.rotation.set(p.t*5,p.t*9,0);if(p.by!==myId||p.age>.2)spray(p.x,p.y,p.z,'#9d7bff',1,.7)}
     else if(p.w===CANNON){p.m.rotation.set(p.t*6,p.t*4,0);if(p.by!==myId||p.age>.2)spray(p.x,p.y,p.z,'#81fe99',1,.8)}
     else if(g.splat){if((p.by!==myId||p.age>.2)&&Math.random()<.4)spray(p.x,p.y,p.z,GOOP[Math.random()*2|0],1,.8)}
     if(dead){scene.remove(p.m);
-      if(p.open&&p.s<0){spray(p.x,p.y,p.z,'#e6faff',24,5);snd(500,90,.35,'sine',.1,p)}else if(!gone)boom(p);if(p.hit&&(p.by===myId||host&&isBot(p.by)))(g.loop?snare:g.clamp?pin:swap)(p.by,p.hit,p.s)}
+      if(p.open&&p.s<0){spray(p.x,p.y,p.z,'#e6faff',24,5);snd(500,90,.35,'sine',.1,p)}else if(!gone)boom(p);if(p.hit&&(p.by===myId||host&&isBot(p.by)))(g.loop?snare:g.clamp?pin:g.bug?plug:swap)(p.by,p.hit,p.s)}
     return !dead;
   });
 }
@@ -1954,6 +2006,8 @@ function newMesh(p){
   if(p.w===LASSO){const m=new THREE.Group,r=new THREE.Mesh(keep('noose',()=>new THREE.TorusGeometry(.5,.035,8,30)),mats.cable);m.add(r);for(let i=0;i<3;i++)m.add(box(.12,.12,.12,mats.lime,Math.cos(i*2.094)*.5,Math.sin(i*2.094)*.5,0));return m}
   if(p.w===SHORT){const m=new THREE.Group,c=p.s>0?mats.red:mats.minus,b=(k,w,h,d,x,y,z,q)=>{const n=new THREE.Mesh(keep('jaw'+k,()=>new THREE.BoxGeometry(w,h,d)),q);n.position.set(x,y,z);m.add(n)}; // a battery clamp, jaws first
     b('b',.13,.13,.2,0,0,-.06,c);for(const e of [-1,1]){b('j',.09,.05,.2,0,e*.07,.12,mats.brass);b('w',.03,.012,.12,.071,0,-.06,mats.shell)}if(p.s>0)b('p',.012,.12,.03,.071,0,-.06,mats.shell);return m}
+  if(p.w===VIRUS){const m=new THREE.Group,V=keep('ill',()=>new THREE.MeshBasicMaterial({color:'#b545ff'})),b=(k,w,h,d,z,q)=>{const n=new THREE.Mesh(keep('usb'+k,()=>new THREE.BoxGeometry(w,h,d)),q);n.position.z=z;m.add(n)};b('a',.17,.075,.3,-.08,mats.coal);b('b',.175,.03,.305,-.08,V);b('c',.115,.045,.13,.13,mats.shell);
+    const h=new THREE.Sprite(keep('illGlow',()=>{const q=glintMat('#e3b8ff','#a02df0');q.sizeAttenuation=true;return q}));h.scale.set(.8,.8,1);m.add(h);return m}
   if(p.w===WARP){const m=new THREE.Group;m.add(new THREE.Mesh(ball('orb',.13),mats.violet),rim('orb',.147));for(const r of [.4,-.9]){const a=new THREE.Mesh(keep('orbit',()=>new THREE.TorusGeometry(.24,.02,6,24)),mats.shell);a.rotation.x=r;m.add(a)}return m}
   if(p.w===HOLE&&p.s<0){const m=new THREE.Group,W=keep('pure',()=>new THREE.MeshBasicMaterial({color:'#ffffff',fog:false}));if(!p.open){m.add(new THREE.Mesh(ball('seed',.15),W),new THREE.Mesh(keep('seedRing',()=>new THREE.TorusGeometry(.23,.03,6,24)),keep('ice',()=>new THREE.MeshBasicMaterial({color:'#6fd4ff'}))));return m}
     const disc=k=>new THREE.Mesh(keep('disc',()=>new THREE.PlaneGeometry(5,5)),keep('discW'+k,()=>{const q=discMat(k,['#ffffff','#bfeaff','#4db8ff','#1a7fe0']);q.blending=THREE.NormalBlending;return q}));m.add(new THREE.Mesh(ball('hole',.62),W),disc(1),disc(2));m.children[1].rotation.x=-1.25;m.children[2].rotation.set(-1.05,.35,0);
@@ -1966,7 +2020,7 @@ function newMesh(p){
 }
 
 // ---------- pickups ----------
-const OPENS=[0,2,3,5,6,7,8,9,4,0,7,5,2,4,6,8,4,0,3,2,4,5]; // the wave from which each weapon can be found
+const OPENS=[0,2,3,5,6,7,8,9,4,0,7,5,2,4,6,8,4,0,3,2,4,5,4]; // the wave from which each weapon can be found
 const wave=()=>G.v.n+(G.v.t>0?1:0),found=i=>TYPES[i.k].roll.filter(w=>inGame(w)&&(w!==TASER||inGame(WHIP)||inGame(EARTH))&&(!COOP||OPENS[w]<=wave())),unlocked=i=>i.k<0||i.only!==undefined||found(i).length>0;
 const luck=globalThis.openArena?0:Math.random()*99,dice=(a,b,c)=>{const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v)}; // the same on every page of a room. Whoever joins later gets it from the page that runs the bots
 function roll(i){if(i.only!==undefined)return;const all=TYPES[i.k].roll,L=found(i);i.w=(L.length?L:all)[dice(ITEMS.indexOf(i)+1,i.n,round+luck)*(L.length||all.length)|0]}
@@ -2018,11 +2072,12 @@ function botThink(o,id){
     let list=ITEMS.filter(i=>!i.air&&i.back<T+2&&wants(o,i)&&(o.hp<mod(o).hp*.45?i.t==='hp':i.t!=='hp'||o.hp<mod(o).hp*.75)),g;
     const aim=objective(o,id),armed=o.own.some((v,w)=>v&&isFinite(GUNS[w].max)&&o.ammo[w]>0);
     if(list.length&&!load&&Math.random()<(!aim?.85:armed?.2:.6))g=list.sort((a,b)=>Math.hypot(a.x-o.x,a.z-o.z)+rnd(0,16)-Math.hypot(b.x-o.x,b.z-o.z)-rnd(0,16))[0];else if(aim)g=aim;else g=foes.length?foes[Math.random()*foes.length|0][1]:{x:rnd(-8,8),z:rnd(-28,28)};
-    o.goal=cell(g.x,g.z);o.path=route(g.x,g.z);o.goalT=T+(aim&&MODE==='ctf'?rnd(2,4):rnd(6,10))}
+    const give=o.virus&&everybody().filter(([i,q])=>q!==o&&!immune(i,q,o.virus.by)).sort((a,b)=>Math.hypot(a[1].x-o.x,a[1].z-o.z)-Math.hypot(b[1].x-o.x,b[1].z-o.z))[0];if(give)g=give[1]; // a virus is better shared
+    o.goal=cell(g.x,g.z);o.path=route(g.x,g.z);o.goalT=T+(aim&&MODE==='ctf'?rnd(2,4):rnd(6,10));if(give)o.goalT=T+1}
   const pack=()=>{const q=o.foe&&who(o.foe);return !!q&&foes.filter(([,p])=>Math.hypot(p.x-q.x,p.z-q.z)<7).length>1}; // the only black hole is kept for two or more at once
-  const d=o.foe?bd:20,has=w=>o.own[w]&&o.ammo[w]>0&&(w!==HOLE||pack())&&(w!==CHARGE||!who(o.foe)?.full);
+  const d=o.foe?bd:20,has=w=>o.own[w]&&o.ammo[w]>0&&(w!==HOLE||pack())&&(w!==CHARGE||!who(o.foe)?.full)&&(w!==VIRUS||!!o.foe&&!who(o.foe)?.virus);
   if(o.snare)return; // busy swinging somebody
-  const fit=(d>16?[SNIPER,RAIL,3,7,5,CHARGE,2,1]:d>9?[5,7,SPLAT,CHARGE,HOLE,RAIL,6,WARP,2,STICKY,4,3,1,ULTIMA,SNIPER,SHORT,CANNON]:d>4?[8,SPLAT,5,7,CHARGE,SHORT,WARP,WHIP,HOLE,6,STICKY,2,4,ULTIMA,3,1,CANNON]:[8,SPLAT,SHORT,6,7,CHARGE,WHIP,2,1,3]).filter(has);
+  const fit=(d>16?[SNIPER,RAIL,3,7,5,CHARGE,2,1]:d>9?[5,VIRUS,7,SPLAT,CHARGE,HOLE,RAIL,6,WARP,2,STICKY,4,3,1,ULTIMA,SNIPER,SHORT,CANNON]:d>4?[8,VIRUS,SPLAT,5,7,CHARGE,SHORT,WARP,WHIP,HOLE,6,STICKY,2,4,ULTIMA,3,1,CANNON]:[8,SPLAT,SHORT,6,7,CHARGE,WHIP,2,1,3]).filter(has);
   o.w=fit[Math.floor((o.taste??0)*Math.min(3,fit.length))]??(o.own[0]?0:o.own.findIndex((v,w)=>v&&o.ammo[w]>0)); if(d<2.3&&o.own[TASER]&&o.w!==WHIP)o.w=TASER;if(d<3&&o.own[EARTH]&&!(who(o.foe)?.live?.t>2.5))o.w=EARTH; // taste: each bot has its own favourite among the best three
   if(Math.random()<.35)o.str=Math.random()<.5?-1:1;
 }
@@ -2050,6 +2105,8 @@ function botStep(o,id,dt){
   {const near=[...F,...(on?[[myId,me]]:[])].filter(([i,q])=>i!==id&&q.al&&Math.abs(q.y-o.y)<3).map(([i,q])=>[Math.hypot(q.x-o.x,q.z-o.z)||1,q,i]).sort((a,b)=>a[0]-b[0]),prey=near.find(q=>!ally(q[2],id)&&!q[1].live),hunt=o.full?.t>0||o.own[EARTH]&&!(o.selfT>T)&&!o.live&&prey?.[0]<7;
     if(o.own[EARTH]&&!o.live&&o.cool<.3&&!(o.selfT>T)&&!(o.sh>0)&&prey?.[0]<REACH-.8&&prey[1].ground&&o.hp>40&&Math.random()<dt*5){o.cool=.6;o.selfT=T+AGAIN;tell(id,[DET,r2(o.x),r2(o.y),r2(o.z),0,0,id,6])} // gets close enough, then sends a pulse through the ground
     const run=hunt?prey||near.find(q=>!ally(q[2],id)):near.find(q=>q[1].full?.t>0&&q[0]<6.5&&!ally(id,q[1].full.by)||q[1].live&&!o.live&&q[0]<REACH+.7&&risky(id,q[1].live));
+    const give=o.virus&&near.find(q=>q[0]<9&&!immune(q[2],q[1],o.virus.by)&&sees(o,q[1])),shun=!o.virus&&!TEAM&&near.find(q=>q[1].virus&&q[0]<CLOSE+2&&!immune(id,o,q[1].virus.by)),go=give||shun;if(go){const k=give?1:-1;wx=(go[1].x-o.x)/go[0]*k;wz=(go[1].z-o.z)/go[0]*k}
+    if(!f&&o.own[VIRUS]&&o.ammo[VIRUS]>1&&o.ground&&o.cool<=0&&Math.random()<dt*.1){o.w=VIRUS;trigger(o,id,{drop:1,rate:1})} // leaves one lying around
     if(run){const k=hunt?1:-1;wx=(run[1].x-o.x)/run[0]*k;wz=(run[1].z-o.z)/run[0]*k} // straight at somebody. Everybody else gets out of the way
     const fault=o.live||near.find(q=>q[1].live&&q[0]<REACH&&risky(id,q[1].live))?.[1].live;if(fault){const n=Math.ceil(fault.t),w=fault.t%1;if(o.hopN!==n){o.hopN=n;o.hop=Math.random()<.5}if(o.hop&&o.ground&&w>.18&&w<.36)jump=true} // half of the time they jump in time
     if(o.w===SHORT&&Math.random()<dt*1.6)pull(id)}
@@ -2170,11 +2227,11 @@ const keyName=c=>({Mouse0:'Left click',Mouse1:'Middle click',Mouse2:'Right click
 
 // ---------- you ----------
 const keys=new Set;let trig=false,aim=0,loaded=0,loadT=0,stick=null,look=null,touchFire=false,touchAlt=false,touchJump=false,touchDash=false;
-const RANK={[SHOTGUN]:2.5,[TASER]:-1,[RAIL]:3.5,[STICKY]:4.2,[CANNON]:1.5,[SPLAT]:5.8,[SNIPER]:2.3,[HOLE]:4.6,[WARP]:1.4,[WHIP]:.5,[ULTIMA]:1.6,[EARTH]:.4,[CHARGE]:6.5,[SHORT]:2.4},rank=w=>RANK[w]??w; // a fresh pickup goes into the hand only if it ranks higher
+const RANK={[SHOTGUN]:2.5,[TASER]:-1,[RAIL]:3.5,[STICKY]:4.2,[CANNON]:1.5,[SPLAT]:5.8,[SNIPER]:2.3,[HOLE]:4.6,[WARP]:1.4,[WHIP]:.5,[ULTIMA]:1.6,[EARTH]:.4,[CHARGE]:6.5,[SHORT]:2.4,[VIRUS]:4.4},rank=w=>RANK[w]??w; // a fresh pickup goes into the hand only if it ranks higher
 function pick(w){if(w===me.w||!me.own[w]||(w&&me.ammo[w]<=0))return;me.prevW=me.w;me.w=w;me.cool=Math.max(me.cool,.2);me.spin=me.rail=0;me.draw=.2;aim=loaded=loadT=me.lunge=0;me.drum=null}
 function slot(k){const w=SLOTS[k]?.find(w=>me.own[w]&&me.ammo[w]>0);if(w!==undefined)pick(w)} // a number key: the weapon of that type
 function best(){ // never the black hole: its only shot should not go off by accident
-  for(const w of [5,7,RAIL,SPLAT,3,8,6,CHARGE,2,SNIPER,STICKY,4,1,WARP,SHORT,0])if(me.own[w]&&me.ammo[w]>0){pick(w);return}}
+  for(const w of [5,7,RAIL,SPLAT,3,8,6,CHARGE,2,SNIPER,STICKY,4,1,WARP,SHORT,VIRUS,0])if(me.own[w]&&me.ammo[w]>0){pick(w);return}}
 function step(dt){
   if(LAB&&me.al){if(now()-(me.hurtT||0)>1.2)me.hp=Math.min(mod(me).hp,me.hp+60*dt);me.own.forEach((v,w)=>{if(v)me.ammo[w]=GUNS[w].max})}
   me.inv-=dt;me.cool-=dt;me.kick*=Math.exp(-12*dt);me.red*=Math.exp(-3*dt);me.draw=Math.max(0,(me.draw||0)-dt);
@@ -2333,7 +2390,7 @@ function draw(t,dt){
   booms=booms.filter(q=>{q.t-=dt;const k=1-q.t/.32;q.m.scale.setScalar(q.r*(.35+k*.75));q.m.material.opacity=Math.max(0,1-k*k);if(q.t>0)return true;fade(q.m)});
   dots=dots.filter(p=>{p.vy-=16*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<.05){p.y=.05;p.vx*=.6;p.vz*=.6;p.vy=0}return(p.t-=dt)>0});
   const A=points.geometry.attributes;dots.forEach((p,i)=>{A.position.setXYZ(i,p.x,p.y,p.z);tmpC.set(p.col);A.color.setXYZ(i,tmpC.r,tmpC.g,tmpC.b)});A.position.needsUpdate=A.color.needsUpdate=true;points.geometry.setDrawRange(0,dots.length);
-  groundShadows();drawPulses();pingView();if(water)water.value=t;
+  groundShadows();drawPulses();drawVirus(t);pingView();if(water)water.value=t;
   R3.render(scene,camera);
 }
 
@@ -2401,6 +2458,8 @@ function hud(dt){
     for(const [n,c,k,m,mine,bot] of rows)if(t<0||c===TC[t]){const r=e('tr',e('td',n,e('small',MODELS[m].n+(bot?' bot':''))),e('td',String(k)));if(mine)r.className='me';T.append(r)}
     return T})));
   text('frag',now()-fragMsg.t<2.5?fragMsg.m:'');
+  {const q=me.al&&me.virus,L=q?sick(q.by):me.al?sick(myId):[],n=L.length,p=n?Math.round(felt(L[0][1])*100)+'%':'',t=n?Math.ceil(L[0][1].virus.t)+' s':'';set('bug',q?q.t<3?(.35+.5*(q.t%1)).toFixed(2):'.45':'0',v=>$('bug').style.opacity=v);
+    text('virus',q?'Virus: '+Math.round(felt(me)*100)+'% damage in '+t+(n>1?', shared by '+n:'. Get close to '+(TEAM?'your team':'others')):n?'Your virus: '+n+' infected, '+p+(n>1?' each':'')+' in '+t:'')}
   {const P=me.al?me.poles||[]:[];text('state',!me.al?'':me.stun>now()?'Short circuit: no moving, no shooting':me.glare>.3?'Blinded by the white hole: look away':me.full?.t>0?'You discharge in '+me.full.t.toFixed(1)+' seconds. Take somebody with you':me.live?'Electrified: jump before every pulse, '+Math.ceil(me.live.t)+' more':[...F.values()].some(o=>o.al&&o.live&&risky(myId,o.live)&&Math.hypot(o.x-me.x,o.z-me.z)<REACH)?'Jump before the ring is full':me.volt>0?'You are charged to '+Math.round(me.volt)+'%':P.length?(P.length>1?'Both poles stick':'A '+(P[0].s>0?'plus':'minus')+' pole sticks')+' to you. Keep away from the '+(P[0].s>0?'minus':'plus'):'')}
   feed=feed.filter(f=>now()-f[0]<5);set('feedk',feed.map(f=>f[1]).join('|'),()=>$('feed').replaceChildren(...feed.map(f=>li(f[1]))));
   {const n=winner?tally():null;set('vote',JSON.stringify([n,me.vote,chosen]),()=>{$('vote').hidden=!n;if(n)LIST.forEach((_,i)=>{$('vc'+i).textContent=n[i];$('vote'+i).setAttribute('aria-pressed',String(me.vote===i+1))})})}
@@ -2458,8 +2517,8 @@ choices('picks',MODELS,me.m,(b,v)=>{const t=document.createElement('b'),n=docume
 choices('fill',[1,2,4,6],[1,2,4,6].indexOf(fill),(b,v)=>b.textContent=v===1?'No bots':v,v=>{fill=v;save('fill',v)});
 const INFO=[['Never runs out.','turns it sideways: fast but wild.'],['One in each hand.','turns both sideways: faster still.'],['Steady stream of bullets.','aims down the barrel.'],['One precise shot, double damage to the top.','zooms in, closer the longer you hold.'],['Lobbed in an arc, big blast.','loads up to three.'],['Straight and heavy.','loads up to three.'],['Short burning beam.','shoots a plasma ball. Hit it with the beam for a huge blast.'],['Spins up, then pours.','runs hot: twice the rounds, less aim.'],['Eight pellets, best up close.','fires both barrels.'],['A live charging plug. Stab somebody close, it slows them.','leaps forward and stabs.'],
  ['Hold to charge. The rail goes through everybody in line.','zooms in.'],['Stick to walls and floors, and go off when somebody comes close. Three at a time.','sets them all off.'],['Hardly hurts anybody, but throws them about. Shoot the ground to launch yourself.','fires at your feet: straight up, over walls.'],['Paint that bounces three times. Shoot around corners.','splashes five at once.'],['Weak from the hip. The longer its laser rests on the target, the harder it hits.','switches the laser on and zooms in. Everybody can see the beam and where it comes from.'],
- ['A single shot. Opens a black hole that drags everybody in, you too, then bursts. A raised shield holds. Ammo boxes do not refill it, only a launcher spawn does, now and then.','makes it a white hole instead, a few metres ahead of you. For four seconds it pushes opponents and what they shoot away and blinds whoever looks at it. It does no damage, and it does nothing to you and your team.'],['Hit somebody and you swap places.','takes you to the ball while it flies.'],['Cracks at everybody close in front of you. The tip hurts most, so keep a few metres away.','throws a lasso. Hold to swing whoever you caught, let go to fling them, or press fire to hurl them where you look. Walls and other people hurt.'],['Its charge sticks where it lands. Whoever touches it, you too, is thrown far away from there. It hardly hurts, so use it as your own launch pad or leave it as a trap. Three at a time.','sets them all off.'],
- ['A live cable end. A hit hurts a lot and electrifies the other one for six seconds. Every second a pulse fills the ring on the ground around them. Whoever stands in it then takes damage and is electrified too, so jump just before. Your own never jumps back to you.','sends one pulse through the ground around you. It costs you some health, and everybody who stands in the ring is electrified. Takes eight seconds to come back.'],['Every hit charges the other one a little. Everybody sees the percentage over their head, and it drops again when you stop. At 100% they discharge two seconds later, hit everybody around them and charge them a good bit too.','shoots one thick bolt that charges a lot at once.'],['The first shot sticks a plus pole on somebody, the next one a minus pole. Both on the same charger is a short circuit: no moving and no shooting for a moment. Again right after that, it only hurts. On two different ones it happens as soon as they get close to each other.','pulls the two together.']];
+ ['A single shot. Opens a black hole that drags everybody in, you too, then bursts. A raised shield holds. Ammo boxes do not refill it, only a grenade spawn does, now and then.','makes it a white hole instead, a few metres ahead of you. For four seconds it pushes opponents and what they shoot away and blinds whoever looks at it. It does no damage, and it does nothing to you and your team.'],['Hit somebody and you swap places.','takes you to the ball while it flies.'],['Cracks at everybody close in front of you. The tip hurts most, so keep a few metres away.','throws a lasso. Hold to swing whoever you caught, let go to fling them, or press fire to hurl them where you look. Walls and other people hurt.'],['Its charge sticks where it lands. Whoever touches it, you too, is thrown far away from there. It hardly hurts, so use it as your own launch pad or leave it as a trap. Three at a time.','sets them all off.'],
+ ['A live cable end. A hit hurts a lot and electrifies the other one for six seconds. Every second a pulse fills the ring on the ground around them. Whoever stands in it then takes damage and is electrified too, so jump just before. Your own never jumps back to you.','sends one pulse through the ground around you. It costs you some health, and everybody who stands in the ring is electrified. Takes eight seconds to come back.'],['Every hit charges the other one a little. Everybody sees the percentage over their head, and it drops again when you stop. At 100% they discharge two seconds later, hit everybody around them and charge them a good bit too.','shoots one thick bolt that charges a lot at once.'],['The first shot sticks a plus pole on somebody, the next one a minus pole. Both on the same charger is a short circuit: no moving and no shooting for a moment. Again right after that, it only hurts. On two different ones it happens as soon as they get close to each other.','pulls the two together.'],['Shoots an infected USB stick. One hit is a virus for ten seconds, and it jumps to everybody who comes inside the ring, you too unless you play in teams. Then it takes 150% of a full health bar, split between all who have it, but never more than 100% each. A shield keeps it out but does not cure it.','drops the stick on the ground, for somebody to find.']];
 function toggle(id,name,ws){ // a switch for one weapon or for a whole type
   const b=document.createElement('button');b.id=id;b.className='sw';b.setAttribute('role','switch');b.setAttribute('aria-label',name);
   b.addEventListener('click',()=>{const L=ws.filter(w=>!basic(w)),any=L.some(inGame);let c=myOff;for(const w of L)c=any?c|1<<w:c&~(1<<w);choose(c)});return b}
