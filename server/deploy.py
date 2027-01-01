@@ -50,6 +50,21 @@ def address(given):
     return url.rstrip('/')
 
 
+def fetch(url, what, path):
+    """Gets what the server hands out to whoever has the key: stats or log."""
+    at = str(int(time.time()))
+    ask = urllib.request.Request('%s/%s' % (url, what), headers={'X-Time': at, 'X-Signature': base64.b64encode(sign(('hyperquake %s %s' % (what, at)).encode(), path)).decode()})
+    try:
+        with urllib.request.urlopen(ask, timeout=120) as r:
+            return r.read()
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            sys.exit('This server does not know /%s yet. It needs the new server.py.' % what)
+        sys.exit('The server refused it (%d): %s' % (e.code, re.sub(r'[^ -~]', '', e.read(200).decode('utf-8', 'replace'))))
+    except OSError as e:
+        sys.exit('The server could not be reached, or cut the connection: %s' % e)
+
+
 def package(folder):
     with open(os.path.join(folder, 'index.html'), encoding='utf-8') as h:
         page = h.read()

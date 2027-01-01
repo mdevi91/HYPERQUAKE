@@ -9,6 +9,7 @@ The game without Firebase: `server.py` serves the page and passes the players' s
 | `hyperquake.service` | runs it with systemd at port 80, as a user without rights |
 | `deploy.py` | uploads a new version of the game, without a login on the server |
 | `stats.py` | fetches what the players did with the weapons and the waves, and sums it up |
+| `logs.py` | fetches what happened on the server, and shows what went wrong |
 
 ## Setting it up once
 
@@ -39,3 +40,19 @@ shows which weapons people take, keep and do damage with, how hard each wave is,
 - The server packs each entry and adds it to `stats` in its state directory. At 50 MB the file becomes `stats.old` and the one before goes, so it is never more than 100 MB, or about 3000 games of ten waves with four people.
 - Fetching needs the same key as an upload.
 - With Firebase nothing is collected.
+
+## The log
+
+    python3 server/logs.py
+
+shows the last day without a login on the server: starts, uploads, games, why pages lost their connection, how busy the server was, and faults in the server or in somebody's page. `--hours 2` is another span (0 for everything), `--faults` only what went wrong, `--lines 200` more of the last lines. Its last line says how many pages and games there are right now.
+
+- Every line about a page or a game has the same random word as in the statistics. No names, no addresses and no room codes.
+- While somebody is there, a line every five minutes says how much memory, processor and traffic the server needs, and how long everything had to wait at most. A wait of more than a quarter of a second gets a line of its own.
+- A page sends the first five errors that happen in it. What it says about them is text from outside: anybody can send it.
+- At 1 MB the file becomes `log.old` and the one before goes, so it is never more than 2 MB. What others cause is limited to 120 lines a minute.
+- `journalctl -u hyperquake` on the server shows the same lines, and what happened before the program could start.
+
+## Tests
+
+`python3 tests/server_test.py` tries to misuse the server, `node tests/play.mjs` plays every mode in a browser without a window.

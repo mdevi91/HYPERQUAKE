@@ -3,8 +3,9 @@
    python3 server.py [port] [address to listen on]
 Needs nothing but Python 3.8. Serves only the files listed below, and logs no addresses.
    A new version of the game comes in through POST /deploy, signed with the key that belongs to deploy.pub (see deploy.py).
-   What the pages count for balancing goes into a file, without names, and out through GET /stats, signed too (see stats.py)."""
-import asyncio, base64, gzip, hashlib, io, json, math, os, re, secrets, shutil, signal, struct, sys, tarfile, time, zlib
+   What the pages count for balancing goes into a file, without names, and out through GET /stats, signed too (see stats.py).
+   What the server itself has to say goes out through GET /log in the same way (see logs.py)."""
+import asyncio, base64, gzip, hashlib, io, json, math, os, platform, re, secrets, shutil, signal, struct, sys, tarfile, time, traceback, zlib
 from urllib.parse import urlsplit
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8420
@@ -15,12 +16,42 @@ MAX_LINKS, PER_ADDRESS, MAX_OPEN = 200, 60, 500   # players in all, from one add
 MESSAGES, BYTES = 90, 150e3                       # what one page may send per second, about ten times what the game does
 
 
-def log(*a):
-    print(*a, flush=True)
+STATE = os.environ.get('STATE_DIRECTORY')         # where uploaded versions, statistics and the log go, from systemd. Without it there are none of them
+
+# ---------- the log: what happened here, one line each. Pages and games go by the random words that are in the statistics too, never by a name or an address ----------
+MAX_LOG, A_MINUTE = 1024 * 1024, 120              # bytes in the file. When it is full it becomes the old one: 2 MB at most. Lines in a minute that somebody else caused, so nobody can flood it
+minute = [0, 0]                                   # which one, lines so far
+
+
+def log(text, own=False):   # own: about the server itself, always kept
+    now = int(time.time())
+    if now // 60 != minute[0]:
+        more, minute[:] = minute[1] - A_MINUTE, [now // 60, 0]
+        if more > 0:
+            log('%d more lines left out' % more, True)
+    if not own:
+        minute[1] += 1
+        if minute[1] > A_MINUTE:
+            return
+    print(text, flush=True)
+    if not STATE:
+        return
+    try:
+        path = os.path.join(STATE, 'log')
+        if os.path.exists(path) and os.path.getsize(path) >= MAX_LOG:
+            os.replace(path, path + '.old')
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write('%s %s\n' % (time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now)), text))
+    except OSError:
+        pass
+
+
+def plain(x, most):
+    """Text from a page, fit for one line."""
+    return re.sub(r'[^ -~]+', ' ', str(x))[:most].strip()
 
 
 # ---------- files: read once, nothing else can be asked for ----------
-STATE = os.environ.get('STATE_DIRECTORY')         # where uploaded versions go, from systemd. Without it there are no uploads
 VERSION = ''
 
 
@@ -152,7 +183,7 @@ def install(files, at):
     with open(os.path.join(STATE, 'last'), 'w') as h:
         h.write(at)
     FILES = load()
-    log('new version %s, %d files' % (VERSION, len(files)))
+    log('new version %s, %d files' % (VERSION, len(files)), True)
     for l in list(links):
         l.send(pack({'new': VERSION}))
 
@@ -175,7 +206,7 @@ async def deploy(r, w, h):
         log('refused an upload: %s' % e)
         return await answer(w, 403, data=(str(e) + '\n').encode())
     except OSError as e:
-        log('could not store an upload: %s' % e)
+        log('could not store an upload: %s' % e, True)
         return await answer(w, 500, data=b'could not be stored\n')
     await answer(w, 200, data=(VERSION + '\n').encode())
 
@@ -193,6 +224,8 @@ def keep(link, entry):
     if not STATE or not isinstance(entry, dict) or link.notes < 1:
         return
     link.notes -= 1
+    if entry.get('k') == 'error':   # something went wrong in the page itself
+        return log('fault in page %s, version %s, %s: %s' % (link.tag, link.room.split(' ')[1], plain(entry.get('mode'), 5), plain(entry.get('m'), 600)))
     try:
         line = pack({'t': int(time.time()), 'v': link.room.split(' ')[1], 'r': tags[link.room], 'p': link.tag, 'e': entry}) + '\n'
         if len(line) > MAX_ENTRY:
@@ -206,19 +239,26 @@ def keep(link, entry):
         log('could not store statistics: %s' % e)
 
 
-async def statistics(w, h):
+# ---------- what can be fetched with the key: url -> what the signature says, the files, oldest first, and what they are ----------
+FETCH = {'/stats': ('hyperquake stats {}', ('stats.old', 'stats'), 'application/gzip'), '/log': ('hyperquake log {}', ('log.old', 'log'), 'text/plain; charset=utf-8')}
+
+
+async def hand_out(w, h, url):
+    text, names, kind = FETCH[url]
     try:
-        check(h, 'hyperquake stats {}')
+        check(h, text)
     except Refused as e:
-        log('refused to hand out statistics: %s' % e)
+        log('refused to hand out %s: %s' % (url, e))
         return await answer(w, 403, data=(str(e) + '\n').encode())
+    if url == '/log':
+        log(status(), True)   # so the last line says how things are right now
     files = []
     try:
-        for f in ('stats.old', 'stats'):
+        for f in names:
             if os.path.exists(os.path.join(STATE, f)):
                 files.append(open(os.path.join(STATE, f), 'rb'))
         sizes = [os.fstat(f.fileno()).st_size for f in files]   # what comes in meanwhile is for the next time
-        w.write(('HTTP/1.1 200 OK\r\nContent-Type: application/gzip\r\nContent-Length: %d\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n' % sum(sizes)).encode())
+        w.write(('HTTP/1.1 200 OK\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n' % (kind, sum(sizes))).encode())
         for f, left in zip(files, sizes):
             while left:   # piece by piece, so it neither fills the memory nor holds up the game
                 data = f.read(min(left, 64 * 1024))
@@ -257,10 +297,7 @@ def no_constant(_):
 
 class Player:
     def __init__(self, link, key):
-        self.data, self.link, self.key, self.seen = {}, link, key, False
-
-    def name(self):
-        return re.sub(r'[^\w ._-]', '', str(self.data.get('n', '?')))[:14] or '?'
+        self.data, self.link, self.key, self.seen = {}, link, key, 0   # seen: since when they play
 
 
 def tell_room(room, but, msg):
@@ -278,7 +315,7 @@ def leave(link):
     p = room.pop(i)
     tell_room(room, i, {'gone': i})
     if p.seen:
-        log('%s left, %d in room %s' % (p.name(), len(room), name))
+        log('page %s left game %s after %d s, %d still in it: %s' % (link.tag, tags[name], time.monotonic() - p.seen, len(room), link.why) + (', %d messages refused' % link.refused if link.refused else ''))
     if not room and rooms.get(name) is room:
         del rooms[name]
         del tags[name]
@@ -300,6 +337,7 @@ def hear(link, text):
         if old:       # the same page again, after a break
             if old.key != key:
                 return link.close(1008)
+            old.link.why = 'came back with a new connection'
             leave(old.link)
             old.link.close(1000)
         if r not in rooms and len(rooms) >= MAX_ROOMS or len(rooms.get(r, {})) >= MAX_PLAYERS:
@@ -319,7 +357,8 @@ def hear(link, text):
     room = rooms[link.room]
     p = room[link.id]
     if not all(k in FIELDS and ok_value(v) for k, v in diff.items()):   # all or nothing, like the database
-        return log('refused a message of ' + p.name())
+        link.refused += 1
+        return log('refused a message of page %s: %s' % (link.tag, plain(', '.join(map(str, diff)), 80))) if link.refused == 1 else None
     had = bool(p.data)
     for k, v in diff.items():
         if v is None:
@@ -327,8 +366,8 @@ def hear(link, text):
         else:
             p.data[k] = v
     if not p.seen and p.data.get('on') == 1:
-        p.seen = True
-        log('%s plays, %d in room %s' % (p.name(), len(room), link.room))
+        p.seen = time.monotonic()
+        log('page %s plays in game %s, %d in it, version %s' % (link.tag, tags[link.room], len(room), link.room.split(' ')[1]))
     if p.data:
         tell_room(room, link.id, {'id': link.id, 'set': diff})
     elif had:
@@ -343,7 +382,7 @@ class Link:
     def __init__(self, reader, writer, address):
         self.r, self.w, self.address = reader, writer, address
         self.room = self.id = None
-        self.closed = False
+        self.closed, self.why, self.refused = False, 'connection lost', 0
         self.tag, self.notes, self.noted = secrets.token_hex(4), ENTRIES, time.monotonic()
         self.left, self.fill = [MESSAGES * 3, BYTES * 3], time.monotonic()
 
@@ -352,8 +391,10 @@ class Link:
             return
         n = len(data)
         head = bytes([0x80 | op, n]) if n < 126 else struct.pack('>BBH', 0x80 | op, 126, n) if n < 65536 else struct.pack('>BBQ', 0x80 | op, 127, n)
-        if self.w.transport.get_write_buffer_size() > 4 * 1024 * 1024:   # cannot keep up
+        if self.w.transport.get_write_buffer_size() > 4 * 1024 * 1024:
+            self.why = 'could not keep up'
             return self.drop()
+        traffic[1] += len(head) + n
         self.w.write(head + data)
 
     def send(self, text):
@@ -362,6 +403,8 @@ class Link:
     def close(self, code):
         if self.closed:
             return
+        if code != 1000:
+            self.why = 'sent something wrong (%d)' % code
         self.frame(8, struct.pack('>H', code))
         self.closed = True
         leave(self)
@@ -395,12 +438,14 @@ class Link:
             if n > MAX_MESSAGE:
                 return self.close(1009)
             body = await asyncio.wait_for(self.r.readexactly(4 + n), SILENT)
+            traffic[0] += n + 6
             if self.too_much(1, n):
-                log('a page sent too much')
+                log('page %s sent too much' % self.tag)
                 return self.close(1008)
             mask = (body[:4] * (n // 4 + 1))[:n]
             data = (int.from_bytes(body[4:], 'big') ^ int.from_bytes(mask, 'big')).to_bytes(n, 'big')
             if op == 8:
+                self.why = 'closed'
                 return self.close(1000)
             if op == 9:
                 self.frame(10, data)
@@ -421,11 +466,41 @@ class Link:
                 hear(self, text)
 
 
+# ---------- how the server itself is doing ----------
+traffic, held = [0, 0], 0.0                       # bytes in and out, and the longest time everything had to wait, all since the last line about it
+since, worked, STATUS, HELD = time.monotonic(), time.process_time(), 300, .25   # seconds between two such lines, seconds of waiting that get a line of their own
+
+
+def status():
+    global held, since, worked
+    now, work = time.monotonic(), time.process_time()
+    try:
+        with open('/proc/self/statm') as f:
+            memory = int(f.read().split()[1]) * os.sysconf('SC_PAGE_SIZE') / 2 ** 20
+    except (OSError, ValueError, IndexError):
+        memory = 0
+    s = max(.001, now - since)
+    text = 'status: %d pages, %d games, %d MB of memory, %.1f %% of a processor, %.1f KB/s in, %.1f KB/s out, held up for %d ms at most, over %d s' % (
+        len(links), len(rooms), memory, 100 * (work - worked) / s, traffic[0] / s / 1024, traffic[1] / s / 1024, held * 1000, s)
+    traffic[:], held, since, worked = [0, 0], 0.0, now, work
+    return text
+
+
 async def ping():   # browsers answer by themselves. Whoever is silent for too long is dropped in run()
+    global held
     while True:
+        t = time.monotonic()
         await asyncio.sleep(4)
+        late = time.monotonic() - t - 4   # nothing else could run in that time either
+        held = max(held, late)
+        if late > HELD:
+            log('everything was held up for %d ms' % (late * 1000), True)
         for l in list(links):
             l.frame(9, b'')
+        if time.monotonic() - since >= STATUS:
+            text = status()
+            if links:   # nobody here, nothing to say
+                log(text, True)
 
 
 # ---------- http ----------
@@ -458,8 +533,8 @@ async def visit(r, w):
             return await deploy(r, w, h)
         if method not in ('GET', 'HEAD'):
             return await answer(w, 405)
-        if method == 'GET' and url == '/stats':
-            return await statistics(w, h)
+        if method == 'GET' and url in FETCH:
+            return await hand_out(w, h, url)
         if h.get('upgrade', '').lower() != 'websocket':
             if url not in FILES:
                 return await answer(w, 404)
@@ -485,8 +560,13 @@ async def visit(r, w):
         link = Link(r, w, address)
         links.add(link)
         await link.run()
-    except (asyncio.TimeoutError, asyncio.IncompleteReadError, asyncio.LimitOverrunError, ConnectionError, OSError):
-        pass   # gone, too slow, or not a browser
+    except asyncio.TimeoutError:
+        if link:
+            link.why = 'silent for %d s' % SILENT
+    except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, ConnectionError, OSError):
+        pass   # gone, or not a browser
+    except Exception:   # a fault in this program: only this one connection ends
+        log('fault in the server: ' + plain(traceback.format_exc(limit=-3), 900))
     finally:
         opened -= 1
         if link:
@@ -498,7 +578,7 @@ async def visit(r, w):
 
 async def main():
     server = await asyncio.start_server(visit, HOST, PORT, limit=128 * 1024)
-    log('Hyperquake at port %d' % PORT)
+    log('started: port %d, version %s, %d files, Python %s' % (PORT, VERSION, len(FILES), platform.python_version()), True)
     done = asyncio.Event()
     for s in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(s, done.set)
@@ -508,7 +588,7 @@ async def main():
     server.close()
     for l in list(links):
         l.drop()
-    log('Closed.')
+    log('stopped', True)
 
 
 if __name__ == '__main__':

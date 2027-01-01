@@ -7,28 +7,14 @@
    --version a69cd14508                 only one version of the game (the first characters are enough)
    --url, --key                         as for deploy.py
 The marks are only there to point at something. Weapons are meant to be different from each other: whether one is fun, the players have to say."""
-import argparse, base64, collections, gzip, json, math, os, re, sys, time, urllib.error, urllib.request
+import argparse, collections, gzip, json, math, re, time
 from statistics import median
 
-from deploy import KEY, address, sign
+from deploy import KEY, address, fetch
 
 ENOUGH = 10                            # minutes in the hand, or pickups, before a weapon gets a mark
 MODES = {'dm': 'Deathmatch', 'tdm': 'Team deathmatch, garage', 'dom': 'Dominion', 'ctf': 'Capture the generator', 'zom': 'Zombies', 'alp': 'Team deathmatch, factory'}
 WHO = {'z': 'Tesla', 'Z': 'big Tesla', 'B': 'the pump', 'K': 'drum', 'b': 'bot', 'p': 'person', 's': 'themself', 'e': 'nobody'}
-
-
-def fetch(url, key):
-    at = str(int(time.time()))
-    ask = urllib.request.Request(url + '/stats', headers={'X-Time': at, 'X-Signature': base64.b64encode(sign(('hyperquake stats ' + at).encode(), key)).decode()})
-    try:
-        with urllib.request.urlopen(ask, timeout=120) as r:
-            return gzip.decompress(r.read()).decode('utf-8', 'replace')
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            sys.exit('This server does not collect anything yet. It needs the new server.py.')
-        sys.exit('The server refused it (%d): %s' % (e.code, clean(e.read(200).decode('utf-8', 'replace'))))
-    except (OSError, EOFError) as e:
-        sys.exit('The server could not be reached, or cut the connection: %s' % e)
 
 
 # ---------- anybody can send entries to the server, so nothing in them is taken for granted ----------
@@ -207,7 +193,7 @@ def main():
         with open(a.file, encoding='utf-8', errors='replace') as h:
             text = h.read()
     else:
-        text = fetch(address(a.url), a.key)
+        text = gzip.decompress(fetch(address(a.url), 'stats', a.key)).decode('utf-8', 'replace')
     if a.save:
         with open(a.save, 'w', encoding='utf-8') as h:
             h.write(text)

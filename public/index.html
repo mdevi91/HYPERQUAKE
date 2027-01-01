@@ -2713,7 +2713,7 @@ function readPeers(){
   if(!on){if(ahead&&!LAB&&LIST[ahead.m]!==MODE)switchTo(LIST[ahead.m]);playBy(ahead?ahead.w:myOff);set('ruleLock',(ahead?2:0)+(online?1:0),showRules);set('modeLock',ahead?ahead.m+1:0,v=>{LIST.forEach((_,i)=>$('modes'+i).disabled=!!v&&i!==v-1);$('gl').textContent=v?'Being played now (the next game is voted)':'Mode and map'});return}
   for(const [id,o] of [...F])if(!o.bot&&!here.has(id))drop(id);
   if(boss&&(!host||boss.peer<myId)){
-    host=false;claimAt=now()+1+Math.random();
+    if(host)handOver();claimAt=now()+1+Math.random();
     if(boss.peer!==lastBoss){lastBoss=boss.peer;hostSid=hostPid=null}
     if(boss.presence!==lastG){lastG=boss.presence;const g=lastG.g,seen=new Set;if(TEAM||COOP)readMatch(g.m);if(typeof g.w==='string'&&g.w.length===ITEMS.length)ITEMS.forEach((i,n)=>{const w=parseInt(g.w[n],36);if(i.k>=0&&TYPES[i.k].roll.includes(w)&&inGame(w))i.w=w});bossPick=lastG.rd===round?num(g.n,-1,LIST.length-1,-1)|0:-1;
       for(const q of arr(g.b,6)){if(!Array.isArray(q))continue;const i=num(q[0],0,5)|0,id='bot'+i;seen.add(id);let o=F.get(id);const fresh=!o;if(fresh)F.set(id,o={bot:true,name:BOTS[i],ds:0});o.c=num(q[1],0,6)|0;o.m=num(q[2],0,3,1)|0;o.rd=num(lastG.rd,0,1e6);take(id,o,q.slice(3),fresh)}
@@ -2760,6 +2760,9 @@ function statStep(dt){
 }
 const tidy=t=>Object.fromEntries(Object.entries(t).map(([k,a])=>[k,a.map(Math.round)]));
 function report(e){try{room?.log?.(e)}catch(x){console.error(x)}}
+// What goes wrong in the page goes into the server's log: the message and where it happened, without the address of the page
+let slips=0;const fault=(m,e)=>{if(slips++<5)report({k:'error',mode:MODE,m:(m+' | '+String(e?.stack||'').split('\n').slice(0,5).join(' ')).replace(/(https?|blob|file):\S*?(?=:\d+:\d+)/g,'').slice(0,600)})};
+addEventListener('error',e=>fault(e.message,e.error));addEventListener('unhandledrejection',e=>fault('promise: '+(e.reason?.message??e.reason),e.reason));
 function sendStats(){ // what one page saw: of a wave, or of a match
   const t=stats;stats=null;if(!t||t.sec<3)return;
   report({k:'part',mode:MODE,rd:parseInt(t.key),n:t.n,sec:Math.round(t.sec),people:t.people,bots:t.bots,host:host?1:0,m:mod(me).n,kills:t.kills,downs:t.downs,dmg:tidy(t.dmg),shots:tidy(t.shots),alts:tidy(t.alts),more:tidy(t.more),got:tidy(t.got),gone:tidy(t.gone),held:tidy(t.held),lay:tidy(t.lay)})}
@@ -3061,12 +3064,15 @@ function hud(dt){
   deathScreen();set('over',!!winner,v=>$('msg').className=v?'over':'');text('msg',winner?winner+'\n'+(pickd>=0?'Next game: '+MODES[LIST[pickd]].n+' on '+MODES[LIST[pickd]].map:(me.vote?'You voted for '+MODES[LIST[me.vote-1]].n+'. ':'Vote for the next game: '+(touchy?'tap one below. ':'press 1 to '+LIST.length+'. '))+Math.max(0,Math.ceil(resetAt-now()))+' seconds left'):me.al&&!locked&&!touchy&&!paused?'Click to grab the mouse':'');
 }
 
+// Another page runs the bots from now on. Until it reports, they stay where they are
+function handOver(){host=false;for(const o of F.values())if(o.bot)Object.assign(o,{tx:o.x,ty:o.y,tz:o.z,tyaw:o.yaw,at:now()})}
+
 // ---------- loop ----------
 let prev=now(),locked=false,touchy=false;
 function frame(){
   requestAnimationFrame(frame);
   const t=now(),gap=t-prev,dt=Math.min(.05,gap);prev=t;pace(gap);
-  if(gap>1.5&&host&&room&&on&&!LAB){host=false;claimAt=t+1} // back from a hidden tab: let whoever took over keep the bots
+  if(gap>1.5&&host&&room&&on&&!LAB){handOver();claimAt=t+1} // back from a hidden tab: let whoever took over keep the bots
   readPeers();
   if(on){
     if(!room&&!host&&t>claimAt)lead();
