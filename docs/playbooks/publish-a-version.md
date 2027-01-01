@@ -22,11 +22,13 @@ An agent does all of this by itself, except what is marked with **person**.
 1. `python3 server/deploy.py` puts the page online. Running games go on, and every page loads the new version when its player is back in the menu.
 2. `python3 server/logs.py --hours 1` afterwards: a fault in many pages means that the new version is broken. To go back, upload the version before from Git.
 
-A new `server/server.py` has to be put on the server with a login there, and the restart ends running games. **Person**: the login. Look first whether somebody is playing: the last line of `python3 server/logs.py`. Once the branch is pushed, this does it on the server, as root:
+A new `server/server.py` has to be put on the server with a login there, and the restart ends running games. **Person**: the login. Look first whether somebody is playing: the last line of `python3 server/logs.py`. Once the branch is pushed, this does it, **typed on the server** as root and not on your own computer:
 
 ```bash
 cd /opt/hyperquake && cp server.py server.py.before && curl -fsSLo server.py https://raw.githubusercontent.com/mdevi91/HYPERQUAKE/own-server/server/server.py && systemctl restart hyperquake
 ```
+
+The Python there is older than most. To be sure beforehand, unpack the branch in a temporary folder on the server and run `python3 tests/server_test.py` in it: it uses a port and files of its own.
 
 Then `python3 server/logs.py` has to show the start. If it does not, put `server.py.before` back in its place and restart again.
 

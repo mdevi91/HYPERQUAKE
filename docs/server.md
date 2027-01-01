@@ -33,6 +33,12 @@ The key and the address are in `~/.config/hyperquake/`, on the computer of whoev
 
 `server/server.py` itself cannot be replaced by an upload, so that a stolen key cannot take over the computer. A new one needs a login on the server and a restart, which ends running games.
 
+# When somebody cannot open it
+
+- **Chrome warns** before every page without https, usually once for each address. "Continue" leads to the game. An automated Chrome shows an empty page instead (`ERR_BLOCKED_BY_CLIENT`), so tests on the real server need another browser.
+- **A company network** can treat the bare number, the name and SSH differently, and stop some of them. The server sees nothing of it. Whoever runs that network decides.
+- **A name of our own with https** works through a service in front that speaks plain HTTP to port 80 (Cloudflare calls it "Flexible"). Nothing answers on port 443 here. Connections that come in under another name are accepted, as long as `Origin` and `Host` agree.
+
 # What it stores
 
 At most 100 MB of statistics and 2 MB of log, without names, addresses or room codes: [why](decisions/no-names-in-logs.md). Uploaded versions of the page lie next to them, the newest and the one before.
