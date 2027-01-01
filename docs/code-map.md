@@ -55,7 +55,7 @@ What a map can have besides boxes, items and starting places:
 | `pads` | Jump pads `[x, z, to x, height there, to z]`. The flight always fits, whoever jumps |
 | `grav` | Gravity, 22 if nothing is said |
 | `ice` | Where nobody can brake |
-| `train`, `live` | Trains and a floor that goes live, both by the clock: [Network](network.md) |
+| `train`, `live` | Trains and floors that go live in turns, both by the clock: [Network](network.md). `live.heads`: where the charging head of each yard hangs, see `yardK()` for how full it is and `topUp()` for who gets it |
 | `ways` | Different ways for the bots of a team, so that they do not all take the shortest one |
 | `high`, `foot`, `door`, `posts` | Only for Zombies: above which height somebody is on the roof, where the stairs up begin, a door, and the windows and doors to guard. It also needs a box `top` as the roof and boxes `pump`, where the final boss comes out |
 

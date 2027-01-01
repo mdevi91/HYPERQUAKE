@@ -12,7 +12,7 @@ const prepare = mode => `(()=>{
   muted=true;fill=4;R3.render=()=>{};snd=()=>{};sample=()=>true;
   if(!room)room={peers:()=>[],presence(){}};
   globalThis.T={log:[],lost:0,kills:0,broken:[]};room.log=e=>T.log.push(JSON.parse(JSON.stringify(e)));
-  const book=(o,id,by,f)=>{const h=o.hp,a=o.al,r=f(),d=h-o.hp;if(d>0&&(by||!isZ(id))){T.lost+=d;if(a&&!o.al)T.kills++}return r};
+  let open=0;const book=(o,id,by,f)=>{const h=o.hp,a=o.al;open++;const r=f(),d=h-o.hp;if(!--open&&d>0&&(by||!isZ(id))){T.lost+=d;if(a&&!o.al)T.kills++}return r}; // the live floor hurts from inside drown(): that counts once
   const b=hurtBot,m=hurtMe,w=drown;
   hurtBot=(o,id,d,by)=>book(o,id,by,()=>b(o,id,d,by));hurtMe=(d,by)=>book(me,myId,by,()=>m(d,by));drown=(o,id)=>book(o,id,1,()=>w(o,id));
   if(MODE!=='${mode}')switchTo('${mode}');start(0);next(round+1);lead();

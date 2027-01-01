@@ -32,7 +32,7 @@ Every page checks everything it reads: `num()` for numbers, `arr()` for lists, `
 # Limits
 
 - A page writes only the fields that `database.rules.json` and `server/server.py` allow, and a text of at most 3000 characters. Both have the same limits, so a change has to be made in both.
-- Trains and the live floor need no messages: every page works them out from the clock of the computer (`wall()`), and each page only hurts the players it controls. Two computers whose clocks differ by a second see the train a second apart.
+- Trains and the live floor need no messages: every page works them out from the clock of the computer (`wall()`), and each page only hurts the players it controls. Two computers whose clocks differ by a second see the train a second apart. Who took the charge of a yard is an event (`DET`, head 37), because every page has to double the damage of that player.
 - Pages of different versions must not meet: count up the end of `ARENA` whenever weapons, maps, events or their meaning change. Our own server also keeps versions apart by itself.
 
 # Tests never go to Firebase

@@ -25,7 +25,7 @@ These are the wishes and verdicts of the people who play the game.[^players] The
 - Every weapon should feel different from the others. Evening them all out makes the game boring.
 - A right click with a use of its own, tactical or defensive, that does not replace the weapon itself. If people pick something up only for its right click, the weapon has failed.
 - Weapons for close range are welcome. They need places where they pay off: tunnels, a truck to walk through, a stairwell, a building. Such places go into what was solid before, so the map does not get bigger. Maps are made for two to six players, eight at most.
-- Many maps that differ a lot are welcome, and UberStrike is a good example of fun maps.[^players] Each should have one idea of its own that changes how people play: a sea to fall into, little gravity, trains, a storm. A map nobody finds fun goes out again.
+- Many maps that differ a lot are welcome, and UberStrike is a good example of fun maps.[^players] Each should have one idea of its own that changes how people play: a sea to fall into, little gravity, trains, a storm. A map nobody finds fun goes out again. A danger needs a reward in the middle of it: a place that only hurts is a place nobody enters.[^players]
 
 # Balance
 
