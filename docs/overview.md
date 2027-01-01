@@ -3,7 +3,7 @@ type: Reference
 title: Overview
 description: "What Hyperquake is, its modes, where it runs, and which branch is for what."
 tags: [game, modes, hosting]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T11:30:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T14:14:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
 ---
@@ -14,15 +14,39 @@ The whole project is written with AI agents. Nobody reviews the code by hand, so
 
 # Modes
 
-| Key | Name | What it is |
-|---|---|---|
-| `dm` | Deathmatch | Everybody for themselves |
-| `tdm` | Team deathmatch | Red against blue in the garage |
-| `dom` | Dominion | Teams charge cars by standing next to them |
-| `ctf` | Capture the generator | Teams steal each other's generator |
-| `zom` | Zombies | Everybody together against waves of walking Teslas: [Zombies](zombies.md) |
-| `alp` | Team deathmatch | Red against blue around the factory |
-| `lab` | Weapon test | Alone in the test hall, every weapon at hand, nobody shoots back |
+| Name | What it is |
+|---|---|
+| Deathmatch | Everybody for themselves |
+| Team deathmatch | Red against blue |
+| Dominion | Teams charge cars by standing next to them |
+| Capture the generator | Teams steal each other's generator |
+| Zombies | Everybody together against waves of walking Teslas: [Zombies](zombies.md) |
+| Weapon test | Alone in the test hall, every weapon at hand, nobody shoots back |
+
+# Maps
+
+The key is what the code, the messages and the statistics call a map. The first map of a mode has the key of the mode.
+
+| Key | Mode | Map | What is special about it |
+|---|---|---|---|
+| `dm` | Deathmatch | Parking lot | The first map, a deck in the middle |
+| `sea` | Deathmatch | Wind farm | Platforms in the sea, jump pads between them, and whoever falls in is out |
+| `rack` | Deathmatch | Data centre | Small, tight aisles between server racks, for two to four |
+| `moon` | Deathmatch | Moon base | Little gravity: long, high jumps |
+| `sub` | Deathmatch | Substation | Two yards whose floor goes live every 24 seconds |
+| `high` | Deathmatch | Skyscraper | Two roofs high above a city at night, for two to four |
+| `hydro` | Deathmatch | Hydro plant | One old hall, a gallery along both walls, two deep basins |
+| `tdm` | Team deathmatch | Garage | Indoors, on two levels |
+| `alp` | Team deathmatch | Via degli Artigiani | Around the factory, the largest map |
+| `rail` | Team deathmatch | Railway station | Trains come through every 26 seconds and stop for nobody |
+| `port` | Team deathmatch | Container port | At night between containers, ways on top of them and through them |
+| `dom` | Dominion | Charging park | A building in the middle that can be walked through |
+| `boat` | Dominion | Car ferry | Two quays and a ship full of cars |
+| `ctf` | Capture the generator | Facing worlds | Two towers in space |
+| `snow` | Capture the generator | Mountain pass | Two forts, a frozen lake nobody can brake on |
+| `zom` | Zombies | Autogrill | A motorway service area |
+| `hut` | Zombies | Mountain hut | A snow storm at night, the Teslas are seen late |
+| `lab` | Weapon test | End of line | The test hall |
 
 # Where it runs
 

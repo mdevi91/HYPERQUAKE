@@ -3,7 +3,7 @@ type: Reference
 title: Code map
 description: "What is where in public/index.html, and the traps in it."
 tags: [code, structure]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T13:36:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T14:14:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
 ---
@@ -16,6 +16,7 @@ sources:
 | room and mode | `MODES`, `MAPS`, and the room in the address. `ARENA` ends in a version that keeps different builds apart |
 | movement | `move()`, collisions, `mend()` against broken numbers |
 | scene | The map as joined meshes, one look for all surfaces, `unstack()` against flickering faces |
+| sky, ground and surroundings of the maps that have `look` | `scenery()` draws every map with `look`: `SKIES` for the light, `LOOK` for each kind of box, `movers` for what moves by itself |
 | weapon models | Every weapon as side profiles, and the parts that move |
 | sound | Recorded sounds, and tones made up until they have loaded |
 | effects | Sparks, rings, beams |
@@ -29,7 +30,7 @@ sources:
 | network | `send()`, `readPeers()`, `take()`, `okShot()`: [Network](network.md) |
 | names | Nobody shares one |
 | statistics for balancing | What this page counts and reports: [Server](server.md) |
-| vote for the next game | Counted by the page that runs the bots |
+| vote for the next game | `ballot()` picks nine maps from the number of the round. Counted by the page that runs the bots |
 | controls | One key for every action |
 | you | `step()`: what the keys do to the player |
 | drawing | `draw()`: everything that is seen in a frame |
@@ -43,11 +44,28 @@ sources:
 
 # Maps
 
-`MAPS` holds every map as boxes. What is special about them:
+`MODES` holds every map under its own key, `MAPS` its boxes. `MODE` is the key of the map, `KIND` is the mode whose rules count (`as` in `MODES`), so ask for `KIND` when it is about rules. [Overview](overview.md) lists them all.
+
+What a map can have besides boxes, items and starting places:
+
+| Field | What it does |
+|---|---|
+| `look` | The map is drawn by `scenery()`. Its bots also know how to keep away from edges |
+| `land` | Rectangles of ground, everything else is water. `deep`: there is no water but a drop, this far down it is over |
+| `pads` | Jump pads `[x, z, to x, height there, to z]`. The flight always fits, whoever jumps |
+| `grav` | Gravity, 22 if nothing is said |
+| `ice` | Where nobody can brake |
+| `train`, `live` | Trains and a floor that goes live, both by the clock: [Network](network.md) |
+| `ways` | Different ways for the bots of a team, so that they do not all take the shortest one |
+| `high`, `foot`, `door`, `posts` | Only for Zombies: above which height somebody is on the roof, where the stairs up begin, a door, and the windows and doors to guard. It also needs a box `top` as the roof and boxes `pump`, where the final boss comes out |
+
+What is special about the boxes:
 
 - **Bots know only what stands on the ground.** A box whose bottom is above 0 floats, and they walk below it as if it were not there. That makes a tunnel simple: a gap with a floating roof. But nothing may stand on that roof, or bots run against it, and things that lie on it need `true` at the end so that they leave them alone.
 - **Bots think in squares of one metre.** A passage needs at least one whole square without a wall in it, a step is at most half a metre, and a jump pad must not lie in front of a door.
 - `trailer()` and `house()` build the truck and the building that can be walked through. `lamps` hang under roofs, and `dens` are the tight places that bots with a weapon for close range look for.
+- Shots and people go past the edge of `land`. Whatever lies there has to ask `MAP.wet`.
+- **A lamp gives no light in the shadow of the sun.** That is how Three.js adds up light here. Rooms with lamps of their own are made of `inn` and `innW` in `scenery()`, which know no shadows.
 - Where a floating roof meets a wall, a box that is never seen throws a shadow into the corner. Without it, light comes in there.
 
 # Traps

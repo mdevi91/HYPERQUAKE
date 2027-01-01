@@ -3,7 +3,7 @@ type: Reference
 title: Network
 description: "Who decides what when several pages play together, and the limits of a message."
 tags: [network, multiplayer]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T13:36:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T14:14:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
   - { id: server, resource: "../server/server.py", title: "The server" }
@@ -32,6 +32,7 @@ Every page checks everything it reads: `num()` for numbers, `arr()` for lists, `
 # Limits
 
 - A page writes only the fields that `database.rules.json` and `server/server.py` allow, and a text of at most 3000 characters. Both have the same limits, so a change has to be made in both.
+- Trains and the live floor need no messages: every page works them out from the clock of the computer (`wall()`), and each page only hurts the players it controls. Two computers whose clocks differ by a second see the train a second apart.
 - Pages of different versions must not meet: count up the end of `ARENA` whenever weapons, maps, events or their meaning change. Our own server also keeps versions apart by itself.
 
 # Tests never go to Firebase

@@ -16,11 +16,15 @@ Nobody reviews the code, so a change is done when it has been tried in the real 
 |---|---|---|
 | `python3 tests/check.py` | Documents, doubled names, secrets, whether the scripts can be read | A second |
 | `python3 tests/server_test.py` | The server, and what happens when somebody misuses it | Seconds |
-| `node tests/play.mjs` | Plays every mode by itself: errors, broken positions, damage that does not add up | Half a minute |
+| `node tests/play.mjs` | Plays every map by itself: errors, broken positions, damage that does not add up | A minute |
 
 The browser tests need Node 22 and Chrome. They run on a server of their own on this computer and never touch Firebase or the server on the internet.
 
 `play.mjs` is different every time, as the bots are. One run without a problem is not proof for something rare: run it again after changes to shooting, bots or the network.
+
+# Playing it yourself
+
+`python3 server/try.py` starts the game as it lies in the folder, on this computer only, and opens the browser. Nothing is uploaded and nothing has to be committed for it.
 
 # Trying one thing
 

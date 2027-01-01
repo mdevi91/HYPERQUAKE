@@ -1,9 +1,9 @@
 // Plays every mode by itself, faster than real time, and looks for what must never happen: errors, broken positions, health or damage that does not add up.
-//   node tests/play.mjs            half a minute, three browsers at once
+//   node tests/play.mjs            about a minute, three browsers at once
 //   node tests/play.mjs zom dm     only these. "hidden" is no mode: there the page that runs the bots stands still for a while, as a hidden tab does
 import { open, serve } from './browser.mjs';
 
-const ALL = ['dm', 'tdm', 'dom', 'ctf', 'alp', 'zom', 'hidden'], MINUTES = 3, AT_ONCE = 3;
+const ALL = ['dm', 'tdm', 'dom', 'ctf', 'alp', 'zom', 'sea', 'rack', 'moon', 'sub', 'high', 'hydro', 'rail', 'port', 'boat', 'snow', 'hut', 'hidden'], MINUTES = 3, AT_ONCE = 3;
 const modes = process.argv.slice(2).filter(m => ALL.includes(m));
 const todo = modes.length ? modes : ALL;
 
@@ -52,6 +52,7 @@ async function hidden(url) {
     await page.hq("muted=true;fill=4;if(MODE!=='dm')switchTo('dm');start(0);me.inv=1e9;0");
     await page.sleep(2500);
     const where = async () => JSON.parse(await page.hq('JSON.stringify({host,bots:[...F.values()].filter(o=>o.bot).map(o=>[o.x,o.z])})'));
+    for (let i = 0; i < 50 && !(await where()).host; i++) await page.sleep(100); // a busy computer needs longer
     if (!(await where()).host) bad.push('this page does not run the bots');
     await page.ev('(()=>{const t=Date.now();while(Date.now()-t<2000);})()');
     for (let i = 0; i < 10; i++) { const { bots } = await where(); if (!bots.length || bots.flat().some(v => v === null)) { bad.push('the bots are nowhere'); break; } await page.sleep(150); }
@@ -66,7 +67,7 @@ async function hidden(url) {
 
 const server = await serve(), queue = [...todo];
 let bad = 0;
-try { await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let m; (m = queue.shift());) bad += await (m === 'hidden' ? hidden(server.url) : play(server.url, m)); })); }
+try { await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let m; (m = queue.shift());) { const n = await (m === 'hidden' ? hidden(server.url) : play(server.url, m)); bad += n; } })); }
 finally { await server.stop(); }
 console.log(bad ? `${bad} problems` : 'All good.');
 process.exit(bad ? 1 : 0);

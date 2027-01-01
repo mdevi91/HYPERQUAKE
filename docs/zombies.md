@@ -3,13 +3,15 @@ type: Reference
 title: Zombies
 description: "Waves, Teslas, the final boss, and what the players said about how hard it is."
 tags: [zombies, waves, boss, balance]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T11:30:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T14:14:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
   - { id: players, resource: "conversations with the people who play and build the game, 30 December 2026 to 1 January 2027", title: "What the players asked for and said after trying it" }
 ---
 
 Everybody plays together against walking Teslas. The page that runs the bots also runs the waves in `waveStep()`.
+
+There are two maps: a motorway service area (`zom`) and a mountain hut in a snow storm (`hut`). On the second one people see the Teslas late, and it has fewer windows and doors to make up for that: bots get equally far on both.
 
 # Waves
 

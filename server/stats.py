@@ -13,7 +13,10 @@ from statistics import median
 from deploy import KEY, address, fetch
 
 ENOUGH = 10                            # minutes in the hand, or pickups, before a weapon gets a mark
-MODES = {'dm': 'Deathmatch', 'tdm': 'Team deathmatch, garage', 'dom': 'Dominion', 'ctf': 'Capture the generator', 'zom': 'Zombies', 'alp': 'Team deathmatch, factory'}
+MODES = {'dm': 'Deathmatch', 'tdm': 'Team deathmatch, garage', 'dom': 'Dominion', 'ctf': 'Capture the generator', 'zom': 'Zombies', 'alp': 'Team deathmatch, factory',
+         'sea': 'Deathmatch, wind farm', 'rack': 'Deathmatch, data centre', 'moon': 'Deathmatch, moon base', 'sub': 'Deathmatch, substation', 'high': 'Deathmatch, skyscraper', 'hydro': 'Deathmatch, hydro plant',
+         'rail': 'Team deathmatch, station', 'port': 'Team deathmatch, port', 'boat': 'Dominion, ferry', 'snow': 'Capture the generator, mountain pass', 'hut': 'Zombies, mountain hut'}
+ZOMBIES = ('zom', 'hut')
 WHO = {'z': 'Tesla', 'Z': 'big Tesla', 'B': 'the pump', 'K': 'drum', 'b': 'bot', 'p': 'person', 's': 'themself', 'e': 'nobody'}
 
 
@@ -206,8 +209,8 @@ def main():
     parts, when = kinds['part'], [num(l.get('t'), 1e11) for l in L]
     day = lambda t: time.strftime('%d %b %Y', time.localtime(t))
     print('%s to %s: %d games, %.1f hours of play (every player counted), versions %s' % (day(min(when)), day(max(when)), len({(clean(l.get('r')), num(l['e'].get('rd'))) for l in L}), sum(num(l['e'].get('sec'), 1e5) for l in parts) / 3600, ', '.join(sorted({clean(l.get('v')) for l in L}))))
-    zom = [l for l in parts if l['e'].get('mode') == 'zom']
-    pvp = [l for l in parts if l['e'].get('mode') != 'zom']
+    zom = [l for l in parts if l['e'].get('mode') in ZOMBIES]
+    pvp = [l for l in parts if l['e'].get('mode') not in ZOMBIES]
     waves(kinds['wave'])
     weapons(zom, 'Weapons against Zombies', 'zZB')
     weapons(pvp, 'Weapons against each other', 'pb')
