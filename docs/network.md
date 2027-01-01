@@ -3,7 +3,7 @@ type: Reference
 title: Network
 description: "Who decides what when several pages play together, and the limits of a message."
 tags: [network, multiplayer]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T11:30:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T13:36:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
   - { id: server, resource: "../server/server.py", title: "The server" }
@@ -23,6 +23,8 @@ There is no game logic on a server. Every page sends the state of what it contro
 
 So an effect is always an event. `tell()` sends it, and it runs on every page through `shot()`. Each page then changes only the fighters it controls. `DET` is the event for everything that happens to something that is already there; its last number (the head) says what.
 
+The last number in the state of a fighter packs three things: 1 for a raised shield, 2 for the laser sight, and 4 for every window of the surge protector that is still green.
+
 # What comes from outside
 
 Every page checks everything it reads: `num()` for numbers, `arr()` for lists, `okShot()` for events. **A new event needs its number allowed in `okShot()`**, or nobody else sees it.
@@ -30,7 +32,7 @@ Every page checks everything it reads: `num()` for numbers, `arr()` for lists, `
 # Limits
 
 - A page writes only the fields that `database.rules.json` and `server/server.py` allow, and a text of at most 3000 characters. Both have the same limits, so a change has to be made in both.
-- Pages of different versions must not meet: count up the end of `ARENA` whenever weapons, events or their meaning change. Our own server also keeps versions apart by itself.
+- Pages of different versions must not meet: count up the end of `ARENA` whenever weapons, maps, events or their meaning change. Our own server also keeps versions apart by itself.
 
 # Tests never go to Firebase
 

@@ -3,7 +3,7 @@ type: Reference
 title: Code map
 description: "What is where in public/index.html, and the traps in it."
 tags: [code, structure]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T11:30:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T13:36:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
 ---
@@ -40,6 +40,15 @@ sources:
 | game menu | Pause, and watching others in Zombies |
 | arena link | The address to invite others |
 | start | What happens when the page opens |
+
+# Maps
+
+`MAPS` holds every map as boxes. What is special about them:
+
+- **Bots know only what stands on the ground.** A box whose bottom is above 0 floats, and they walk below it as if it were not there. That makes a tunnel simple: a gap with a floating roof. But nothing may stand on that roof, or bots run against it, and things that lie on it need `true` at the end so that they leave them alone.
+- **Bots think in squares of one metre.** A passage needs at least one whole square without a wall in it, a step is at most half a metre, and a jump pad must not lie in front of a door.
+- `trailer()` and `house()` build the truck and the building that can be walked through. `lamps` hang under roofs, and `dens` are the tight places that bots with a weapon for close range look for.
+- Where a floating roof meets a wall, a box that is never seen throws a shadow into the corner. Without it, light comes in there.
 
 # Traps
 
