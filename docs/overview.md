@@ -34,11 +34,13 @@ The key is what the code, the messages and the statistics call a map. The first 
 | `rack` | Deathmatch | Data centre | Small, tight aisles between server racks, for two to four |
 | `moon` | Deathmatch | Moon base | Little gravity: long, high jumps |
 | `sub` | Deathmatch | Substation | Two halves with different weapons. The short way across is one of two yards, which take turns going live every 11 seconds. Tunnels and a roof in the middle are the long way |
-| `high` | Deathmatch | Skyscraper | Two roofs high above a city at night, for two to four |
+| `high` | Deathmatch | Skyscraper | Three floors and the roof of a tower above each other, around an open shaft, with two landing pads next door |
 | `hydro` | Deathmatch | Hydro plant | One old hall, a gallery along both walls, two deep basins |
+| `fab` | Deathmatch | Charger factory | Four belts carry people and unfinished chargers along. Every six seconds they stop and the presses come down |
 | `tdm` | Team deathmatch | Garage | Indoors, on two levels |
 | `alp` | Team deathmatch | Via degli Artigiani | Around the factory, the largest map |
 | `rail` | Team deathmatch | Railway station | Trains come through every 26 seconds and stop for nobody |
+| `span` | Team deathmatch | Sky bridge | A red and a blue tower with three floors and a roof each. Three ways lead across, one above the other: a glass tunnel, a bridge, and the roof over its middle |
 | `port` | Team deathmatch | Container port | At night between containers, ways on top of them and through them |
 | `dom` | Dominion | Charging park | A building in the middle that can be walked through |
 | `boat` | Dominion | Car ferry | Two quays and a ship full of cars |

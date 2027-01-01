@@ -54,10 +54,12 @@ What a map can have besides boxes, items and starting places:
 | `look` | The map is drawn by `scenery()`. Its bots also know how to keep away from edges |
 | `land` | Rectangles of ground, everything else is water. `deep`: there is no water but a drop, this far down it is over |
 | `pads` | Jump pads `[x, z, to x, height there, to z]`. The flight always fits, whoever jumps. Its shape follows from the flight: one that mostly throws up is round, one that throws far is long, with arrows that run the way one will fly. The long one needs 1.6 m in front of its centre and 1.4 m behind it |
+| `floors`, `storeys` | Only for a map with floors above each other: how many heights one square can have at most, and the heights of the floors for the minimap. There an item, a spawn and a place in `dens` name the height of their floor, a pad that of the floor it lies on, and bots know all floors. `air` of an item is that height, `true` still means that bots cannot get there |
 | `bays`, `loads`, `arrows` | What is painted on asphalt: rows of parking bays `[x, z, how many, green for charging, lying across]`, each 3 m wide and 6 m deep, yellow places for lorries and vans `[x, z, width, depth]`, arrows `[x, z, angle]`. The other half of the map gets the same |
 | `grav` | Gravity, 22 if nothing is said |
 | `ice` | Where nobody can brake |
 | `train`, `live` | Trains and floors that go live in turns, both by the clock: [Network](network.md). `live.isles` are the low bases (`isle`) in a yard that bots flee to |
+| `belts` | A production line, by the clock as well: belts, the parts on them, the presses above. `BELT` holds all the times and sizes. The parts and the presses are ordinary boxes that `runBelts()` moves, so shots, people and bots need no rules of their own for them. What lies on a belt needs a fixed `plate` below it |
 | `ways` | Different ways for the bots of a team, so that they do not all take the shortest one |
 | `high`, `foot`, `door`, `posts` | Only for Zombies: above which height somebody is on the roof, where the stairs up begin, a door, and the windows and doors to guard. It also needs a box `top` as the roof and boxes `pump`, where the final boss comes out |
 
@@ -68,6 +70,7 @@ What is special about the boxes:
 - **Cars stand in the middle of a bay**, so a car of 2 m starts half a metre beside the line. The factory paints its own streets and bays in `bolzano()`, from `ROADS`. A car on a street at an angle is a `slant` that is drawn turned, and a row of `unseen` squares to bump into. `tests/maps.mjs` finds what is out of place.
 - `trailer()` and `house()` build the truck and the building that can be walked through. `lamps` hang under roofs, and `dens` are the tight places that bots with a weapon for close range look for.
 - Shots and people go past the edge of `land`. Whatever lies there has to ask `MAP.wet`.
+- Buildings with floors are put together from `rise()` (stairs), `slabs()`, `panes()` and `stand()` (things on a floor). Bots neither stand on a `pane` nor on a `sill`. `look.rims` are the edges of the shafts, `look.teams` paints each side in the colour of its team.
 - **A lamp gives no light in the shadow of the sun.** That is how Three.js adds up light here. Rooms with lamps of their own are made of `inn` and `innW` in `scenery()`, which know no shadows.
 - Where a floating roof meets a wall, a box that is never seen throws a shadow into the corner. Without it, light comes in there.
 

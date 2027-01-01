@@ -15,7 +15,7 @@ from deploy import KEY, address, fetch
 ENOUGH = 10                            # minutes in the hand, or pickups, before a weapon gets a mark
 MODES = {'dm': 'Deathmatch', 'tdm': 'Team deathmatch, garage', 'dom': 'Dominion', 'ctf': 'Capture the generator', 'zom': 'Zombies', 'alp': 'Team deathmatch, factory',
          'sea': 'Deathmatch, wind farm', 'rack': 'Deathmatch, data centre', 'moon': 'Deathmatch, moon base', 'sub': 'Deathmatch, substation', 'high': 'Deathmatch, skyscraper', 'hydro': 'Deathmatch, hydro plant',
-         'rail': 'Team deathmatch, station', 'port': 'Team deathmatch, port', 'boat': 'Dominion, ferry', 'snow': 'Capture the generator, mountain pass', 'hut': 'Zombies, mountain hut'}
+         'rail': 'Team deathmatch, station', 'port': 'Team deathmatch, port', 'span': 'Team deathmatch, sky bridge', 'boat': 'Dominion, ferry', 'snow': 'Capture the generator, mountain pass', 'hut': 'Zombies, mountain hut', 'fab': 'Deathmatch, charger factory'}
 ZOMBIES = ('zom', 'hut')
 WHO = {'z': 'Tesla', 'Z': 'big Tesla', 'B': 'the pump', 'K': 'drum', 'b': 'bot', 'p': 'person', 's': 'themself', 'e': 'nobody'}
 
