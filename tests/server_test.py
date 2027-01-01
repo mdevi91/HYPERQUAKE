@@ -95,7 +95,7 @@ async def pages():
     await a.send({'log': {'k': 'wave', 'n': 1}})
     await b.send({'log': {'k': 'wave', 'n': 2}})
     await asyncio.sleep(.2)
-    L = [json.loads(l) for l in stored('stats').split('\n')[:-1]]
+    L = sorted((json.loads(l) for l in stored('stats').split('\n')[:-1]), key=lambda l: l['e']['n'])   # two connections: either can be the first to arrive
     ok('entries are stored, one word for a game and one for each page', len(L) == 2 and L[0]['r'] == L[1]['r'] and L[0]['p'] != L[1]['p'], L)
     ok('the log uses the same words', 'page %s plays in game %s' % (L[0]['p'], L[0]['r']) in stored('log'), stored('log'))
     for what, text in (('a list', '{"log":[1]}'), ('null', '{"log":null}'), ('far too deep', '{"log":{"a":' + '[' * 900 + ']' * 900 + '}}'), ('too long', json.dumps({'log': {'a': 'x' * 17000}}))):
