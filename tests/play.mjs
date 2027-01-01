@@ -31,11 +31,12 @@ async function play(url, mode) {
     let winner = '';
     for (let i = 0; i < MINUTES * 60 && !winner; i++) winner = await page.hq('(()=>{for(let i=0;i<60&&!winner;i++)T.step();return winner})()');
     await page.hq('statStep(1/60);sendStats();0');
-    const r = JSON.parse(await page.hq('JSON.stringify({lost:T.lost,kills:T.kills,broken:T.broken,wave:COOP?G.v.n:0,log:T.log})'));
+    const r = JSON.parse(await page.hq('JSON.stringify({mode:MODE,lost:T.lost,kills:T.kills,broken:T.broken,wave:COOP?G.v.n:0,log:T.log})'));
     let lost = 0, kills = 0;
     for (const e of r.log) for (const [k, v] of Object.entries(e.dmg ?? {})) { lost += v[0]; kills += v[2]; if (k.includes('?')) bad.push('damage without a cause: ' + k); }
     for (const e of r.log) if (e.k === 'broken' || e.k === 'error') bad.push(JSON.stringify(e));
     if (r.broken.length) bad.push('broken numbers: ' + r.broken.join(', '));
+    if (r.mode !== (mode === 'hidden' ? r.mode : mode)) bad.push('the map changed to ' + r.mode + ' in the middle of a game');
     if (Math.abs(lost - r.lost) > 5 || kills !== r.kills) bad.push(`the statistics say ${lost.toFixed(1)} damage and ${kills} kills, it was ${r.lost.toFixed(1)} and ${r.kills}`);
     if (r.lost < 50) bad.push('hardly anybody was hurt, the bots do not fight');
     bad.push(...new Set(page.errors));

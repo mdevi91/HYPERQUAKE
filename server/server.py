@@ -4,7 +4,8 @@
 Needs nothing but Python 3.8. Serves only the files listed below, and logs no addresses.
    A new version of the game comes in through POST /deploy, signed with the key that belongs to deploy.pub (see deploy.py).
    What the pages count for balancing goes into a file, without names, and out through GET /stats, signed too (see stats.py).
-   What the server itself has to say goes out through GET /log in the same way (see logs.py)."""
+   What the server itself has to say goes out through GET /log in the same way (see logs.py).
+   The last games of a room are for everybody in it. They have names in them, so they stay in memory and never go into a file."""
 import asyncio, base64, gzip, hashlib, io, json, math, os, platform, re, secrets, shutil, signal, struct, sys, tarfile, time, traceback, zlib
 from urllib.parse import urlsplit
 
@@ -295,6 +296,35 @@ def no_constant(_):
     raise ValueError('not JSON')
 
 
+# ---------- the last games of a room, for the menu ----------
+PAST, MAX_GAME, PAUSE = 5, 1500, 5   # so many of each room, characters in one, seconds between two
+past = {}                            # room, whatever the version -> [(when, game)], newest first
+
+
+def recent(r):
+    return [{**g, 'ago': int(time.monotonic() - t)} for t, g in past.get(r.split(' ')[0], [])]
+
+
+def played(link, g):
+    """The page that runs the bots says how a game ended."""
+    t, r = time.monotonic(), link.room.split(' ')[0]
+    L = past.get(r, [])
+    if not isinstance(g, dict) or rooms[link.room][link.id].data.get('on') != 1 or L and t - L[0][0] < PAUSE:
+        return
+    try:
+        if len(pack(g)) > MAX_GAME:
+            return
+    except (ValueError, RecursionError):
+        return
+    past.pop(r, None)
+    past[r] = [(t, g)] + L[:PAST - 1]
+    while len(past) > MAX_ROOMS * 2:   # the room that was quiet for the longest time goes first
+        del past[next(iter(past))]
+    for name, room in rooms.items():
+        if name.split(' ')[0] == r:
+            tell_room(room, None, {'games': recent(r)})
+
+
 class Player:
     def __init__(self, link, key):
         self.data, self.link, self.key, self.seen = {}, link, key, 0   # seen: since when they play
@@ -344,13 +374,15 @@ def hear(link, text):
             return link.close(1013)
         room = rooms.setdefault(r, {})
         tags.setdefault(r, secrets.token_hex(4))
-        link.send(pack({'all': {j: p.data for j, p in room.items() if p.data}, 'log': 1 if STATE else 0}))
+        link.send(pack({'all': {j: p.data for j, p in room.items() if p.data}, 'log': 1 if STATE else 0, 'games': recent(r)}))
         link.room, link.id, room[i] = r, i, Player(link, key)
         if v != VERSION:   # the page was opened before an update
             link.send(pack({'new': VERSION}))
         return
     if 'log' in m and link.room:
         return keep(link, m['log'])
+    if 'game' in m and link.room:
+        return played(link, m['game'])
     diff = m.get('set')
     if not link.room or not isinstance(diff, dict):
         return link.close(1008)

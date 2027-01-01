@@ -201,6 +201,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 #menu #play:hover:enabled,#pause #resume:hover:enabled,#dead #respawn:hover:enabled{background:#81fe99}
 #menu label,#menu .lab,#pause label,#pause .lab{color:#ffffffb3;font-size:15px}
 .name{border:0;border-bottom:2px solid #bdbdbd;border-radius:4px 4px 0 0;background:#ffffff14;color:#fff}.name:focus{outline:0;border-color:var(--gold)}
+#games{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.4}#games li{padding:9px 0;border-top:1px solid #656565;overflow-wrap:anywhere}#games li:last-child{padding-bottom:0}#games .top{display:flex;justify-content:space-between;gap:12px}#games b{font-weight:500}#games .dim{color:#ffffffb3}#games .top .dim{flex:none}#games i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px}
 #modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#menu #maps button{padding:6px 6px 8px;min-height:0;font:500 15px/1.2 Roboto,sans-serif}#maps button:disabled{cursor:default}#maps button:disabled:not([aria-pressed=true]){opacity:.4}#maps canvas{display:block;width:100%;height:74px;object-fit:contain;margin-bottom:6px;border-radius:3px;background:#232a2f}#vote canvas{position:absolute;left:8px;top:6px;width:52px;height:calc(100% - 12px);object-fit:contain}
 #menu #modes button{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:0 12px;padding:0 12px;min-height:50px;text-align:left}
 #modes svg{width:34px;height:28px;stroke:#fff}#modes [aria-pressed=true] svg{stroke:var(--gold)}
@@ -281,6 +282,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
       <div id="maps" class="row" role="group" aria-labelledby="mapl"></div>
       <span class="lab" id="fl">Fill the arena with bots up to</span>
       <div id="fill" class="row" role="group" aria-labelledby="fl"></div>
+      <div id="past" hidden><span class="lab" id="pl">Recent games</span><ol id="games" aria-labelledby="pl"></ol></div>
     </div>
     <div class="page slab" id="page1" role="tabpanel" aria-labelledby="tab1" hidden>
       <span class="lab" id="ml">Your charger</span>
@@ -400,7 +402,7 @@ const MODES={
  moon:{n:'Deathmatch',as:'dm',map:'Moon base',how:'Everyone for themselves on the moon. You jump higher and fall slower, and so does everybody you shoot at. First to 15 frags wins.'},
  sub:{n:'Deathmatch',as:'dm',map:'Substation',how:'Everyone for themselves between the transformers. The two yards take turns going live: orange is the warning, blue hurts. Whoever stands on the island under the charging head then deals double damage, and the sooner they get there, the longer. First to 15 frags wins.'},
  high:{n:'Deathmatch',as:'dm',map:'Skyscraper',how:'Everyone for themselves on two roofs high above the city. Small, for two to four. A good push counts as a frag when somebody goes over the edge. First to 15 frags wins.'},
- hydro:{n:'Deathmatch',as:'dm',map:'Hydro plant',how:'Everyone for themselves in an old power station. A gallery along both walls, machines in the middle, and two deep basins that nobody climbs out of. First to 15 frags wins.'},
+ hydro:{n:'Deathmatch',as:'dm',map:'Hydro plant',how:'Everyone for themselves in an old power station. A gallery along both walls, machines in the middle, and deep water below. Whoever falls in drowns. First to 15 frags wins.'},
  rail:{n:'Team deathmatch',as:'tdm',map:'Railway station',goal:30,kills:1,how:'Red against blue across two tracks. The trains do not stop here: when the bell rings, get off the rails. First team to 30 frags wins.'},
  port:{n:'Team deathmatch',as:'tdm',map:'Container port',goal:30,kills:1,how:'Red against blue between the stacks. There is a second way over the top of the containers. First team to 30 frags wins.'},
  boat:{n:'Dominion',as:'dom',map:'Car ferry',goal:100,how:'A ferry between two quays, and the cars to charge are on board. Stand next to car A, B or C to charge it for your team. Every car you keep charged scores points. First team to 100 wins.'},
@@ -3225,6 +3227,21 @@ function sendFight(over){ // from one page for everybody
   else report({k:'match',...q,end:TEAM?TN[G.w]||'':'',score:G.s.map(Math.floor),rows:[[myId,me],...F].map(([id,o])=>[breed(id),mod(o).n,o.k,TEAM?team(o):0]).sort((a,b)=>b[2]-a[2]).slice(0,20)})}
 addEventListener('pagehide',()=>{if(on)sendStats()});
 
+// ---------- the last games, for the menu: our own server passes them on to everybody in the room. Without it each page remembers the ones it ran the bots for ----------
+const PAST=5;let ownGames=[];try{ownGames=arr(JSON.parse(load('games','[]')),PAST)}catch{}
+function remember(){
+  const all=[[myId,me],...F].filter(([i])=>!isZ(i)).sort((a,b)=>b[1].k-a[1].k),rows=L=>[L.filter(([,o])=>!o.bot).slice(0,8).map(([i,o])=>COOP?[nameOf(i)]:[nameOf(i),o.k]),L.filter(([,o])=>o.bot).length];
+  const g={m:MODE,e:COOP||TEAM?winner.split('. Your')[0]:nameOf(all[0][0])+' wins',t:TEAM?[0,1].map(i=>rows(all.filter(([,o])=>team(o)===i))):[rows(all)],...(TEAM?{s:G.s.map(Math.floor)}:{})};
+  if(room?.games?.())room.game(g);else{ownGames=[{...g,at:Date.now()},...ownGames].slice(0,PAST);save('games',JSON.stringify(ownGames))}}
+const since=s=>s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago';
+function showGames(){ // what others send is only ever shown as text
+  const el=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e},word=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  const L=arr(room?.games?.()??ownGames,PAST).filter(g=>g&&Object.hasOwn(MODES,g.m)).map(g=>({m:g.m,e:word(g.e,60),s:arr(g.s,2).map(v=>num(v,0,999)|0),ago:since(Math.max(0,(Date.now()-num(g.at,0,1e14))/1000)),
+    t:arr(g.t,2).map(r=>{const [p,b]=arr(r,2);return[arr(p,8).map(q=>{const [n,k]=arr(q,2);return(word(n,14)||'Player')+(k===undefined?'':' '+(num(k,-99,999)|0))}),num(b,0,9)|0]})})).filter(g=>g.e);
+  set('games',JSON.stringify(L),()=>{$('past').hidden=!L.length;$('games').replaceChildren(...L.map(g=>{const two=g.t.length===2,M=MODES[g.m];
+    return el('li','',el('div','top',el('b','',g.e+(two&&g.s.length===2?', '+Math.max(...g.s)+' to '+Math.min(...g.s):'')),el('span','dim',g.ago)),el('div','dim',M.n+' on '+M.map),
+      ...g.t.map(([p,b],i)=>{const q=el('div','',[...p,...(b?[b+(b>1?' bots':' bot')]:[])].join(', ')||'nobody');if(two){const c=el('i','');c.style.background=COLORS[TC[i]];q.prepend(c)}return q}))}))})}
+
 // ---------- vote for the next game: the page that runs the bots counts, a tie is settled at random ----------
 const VOTE=20,LIST=Object.keys(MODES).filter(m=>m!=='lab');let chosen=-1,bossPick=-1,moveAt=0;
 const tally=()=>{const n=LIST.map(()=>0);for(const o of [me,...F.values()])if(!o.bot&&o.vote>0&&(o===me||o.rd===round))n[o.vote-1]++;return n};
@@ -3252,6 +3269,7 @@ function rules(){
   if(!winner&&(TEAM||COOP)){if(G.r===round&&G.w>=0){winner=COOP?(G.w?fallenIn(G.v.n):'You survived'):TN[G.w]+' team wins';resetAt=now()+VOTE}}
   else if(!winner){const w=me.k>=FRAGS?me:[...F.values()].find(o=>o.k>=FRAGS&&(o.rd===round||o.bot&&host));if(w){winner=w===me?'You win':w.name+' wins';resetAt=now()+VOTE}}
   else{poll();return}
+  if(winner&&host)remember(); // it has just ended
   if(COOP&&!me.al&&!winner&&(G.v.n>0&&G.v.t>0&&G.v.t<1.5||tanking()&&now()-me.dieAt>1.5))spawnMe(); // nobody misses the start of a wave
 }
 
@@ -3533,12 +3551,12 @@ function hud(dt){
 function handOver(){host=false;for(const o of F.values())if(o.bot)Object.assign(o,{tx:o.x,ty:o.y,tz:o.z,tyaw:o.yaw,at:now()})}
 
 // ---------- loop ----------
-let prev=now(),locked=false,touchy=false;
+let prev=now(),locked=false,touchy=false,gamesT=0;
 function frame(){
   requestAnimationFrame(frame);
   const t=now(),gap=t-prev,dt=Math.min(.05,gap);prev=t;pace(gap);
   if(gap>1.5&&host&&room&&on&&!LAB){handOver();claimAt=t+1} // back from a hidden tab: let whoever took over keep the bots
-  readPeers();
+  readPeers();if(!on&&t>gamesT){gamesT=t+.5;showGames()}
   if(on){
     if(!room&&!host&&t>claimAt)lead();
     for(const o of F.values())if(!o.bot||!host){const k=1-Math.exp(-18*dt),lag=Math.min(.18,t-o.at);o.x+=(o.tx+o.vx*lag-o.x)*k;o.y+=(o.ty-o.y)*k;o.z+=(o.tz+o.vz*lag-o.z)*k;o.yaw=wrap(o.yaw+wrap(o.tyaw-o.yaw)*k)}

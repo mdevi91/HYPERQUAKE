@@ -30,6 +30,7 @@ sources:
 | network | `send()`, `readPeers()`, `take()`, `okShot()`: [Network](network.md) |
 | names | Nobody shares one |
 | statistics for balancing | What this page counts and reports: [Server](server.md) |
+| the last games, for the menu | `remember()` on the page that runs the bots, `showGames()` in the menu |
 | vote for the next game | `ballot()` picks nine maps from the number of the round. Counted by the page that runs the bots |
 | controls | One key for every action |
 | you | `step()`: what the keys do to the player |

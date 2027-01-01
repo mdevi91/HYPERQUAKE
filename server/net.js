@@ -4,7 +4,7 @@ globalThis.openArena = async arena => {
   const part = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => (b % 36).toString(36)).join('');
   const id = 'p-' + part(12) + '-' + part(5), key = part(24), version = '__VERSION__', PACKED = ['q', 's', 'p', 'g', 'h'], others = new Map(), sent = {};
   const self = { peer: id, sameTab: true, kind: 'viewer', presence: {}, updatedAt: 0 };
-  let list = [self], up = false, logs = false, beat = 0, ws = null, tell = null;
+  let list = [self], up = false, logs = false, beat = 0, ws = null, tell = null, games = null;
   const relist = () => { list = [self, ...others.values()]; };
   const heard = (who, diff) => {
     if (who === id) return;
@@ -16,6 +16,7 @@ globalThis.openArena = async arena => {
     }
     others.set(who, { peer: who, sameTab: false, kind: 'viewer', presence, updatedAt: Date.now() });
   };
+  const ended = L => { games = Array.isArray(L) ? L.map(g => ({ ...g, at: Date.now() - g.ago * 1000 })) : null; };
   // A new version is on the server: loads it as soon as the player is in the menu, never in the middle of a match.
   let waiting = 0;
   const renew = to => {
@@ -33,8 +34,8 @@ globalThis.openArena = async arena => {
       if (m.all) { // everyone already here is known before we count as connected
         others.clear(); for (const k in m.all) heard(k, m.all[k]); relist();
         for (const k in sent) delete sent[k]; // the server has nothing of us yet, so send everything again
-        beat = 0; up = true; logs = !!m.log; tell(true); // an older server does not know what to do with statistics
-      } else if (m.new) renew(m.new); else if (m.gone) { others.delete(m.gone); relist(); } else if (m.id) { heard(m.id, m.set); relist(); }
+        beat = 0; up = true; logs = !!m.log; ended(m.games); tell(true); // an older server does not know what to do with statistics
+      } else if (m.new) renew(m.new); else if (m.games) ended(m.games); else if (m.gone) { others.delete(m.gone); relist(); } else if (m.id) { heard(m.id, m.set); relist(); }
     };
     ws.onclose = () => { if (ws !== mine) return; if (up) { up = false; tell(false); } setTimeout(dial, 1500); }; // tries again until the server is back
   };
@@ -55,6 +56,9 @@ globalThis.openArena = async arena => {
     },
     // Statistics for balancing, see stats.py. Lost if the server is away just then, nobody waits for them.
     log(entry) { if (up && logs && ws.readyState === 1) ws.send(JSON.stringify({ log: entry })); },
+    // The last games of this room, newest first. null: this server does not keep them.
+    games: () => games,
+    game(entry) { if (up && ws.readyState === 1) ws.send(JSON.stringify({ game: entry })); },
     onConnection(change) { tell = change; dial(); }
   };
 };

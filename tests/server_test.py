@@ -71,6 +71,21 @@ class Page:
         self.w.write(bytes([0x80 | op]) + (bytes([0x80 | n]) if n < 126 else struct.pack('>BH', 0xfe, n)) + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(d)))
         await self.w.drain()
 
+    async def news(self):
+        """What the server has said so far."""
+        L = []
+        try:
+            while True:
+                a, b = await asyncio.wait_for(self.r.readexactly(2), .3)
+                n = b & 127
+                if n > 125:
+                    n = int.from_bytes(await self.r.readexactly(2 if n == 126 else 8), 'big')
+                data = await self.r.readexactly(n)
+                if a & 15 == 1:
+                    L.append(json.loads(data))
+        except (asyncio.TimeoutError, asyncio.IncompleteReadError):
+            return L
+
     async def here(self):
         """Does the server still listen to this page?"""
         try:
@@ -149,6 +164,7 @@ def main():
         ok('logs.py --faults shows only those', 'plays in game' not in tool('logs.py', *at, KEY, '--faults')[1])
         code, text = tool('stats.py', *at, KEY)
         ok('stats.py shows them', code == 0 and 'Waves' in text, text)
+        asyncio.run(games())
         everything = stored('log') + stored('stats')
         ok('no names, rooms or addresses anywhere', not re.search(r'Secretname|secretroom|secretid|127\.0\.0\.1', everything), everything)
         ok('why somebody left is in the log', re.search(r'left game \w+ after \d+ s, \d+ still in it: closed, 150 messages refused', stored('log')), stored('log'))
@@ -167,6 +183,27 @@ def main():
         shutil.rmtree(DIR, ignore_errors=True)
     print('%d problems' % bad if bad else 'All good.')
     sys.exit(bool(bad))
+
+
+async def games():
+    """The last games of a room: for everybody in it, for nobody else, and never in a file."""
+    a, b, c = await Page().open('room1', 'p-aa-1'), await Page().open('room1', 'p-bb-1', 'v2'), await Page().open('room2', 'p-cc-1')
+    game = {'m': 'dm', 'e': 'Secretname wins', 't': [[[['Secretname', 15]], 3]]}
+    await a.send({'game': game})
+    ok('only who plays can report a game', not any('games' in m for m in await b.news() if 'all' not in m))
+    await a.send({'set': {'n': 'Secretname', 'on': 1}})
+    for g in ([1], None, 'x', {'e': 'x' * 2000}, game, {**game, 'm': 'zom'}):   # the last one comes too soon after the one before
+        await a.send({'game': g})
+    for who, page in (('the one who played', a), ('another version in the same room', b)):
+        L = [m['games'] for m in await page.news() if 'games' in m and 'all' not in m]
+        ok('a game is passed on once to ' + who, len(L) == 1 and [{k: v for k, v in g.items() if k != 'ago'} for g in L[0]] == [game] and L[0][0]['ago'] < 5, L)
+    ok('but not to another room', not any('games' in m and 'all' not in m for m in await c.news()))
+    for page in (a, b):
+        page.w.close()
+    await asyncio.sleep(.2)
+    d, e = await Page().open('room1', 'p-dd-1'), await Page().open('room3', 'p-ee-1')
+    ok('whoever comes later gets it too', [g['e'] for g in (await d.news())[0]['games']] == ['Secretname wins'])
+    ok('a new room has none', (await e.news())[0]['games'] == [])
 
 
 async def full():
