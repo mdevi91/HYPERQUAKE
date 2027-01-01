@@ -1,0 +1,46 @@
+---
+type: Guideline
+title: Design
+description: "What fits the game and what the players have turned down, in their own terms."
+tags: [design, balance, taste]
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T11:30:00Z" }
+sources:
+  - { id: players, resource: "conversations with the people who play and build the game, 30 December 2026 to 1 January 2027", title: "What the players asked for and said after trying it" }
+---
+
+These are the wishes and verdicts of the people who play the game.[^players] They weigh more than any number in the statistics. When a request goes against one of them, the newer word counts, and this document changes with it.
+
+# Theme
+
+- The players are **chargers, not cars**. No wheels, tyres or other car parts as weapons.
+- What fits: electricity, the power grid, charging cables and plugs, charger software, networks and viruses. Electricity fits best.
+- Things look like what they are. The virus is a computer virus (code, windows, zeros and ones), not an illness.
+- Weapons share one look: strong colours, a thin slate line along the edges, and the colour of their type. Pink all over is too much.
+
+# What makes a weapon good
+
+- **One clear trick or risk that people remember**, such as a laser that gives you away or a cannon that launches yourself. Not just other numbers.
+- Turned down as dull: a plain melee arm, a plain pistol, a bouncy shotgun, a burst gun, a storm coil, and a copy of another gun such as the Shadow gun.
+- Every weapon should feel different from the others. Evening them all out makes the game boring.
+- A right click with a use of its own, tactical or defensive, that does not replace the weapon itself. If people pick something up only for its right click, the weapon has failed.
+- Weapons for close range are welcome.
+
+# Balance
+
+- **A price instead of a waiting time.** But it has to be worth paying: health for ammo is not, ammo for health is.
+- What is hard to do pays off: a melee hit, a shot that has to be charged.
+- Bots aim too well for weapons that are hard to aim. They do less damage with those, or use them less.
+- After being stunned or thrown, a target can be hit again at once.
+- Areas of effect are drawn on the ground, and there is a way out of them, such as jumping.
+
+# Rules of the game
+
+- Everybody starts with the pistol and the taser. There is no mode in which everybody starts with every weapon; for trying things out there is the weapon test.
+- One weapon per type in the hand. A place on the map always brings the same type, and shows it on the ground, so nobody swaps a weapon they like by accident.
+- Whoever opens a game first may switch weapons off for everybody.
+
+# What is shown
+
+Information is part of the thing itself rather than one more bar on the screen: the price on the petrol pump is its health, the screen of the update gun shows its risk, the laptop shows its commands.
+
+[^players]: What the players asked for and said after trying it

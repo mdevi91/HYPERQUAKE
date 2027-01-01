@@ -3,3 +3,5 @@
 __pycache__/
 *.key
 server/deploy.pub
+.scratch/
+.claude/settings.local.json
