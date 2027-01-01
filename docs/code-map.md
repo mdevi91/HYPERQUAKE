@@ -3,7 +3,7 @@ type: Reference
 title: Code map
 description: "What is where in public/index.html, and the traps in it."
 tags: [code, structure]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:45:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T20:32:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
 ---
@@ -22,6 +22,8 @@ sources:
 | effects | Sparks, rings, beams |
 | state | `me`, `F` (everybody else, bots included), which weapons are switched off |
 | team match | Score, cars and generators |
+| firmware race | `COURSE` is the order of the types, `versions()` draws a weapon of each type for the round, `install()` puts it into the hand |
+| rush hour | `rushStep()` empties and fills cars, `SOCKET` has the times and distances |
 | zombies | `waveStep()`, `zombieStep()`, `level()` |
 | the final boss | The last petrol pump and its drums |
 | shooting | `trigger()` fires, `shot()` shows and decides. After it a part for every weapon with effects of its own |
@@ -58,9 +60,9 @@ What a map can have besides boxes, items and starting places:
 | `bays`, `loads`, `arrows` | What is painted on asphalt: rows of parking bays `[x, z, how many, green for charging, lying across]`, each 3 m wide and 6 m deep, yellow places for lorries and vans `[x, z, width, depth]`, arrows `[x, z, angle]`. The other half of the map gets the same |
 | `grav` | Gravity, 22 if nothing is said |
 | `ice` | Where nobody can brake |
-| `train`, `live` | Trains and floors that go live in turns, both by the clock: [Network](network.md). `live.isles` are the low bases (`isle`) in a yard that bots flee to |
+| `train`, `live` | Trains and floors that go live in turns, both by the clock: [Network](network.md). A train with `cars` is a pack of that many racing cars. `live.isles` are the low bases (`isle`) in a yard that bots flee to |
 | `belts` | A production line, by the clock as well: belts, the parts on them, the presses above. `BELT` holds all the times and sizes. The parts and the presses are ordinary boxes that `runBelts()` moves, so shots, people and bots need no rules of their own for them. What lies on a belt needs a fixed `plate` below it |
-| `ways` | Different ways for the bots of a team, so that they do not all take the shortest one |
+| `ways` | Different ways for the bots of a team, so that they do not all take the shortest one. Each place in it, like a car to charge (`zones`) or a generator (`flags`), names its height where there are floors |
 | `high`, `foot`, `door`, `posts` | Only for Zombies: above which height somebody is on the roof, where the stairs up begin, a door, and the windows and doors to guard. It also needs a box `top` as the roof and boxes `pump`, where the final boss comes out |
 
 What is special about the boxes:
@@ -68,6 +70,9 @@ What is special about the boxes:
 - **Bots know only what stands on the ground.** A box whose bottom is above 0 floats, and they walk below it as if it were not there. That makes a tunnel simple: a gap with a floating roof. But nothing may stand on that roof, or bots run against it, and things that lie on it need `true` at the end so that they leave them alone.
 - **Bots think in squares of one metre.** A passage needs at least one whole square without a wall in it, a step is at most half a metre, and a jump pad must not lie in front of a door.
 - **Cars stand in the middle of a bay**, so a car of 2 m starts half a metre beside the line. The factory paints its own streets and bays in `bolzano()`, from `ROADS`. A car on a street at an angle is a `slant` that is drawn turned, and a row of `unseen` squares to bump into. `tests/maps.mjs` finds what is out of place.
+- In a rush hour every box of the kind `ecar` is a car to charge (`STALLS`). They stand in bays, with a charger next to them.
+- `slope()` is a ramp for cars, 14 m long and 3.5 m high.
+- `look.decks` paints bays and arrows on upper floors, `look.arches` puts arches between the pillars of a gallery, `look.roofs` joins the boxes of one house under one roof.
 - `trailer()` and `house()` build the truck and the building that can be walked through. `lamps` hang under roofs, and `dens` are the tight places that bots with a weapon for close range look for.
 - Shots and people go past the edge of `land`. Whatever lies there has to ask `MAP.wet`.
 - Buildings with floors are put together from `rise()` (stairs), `slabs()`, `panes()` and `stand()` (things on a floor). Bots neither stand on a `pane` nor on a `sill`. `look.rims` are the edges of the shafts, `look.teams` paints each side in the colour of its team.

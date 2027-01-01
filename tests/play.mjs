@@ -3,7 +3,7 @@
 //   node tests/play.mjs zom dm     only these. "hidden" is no mode: there the page that runs the bots stands still for a while, as a hidden tab does
 import { open, serve } from './browser.mjs';
 
-const ALL = ['dm', 'tdm', 'dom', 'ctf', 'alp', 'zom', 'sea', 'rack', 'moon', 'sub', 'high', 'hydro', 'rail', 'port', 'span', 'boat', 'snow', 'hut', 'fab', 'hidden'], MINUTES = 3, AT_ONCE = 3;
+const ALL = ['dm', 'tdm', 'dom', 'rush', 'race', 'ctf', 'alp', 'zom', 'sea', 'rack', 'moon', 'sub', 'high', 'hydro', 'rail', 'port', 'span', 'boat', 'snow', 'hut', 'fab', 'park', 'pit', 'tube', 'cspan', 'shop', 'kino', 'old', 'hidden'], MINUTES = 3, AT_ONCE = 3;
 const modes = process.argv.slice(2).filter(m => ALL.includes(m));
 const todo = modes.length ? modes : ALL;
 

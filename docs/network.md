@@ -3,7 +3,7 @@ type: Reference
 title: Network
 description: "Who decides what when several pages play together, and the limits of a message."
 tags: [network, multiplayer]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T14:14:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T20:32:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
   - { id: server, resource: "../server/server.py", title: "The server" }
@@ -18,7 +18,8 @@ There is no game logic on a server. Every page sends the state of what it contro
 |---|---|
 | Whether a shot hit | The page of whoever fired |
 | How much health somebody loses, and what an effect does to them | The page that controls them |
-| Bots, Teslas, the boss, waves, score, everybody's points, pickups | One page, `host`. If it goes, another takes over in `lead()` |
+| Bots, Teslas, the boss, waves, score, everybody's points, pickups, which cars are empty in a rush hour and how full they are | One page, `host`. If it goes, another takes over in `lead()` |
+| Who is plugged into a car | The page that controls them says that they are, `host` finds the car and gives it to one only |
 | Mode, and which weapons are on | The page whose game is the furthest (`ahead`), so whoever joins plays by the rules that are there |
 
 The last games of a room are the only thing the server itself remembers about a game: the page that runs the bots sends `game` at the end, the server adds the time and gives everybody in the room the last five. The public game has no such server: there each page remembers the ones it ran the bots for.
@@ -34,7 +35,7 @@ Every page checks everything it reads: `num()` for numbers, `arr()` for lists, `
 # Limits
 
 - A page writes only the fields that `database.rules.json` and `server/server.py` allow, and a text of at most 3000 characters. Both have the same limits, so a change has to be made in both.
-- Trains, the live floor and the belts and presses of the factory need no messages: every page works them out from the clock of the computer (`wall()`), and each page only hurts the players it controls. Two computers whose clocks differ by a second see the train a second apart.
+- Trains, racing cars, the live floor and the belts and presses of the factory need no messages: every page works them out from the clock of the computer (`wall()`), and each page only hurts the players it controls. Two computers whose clocks differ by a second see the train a second apart.
 - Pages of different versions must not meet: count up the end of `ARENA` whenever weapons, maps, events or their meaning change. Our own server also keeps versions apart by itself.
 
 # Tests never go to Firebase

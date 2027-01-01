@@ -6,7 +6,7 @@ import { open, serve } from './browser.mjs';
 const server = await serve(), page = await open(server.url + '#test', { width: 320, height: 200 });
 let bad = 0;
 try {
-  const maps = process.argv[2]?.split(',') ?? JSON.parse(await page.hq('JSON.stringify(Object.keys(MAPS))'));
+  const maps = process.argv[2]?.split(',') ?? JSON.parse(await page.hq('JSON.stringify(Object.keys(MAPS).filter((k,i,L)=>L.findIndex(q=>MAPS[q]===MAPS[k])===i))'));
   for (const m of maps) {
     const found = JSON.parse(await page.hq(`(()=>{
       R3.render=()=>{};muted=true;if(MODE!=='${m}')switchTo('${m}');fill=0;
@@ -14,14 +14,14 @@ try {
       const both=(a,b,e=.02)=>Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0])>e&&Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1])>e,flat=b=>[b[0],b[2],b[3],b[5]];
       const gap=(b,x,z)=>Math.hypot(x-Math.max(b[0],Math.min(x,b[0]+b[3])),z-Math.max(b[2],Math.min(z,b[2]+b[5])));
       // vehicles and containers inside something
-      const solid=['car','van','truck','cab','ev','cont'];
+      const solid=['car','ecar','van','truck','cab','ev','cont'];
       BOX.forEach((a,i)=>BOX.slice(i+1).forEach(b=>{if((solid.includes(a[6])||solid.includes(b[6]))&&both(flat(a),flat(b))&&Math.min(a[4],b[4])-Math.max(base(a),base(b))>.02)L.push(name(a)+' is inside '+name(b))}));
       // bays: [x, z, width, depth], every single one, on both halves
       const turn=([x,z,w,d])=>[-x-w,-z-d,w,d],all=l=>MAP.solo&&!MAP.half?.length?l:[...l,...l.map(turn)];
       const rows=all((MAP.bays||[]).map(([x,z,n,,t])=>t?[x,z,6,n*3]:[x,z,n*3,6])),bays=all((MAP.bays||[]).flatMap(([x,z,n,,t])=>Array.from({length:n},(_,i)=>t?[x,z+i*3,6,3]:[x+i*3,z,3,6]))),loads=all(MAP.loads||[]);
       [...rows,...loads].forEach((a,i,l)=>{for(const b of l.slice(i+1))if(both(a,b,.1))L.push('bays at '+a.slice(0,2).map(no)+' overlap those at '+b.slice(0,2).map(no));
         for(const b of BOX)if(base(b)<.3&&!solid.includes(b[6])&&both(a,flat(b)))L.push(name(b)+' stands in the bays at '+a.slice(0,2).map(no))});
-      if(rows.length>2)for(const b of BOX)if(['car','van'].includes(b[6])&&base(b)<.3){const f=flat(b),inside=q=>f[0]>=q[0]-.05&&f[1]>=q[1]-.05&&f[0]+f[2]<=q[0]+q[2]+.05&&f[1]+f[3]<=q[1]+q[3]+.05,middle=q=>Math.abs(q[2]<q[3]?f[0]+f[2]/2-q[0]-q[2]/2:f[1]+f[3]/2-q[1]-q[3]/2)<.3;
+      if(rows.length>2)for(const b of BOX)if(['car','ecar','van'].includes(b[6])&&base(b)<.3){const f=flat(b),inside=q=>f[0]>=q[0]-.05&&f[1]>=q[1]-.05&&f[0]+f[2]<=q[0]+q[2]+.05&&f[1]+f[3]<=q[1]+q[3]+.05,middle=q=>Math.abs(q[2]<q[3]?f[0]+f[2]/2-q[0]-q[2]/2:f[1]+f[3]/2-q[1]-q[3]/2)<.3;
         if(![...bays,...loads].some(q=>inside(q)&&middle(q)))L.push(name(b)+' is not parked inside its lines')}
       // what lies on the ground: signs of weapons, packs, jump pads
       const round=[...ITEMS.map(i=>[i.k>=0?'the sign of '+KINDS[i.k]:'the pack '+i.t,i.x,i.y||0,i.z,i.k>=0?1.05:.35]),...PADS.map(p=>['the jump pad',p.x,p.y||0,p.z,1.1])];

@@ -3,7 +3,7 @@ type: Reference
 title: Overview
 description: "What Hyperquake is, its modes, where it runs, and which branch is for what."
 tags: [game, modes, hosting]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T14:14:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T20:32:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
 ---
@@ -19,13 +19,15 @@ The whole project is written with AI agents. Nobody reviews the code by hand, so
 | Deathmatch | Everybody for themselves |
 | Team deathmatch | Red against blue |
 | Dominion | Teams charge cars by standing next to them |
+| Rush hour | Teams plug into cars that are empty and have to stay with them while the power flows |
 | Capture the generator | Teams steal each other's generator |
+| Firmware race | Everybody for themselves with the same weapons in the same order: every frag brings the next one |
 | Zombies | Everybody together against waves of walking Teslas: [Zombies](zombies.md) |
 | Weapon test | Alone in the test hall, every weapon at hand, nobody shoots back |
 
 # Maps
 
-The key is what the code, the messages and the statistics call a map. The first map of a mode has the key of the mode.
+The key is what the code, the messages and the statistics call a map. The first map of a mode has the key of the mode. The firmware race runs on every map of the deathmatch: `race` is the parking lot, and the others have an `r` in front of their key, such as `rsea`.
 
 | Key | Mode | Map | What is special about it |
 |---|---|---|---|
@@ -44,10 +46,18 @@ The key is what the code, the messages and the statistics call a map. The first 
 | `port` | Team deathmatch | Container port | At night between containers, ways on top of them and through them |
 | `dom` | Dominion | Charging park | A building in the middle that can be walked through |
 | `boat` | Dominion | Car ferry | Two quays and a ship full of cars |
+| `park` | Dominion | Parking tower | Three levels above each other, with drive-up ramps. One car stands on the roof |
+| `pit` | Dominion | Race track | Racing cars come through every 16 seconds, on both sides of the cars to charge |
+| `rush` | Rush hour | Charging hub | A park on the motorway with 22 cars, solar roofs to walk on |
+| `old` | Rush hour | Old town | A square with a fountain, narrow streets, galleries above arcades |
 | `ctf` | Capture the generator | Facing worlds | Two towers in space |
 | `snow` | Capture the generator | Mountain pass | Two forts, a frozen lake nobody can brake on |
+| `tube` | Capture the generator | Tunnel site | Indoors: two tubes on the ground, a gallery above, a drilling rig where they meet |
+| `cspan` | Capture the generator | Sky bridge | The same place as `span`, with a generator high up in each tower |
 | `zom` | Zombies | Autogrill | A motorway service area |
 | `hut` | Zombies | Mountain hut | A snow storm at night, the Teslas are seen late |
+| `shop` | Zombies | Car showroom | Large windows and two wide gates: one sees them coming, from everywhere |
+| `kino` | Zombies | Drive-in cinema | A snack bar between two screens, and parked cars that hide what walks between them |
 | `lab` | Weapon test | End of line | The test hall |
 
 # Where it runs

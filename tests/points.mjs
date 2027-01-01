@@ -1,5 +1,6 @@
 // Two people on two pages: whoever does something for the goal gets the points for it, and both pages show the same.
-//   node tests/points.mjs          about half a minute, three modes at once
+//   node tests/points.mjs          about a minute, three modes at once
+//   node tests/points.mjs rush     only these
 import { open, serve } from './browser.mjs';
 
 const srv = await serve(); let bad = 0;
@@ -14,6 +15,33 @@ const TESTS = {
     await same();
     await b.hq('me.hp=1;hurtMe(5,"' + A + '");0'); await till(b, `pointsOf("${A}",F.get("${A}"))>0`);
     check('dom', 'a frag at a car', await points(b, A) === 15, await points(b, A));
+  },
+  async rush({ A, B, a, b, put, points, same }) { // b charges a car, a is in the way
+    const mine = `G.c.find(e=>e.who==='${B}')`, car = async () => { await till(a, 'G.c.length>0'); return JSON.parse(await a.hq('JSON.stringify({i:G.c[0].i,...STALLS[G.c[0].i]})')); }, z = await car();
+    await till(b, `G.c.some(e=>e.i===${z.i})`); await put(b, z.x + z.w + .5, z.y, z.z); await b.hq('press(bind.use);0');
+    check('rush', 'the key plugs you in', await till(b, `me.plug&&!!${mine}`)); check('rush', 'the power rises', await till(b, `${mine}?.v>.8`));
+    await put(a, z.x - z.w - .5, z.y, z.z); await a.hq('press(bind.use);0');
+    check('rush', 'a car takes one plug only', !await a.hq('!!me.plug') && await a.hq(`G.c.find(e=>e.i===${z.i}).who==='${B}'`));
+    await b.hq('hurtMe(5,"' + A + '");0'); check('rush', 'a hit takes the power away', await till(b, `${mine}?.v<.1`), 'power ' + await b.hq(`${mine}?.v`));
+    check('rush', 'and it comes back', await till(b, `${mine}?.v>.5`));
+    await b.hq('touchFire=true;0'); check('rush', 'who shoots is no longer plugged in', await till(b, '!me.plug')); await b.hq('touchFire=false;0');
+    check('rush', 'and the car is free again', await till(a, `G.c.every(e=>!e.who)`));
+    await b.hq('press(bind.use);0'); await till(a, `${mine}?.v>.2`); await a.hq(`{const e=${mine};e.q=Math.max(e.q,.93)}0`);
+    check('rush', 'a full car is done', await till(b, `!G.c.some(e=>e.i===${z.i})&&!me.plug`)); await a.sleep(300);
+    const p = await points(b, B), kwh = +await a.hq('G.s[team(who("' + B + '"))]'); check('rush', 'points for the power and for the full car', Math.abs(p - kwh / 3 - 10) < 2, p + ' points, ' + Math.round(kwh) + ' kWh');
+    await same();
+    const y = await car(); await till(b, `G.c.some(e=>e.i===${y.i})`); await put(b, y.x + y.w + .5, y.y, y.z); await b.hq('press(bind.use);0'); await till(a, `!!${mine}`);
+    const was = await points(a, A); await b.hq('me.hp=1;hurtMe(5,"' + A + '");0'); check('rush', 'a frag at a car', await till(a, `pointsOf("${A}",me)===${was + 15}`), was + ' -> ' + await points(a, A));
+    await put(b, y.x + y.w + .5, y.y, y.z); await b.hq('me.hp=100;press(bind.use);0'); await till(a, `!!${mine}`); await put(b, y.x + y.w + 6, y.y, y.z);
+    check('rush', 'the cable is only so long', await till(b, '!me.plug') && await till(a, `!${mine}`));
+  },
+  async race({ A, B, a, b, put, same }) { // every frag is the next weapon, on both pages
+    const L = JSON.parse(await a.hq('JSON.stringify(versions())')), n = L.length; check('race', 'both pages have the same versions', L.join() === (JSON.parse(await b.hq('JSON.stringify(versions())'))).join(), n + ' versions');
+    const has = (p, v) => p.hq(`me.w===${L[v]}&&me.own.every((o,w)=>o===(w===${L[v]}||w===TASER))`), frag = async with_ => { await put(b, 3, 0, 20); await b.hq(`me.hp=1;why=${with_};hurtMe(50,"${A}");0`); };
+    check('race', 'it begins with the first', await has(a, 0) && await has(b, 0));
+    await frag(L[0]); check('race', 'a frag brings the next weapon', await till(a, 'me.k===1') && await till(a, `me.w===${L[1]}`) && await has(a, 1)); check('race', 'and the other page sees it', await till(b, `F.get('${A}').w===${L[1]}`));
+    await b.hq('me.k=3;0'); await till(b, `me.w===${L[3]}`); await frag(9); check('race', 'the taser sets back by one', await b.hq('me.k') === 2 && await till(a, 'me.k===2') && await till(a, `F.get('${B}').k===2`));
+    await same(); await a.hq(`me.k=${n - 1};0`); await till(a, `me.w===${L[n - 1]}`); await frag(L[n - 1]); check('race', 'the last one wins', await till(a, "winner==='You win'") && await till(b, "/ wins$/.test(winner)"), await b.hq('winner'));
   },
   async ctf({ B, b, put, points, same }) {
     const t = +await b.hq('team(me)'), at = async i => JSON.parse(await b.hq(`JSON.stringify([FLAGS[${i}].x,FLAGS[${i}].y,FLAGS[${i}].z])`)), there = await at(1 - t), home = await at(t);
@@ -31,20 +59,22 @@ const TESTS = {
   },
 };
 
-await Promise.all(Object.keys(TESTS).map(async mode => {
-  const [a, b] = await Promise.all([0, 1].map(() => open(srv.url + '#pts' + mode, { width: 480, height: 270 })));
+const todo = Object.keys(TESTS).filter(m => process.argv.length < 3 || process.argv.includes(m)), run = async mode => {
+  let [a, b] = await Promise.all([0, 1].map(() => open(srv.url + '#pts' + mode, { width: 480, height: 270 })));
   try {
     for (const p of [a, b]) await p.hq('muted=true;fill=0;R3.render=()=>{};0');
     await a.hq(`switchTo('${mode}');start(-1);0`); await a.sleep(1000); await b.hq('start(-1);0');
+    for (let i = 0; i < 200 && !await a.hq('host'); i++) { if (await b.hq('host')) [a, b] = [b, a]; await a.sleep(100); } // a is the page that runs the match, and that can be either
     const A = await a.hq('myId'), B = await b.hq('myId');
-    check(mode, 'they see each other', await till(a, `F.has('${B}')`) && await till(b, `F.has('${A}')`) && await till(a, 'host'));
+    check(mode, 'they see each other', await till(a, `F.has('${B}')`) && await till(b, `F.has('${A}')`) && await a.hq('host'));
     const points = async (p, id) => +await p.hq(`pointsOf('${id}',who('${id}'))`);
     const put = (p, x, y, z) => p.hq(`if(!me.al)spawnMe();Object.assign(me,{x:${x},y:${y},z:${z},vx:0,vy:0,vz:0,al:1,inv:0,ground:true});0`);
     const same = async () => { let x = ''; for (let i = 0; i < 40; i++) { x = [await points(a, A), await points(b, A), await points(a, B), await points(b, B)].join(' '); const v = x.split(' '); if (v[0] === v[1] && v[2] === v[3]) return check(mode, 'both pages show the same', true, x); await a.sleep(100); } check(mode, 'both pages show the same', false, x); };
     await TESTS[mode]({ A, B, a, b, put, points, same });
-    check(mode, 'the table has them', /Points/.test(await b.hq('scoresOn=true;hud(0);$("score").textContent')));
+    check(mode, 'the table has them', (mode === 'race' ? /Version/ : /Points/).test(await b.hq('scoresOn=true;hud(0);$("score").textContent')));
     for (const p of [a, b]) check(mode, 'no errors', !p.errors.length, p.errors.slice(0, 2).join(' ').slice(0, 300));
   } catch (e) { check(mode, 'ran through', false, e.message.slice(0, 300)); } finally { await a.close(); await b.close(); }
-}));
+};
+await Promise.all([0, 1, 2].map(async () => { for (let m; (m = todo.shift());) await run(m); }));
 await srv.stop();
 console.log(bad ? bad + ' BAD' : 'All good.'); process.exit(bad ? 1 : 0);

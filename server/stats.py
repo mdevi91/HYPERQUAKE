@@ -15,8 +15,12 @@ from deploy import KEY, address, fetch
 ENOUGH = 10                            # minutes in the hand, or pickups, before a weapon gets a mark
 MODES = {'dm': 'Deathmatch', 'tdm': 'Team deathmatch, garage', 'dom': 'Dominion', 'ctf': 'Capture the generator', 'zom': 'Zombies', 'alp': 'Team deathmatch, factory',
          'sea': 'Deathmatch, wind farm', 'rack': 'Deathmatch, data centre', 'moon': 'Deathmatch, moon base', 'sub': 'Deathmatch, substation', 'high': 'Deathmatch, skyscraper', 'hydro': 'Deathmatch, hydro plant',
-         'rail': 'Team deathmatch, station', 'port': 'Team deathmatch, port', 'span': 'Team deathmatch, sky bridge', 'boat': 'Dominion, ferry', 'snow': 'Capture the generator, mountain pass', 'hut': 'Zombies, mountain hut', 'fab': 'Deathmatch, charger factory'}
-ZOMBIES = ('zom', 'hut')
+         'rail': 'Team deathmatch, station', 'port': 'Team deathmatch, port', 'span': 'Team deathmatch, sky bridge', 'boat': 'Dominion, ferry', 'snow': 'Capture the generator, mountain pass', 'hut': 'Zombies, mountain hut', 'fab': 'Deathmatch, charger factory',
+         'rush': 'Rush hour, charging hub', 'old': 'Rush hour, old town', 'park': 'Dominion, parking tower', 'pit': 'Dominion, race track', 'tube': 'Capture the generator, tunnel', 'cspan': 'Capture the generator, sky bridge',
+         'shop': 'Zombies, showroom', 'kino': 'Zombies, drive-in cinema'}
+RACES = {'race': 'dm', **{'r' + m: m for m in ('sea', 'rack', 'moon', 'sub', 'high', 'hydro', 'fab')}}    # the firmware race runs on the maps of the deathmatch
+MODES.update({r: MODES[m].replace('Deathmatch', 'Firmware race') for r, m in RACES.items()})
+ZOMBIES = ('zom', 'hut', 'shop', 'kino')
 WHO = {'z': 'Tesla', 'Z': 'big Tesla', 'B': 'the pump', 'K': 'drum', 'b': 'bot', 'p': 'person', 's': 'themself', 'e': 'nobody'}
 
 
@@ -211,9 +215,10 @@ def main():
     print('%s to %s: %d games, %.1f hours of play (every player counted), versions %s' % (day(min(when)), day(max(when)), len({(clean(l.get('r')), num(l['e'].get('rd'))) for l in L}), sum(num(l['e'].get('sec'), 1e5) for l in parts) / 3600, ', '.join(sorted({clean(l.get('v')) for l in L}))))
     zom = [l for l in parts if l['e'].get('mode') in ZOMBIES]
     pvp = [l for l in parts if l['e'].get('mode') not in ZOMBIES]
+    free = [l for l in pvp if l['e'].get('mode') not in RACES]    # in a race nobody chooses a weapon, so it says nothing about which one people like
     waves(kinds['wave'])
     weapons(zom, 'Weapons against Zombies', 'zZB')
-    weapons(pvp, 'Weapons against each other', 'pb')
+    weapons(free, 'Weapons against each other', 'pb')
     dangers(zom, 'What hurts people in Zombies')
     dangers(pvp, 'What hurts people in the other modes')
     chargers(parts)
