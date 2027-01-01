@@ -33,7 +33,7 @@ The key is what the code, the messages and the statistics call a map. The first 
 | `sea` | Deathmatch | Wind farm | Platforms in the sea, jump pads between them, and whoever falls in is out |
 | `rack` | Deathmatch | Data centre | Small, tight aisles between server racks, for two to four |
 | `moon` | Deathmatch | Moon base | Little gravity: long, high jumps |
-| `sub` | Deathmatch | Substation | Two yards take turns going live, one every 18 seconds. A charging head over the island in the middle gives double damage |
+| `sub` | Deathmatch | Substation | Two halves with different weapons. The short way across is one of two yards, which take turns going live every 11 seconds. Tunnels and a roof in the middle are the long way |
 | `high` | Deathmatch | Skyscraper | Two roofs high above a city at night, for two to four |
 | `hydro` | Deathmatch | Hydro plant | One old hall, a gallery along both walls, two deep basins |
 | `tdm` | Team deathmatch | Garage | Indoors, on two levels |
