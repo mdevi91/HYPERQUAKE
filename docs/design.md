@@ -6,6 +6,7 @@ tags: [design, balance, taste]
 generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T11:30:00Z" }
 sources:
   - { id: players, resource: "conversations with the people who play and build the game, 30 December 2026 to 1 January 2027", title: "What the players asked for and said after trying it" }
+  - { id: duels, resource: "simulated duels in the real game code, 1 January 2027", title: "Every weapon against a charger with a machine gun, in the open, 200 fights for each distance" }
 ---
 
 These are the wishes and verdicts of the people who play the game.[^players] They weigh more than any number in the statistics. When a request goes against one of them, the newer word counts, and this document changes with it.
@@ -33,6 +34,8 @@ These are the wishes and verdicts of the people who play the game.[^players] The
 - After being stunned or thrown, a target can be hit again at once.
 - Areas of effect are drawn on the ground, and there is a way out of them, such as jumping.
 
+- **A duel is short.** Two chargers with 100 health and machine guns are done after about two and a half seconds.[^duels] An effect that takes longer to arrive does not win that duel. And a weapon that only has an effect must not keep the hand busy for a second afterwards: that costs more than the effect brings.
+
 # Rules of the game
 
 - Everybody starts with the pistol and the taser. There is no mode in which everybody starts with every weapon; for trying things out there is the weapon test.
@@ -44,3 +47,4 @@ These are the wishes and verdicts of the people who play the game.[^players] The
 Information is part of the thing itself rather than one more bar on the screen: the price on the petrol pump is its health, the screen of the update gun shows its risk, the laptop shows its commands.
 
 [^players]: What the players asked for and said after trying it
+[^duels]: Every weapon against a charger with a machine gun, in the open, 200 fights for each distance
