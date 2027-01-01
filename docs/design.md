@@ -47,7 +47,7 @@ These are the wishes and verdicts of the people who play the game.[^players] The
 
 # What is shown
 
-Information is part of the thing itself rather than one more bar on the screen: the price on the petrol pump is its health, the screen of the update gun shows its risk, the laptop shows its commands. The surge protector has five windows that turn from green to red, as on a real one. Its owner has them next to the health, everybody else sees them on top of the charger.
+Information is part of the thing itself rather than one more bar on the screen: the price on the petrol pump is its health, the screen of the update gun shows its risk, the laptop shows its commands. A jump pad shows by its shape what it does, as in UberStrike: a round one throws up, a long one with arrows throws far, and the arrows point to where one will land.[^players] The surge protector has five windows that turn from green to red, as on a real one. Its owner has them next to the health, everybody else sees them on top of the charger.
 
 [^players]: What the players asked for and said after trying it
 [^duels]: Every weapon against a charger with a machine gun, in the open, 200 fights for each distance

@@ -53,7 +53,7 @@ What a map can have besides boxes, items and starting places:
 |---|---|
 | `look` | The map is drawn by `scenery()`. Its bots also know how to keep away from edges |
 | `land` | Rectangles of ground, everything else is water. `deep`: there is no water but a drop, this far down it is over |
-| `pads` | Jump pads `[x, z, to x, height there, to z]`. The flight always fits, whoever jumps |
+| `pads` | Jump pads `[x, z, to x, height there, to z]`. The flight always fits, whoever jumps. Its shape follows from the flight: one that mostly throws up is round, one that throws far is long, with arrows that run the way one will fly. The long one needs 1.6 m in front of its centre and 1.4 m behind it |
 | `grav` | Gravity, 22 if nothing is said |
 | `ice` | Where nobody can brake |
 | `train`, `live` | Trains and floors that go live in turns, both by the clock: [Network](network.md). `live.isles` are the low bases (`isle`) in a yard that bots flee to |

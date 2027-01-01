@@ -672,7 +672,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
    half:[[9,0,-14,8,3,8,'heli'],...flight(12,-1,3,'n',5,0,'grate'),
     [-15,0,-15,6,3,.5,'hut'],[-15,0,-14.5,.5,3,5.5,'hut'],[-9.5,0,-14.5,.5,3,2,'hut'],[-9.5,0,-10.5,.5,3,1.5,'hut'],[-14.5,0,-9.5,2,3,.5,'hut'],[-10.5,0,-9.5,1,3,.5,'hut'],[-15,3,-15,6,3.4,6,'hut'],[-15,3.4,-15,.5,4.4,6,'hut'],[-14.5,3.4,-15,5.5,4.4,.5,'hut'],
     [-6,0,-16,3,1.2,2,'ups'],[-2,0,-13,2,2.2,4,'ups'],[-7,0,-7,2,1.2,3,'ups'],[1,0,-7,3,1.2,1,'ups'],[2,0,-15,1,1.2,2,'ups'],[-16,0,-5,1.2,2.2,2,'ups']],
-   mid:[],dens:[[-12,-12]],lamps:[[-12.2,3,-12.2,2.4,.3],[12.2,3,12.2,2.4,.3]],pads:[[3.8,-11.5,12,3,-10],[10.2,-12.8,-12,3.4,-12]],
+   mid:[],dens:[[-12,-12]],lamps:[[-12.2,3,-12.2,2.4,.3],[12.2,3,12.2,2.4,.3]],pads:[[3.8,-11.5,12,3,-10],[10.9,-12.8,-12,3.4,-12]],
    items:[['hp3',0,0,35]],both:[['rapid',-5,-10.5,12],['close',-12.5,-12.5,12],['launch',-12,-10.8,20,true],['sniper',15.5,-12.5,16],['side',3.5,-3.5,10],['melee',-12.5,-5.5,14],['nade',-7.5,-14.5,14],['ar',13.5,-.5,30],
     ['hp1',-8.5,-3.5,8],['hp1',1.5,-10.5,8],['hp',15.5,-7.5,14],['am',-3.5,-4.5,10],['am',-10.5,-16,10],['am',13.5,-4.5,10]],
    spawns:[[-16,-16],[3,-14],[-4,-9],[-15,-7],[15,-11],[-9,-7],[3,-5]]};
@@ -715,7 +715,7 @@ function setMode(m){
   MODE=m;KIND=MODES[m].as||m;COOP=KIND==='zom';LAB=m==='lab';TEAM=['tdm','dom','ctf'].includes(KIND); // MODE: which map. KIND: whose rules
   MAP=MAPS[m]();GRAV=MAP.grav||22;SX=S=MAP.sx;SZ=MAP.sz;CEIL=MAP.ceil;ROOF=MAP.roof||1e9;ZONES=MAP.zones||[];FLAGS=MAP.flags||[];
   BOX=allBoxes(MAP);setGrid();const solo=!!MAP.solo; // solo: a real place, nothing is mirrored
-  PADS=MAP.pads.flatMap(([x,z,tx,h,tz=z])=>solo?[[x,z,tx,h,tz]]:[[x,z,tx,h,tz],[-x,-z,-tx,h,-tz]]).map(([x,z,tx,h,tz])=>{const y=topAt(x,z,.1),up=h-y,vy=Math.sqrt(2*GRAV*(Math.max(0,up)+1.1)),t=(vy+Math.sqrt(vy*vy-2*GRAV*up))/GRAV;return{x,y,z,tx,tz,h,vx:(tx-x)/t,vz:(tz-z)/t,vy}});
+  PADS=MAP.pads.flatMap(([x,z,tx,h,tz=z])=>solo?[[x,z,tx,h,tz]]:[[x,z,tx,h,tz],[-x,-z,-tx,h,-tz]]).map(([x,z,tx,h,tz])=>{const y=topAt(x,z,.1),up=h-y,vy=Math.sqrt(2*GRAV*(Math.max(0,up)+1.1)),t=(vy+Math.sqrt(vy*vy-2*GRAV*up))/GRAV;const v=Math.hypot(tx-x,tz-z)/t;return{x,y,z,tx,tz,h,vx:(tx-x)/t,vz:(tz-z)/t,vy,dx:(tx-x)/t/v,dz:(tz-z)/t/v,long:v>vy*.69}});
   if(MAP.land)islands();
   if(MAP.live){const L=MAP.live;L.areas.push(...L.areas.map(([x,z,w,d])=>[-x-w,-z-d,w,d]));L.isles=BOX.filter(b=>b[6]==='isle').map(b=>[b[0]+b[3]/2,b[2]+b[5]/2])}
   TELE=(MAP.tele||[]).flatMap(([x,z,tx,ty,tz])=>[{x,z,tx,ty,tz},{x:-x,z:-z,tx:-tx,ty,tz:-tz}]);
@@ -751,6 +751,7 @@ function mend(o){ // one broken number would spread to everybody nearby, so the 
   if(k.length)Object.assign(o,{x:p[0],y:p[1],z:p[2],vx:0,vy:0,vz:0,yaw:Number.isFinite(o.yaw)?o.yaw:0,pitch:Number.isFinite(o.pitch??0)?o.pitch:0});
   if(k.length&&broken++<5){console.error('Broken position',k.join(),cause(why),cause(lastW));report({k:'broken',mode:MODE,n:COOP?G.v.n:0,who:o.m>3?'Tesla':o===me?'me':'bot',what:k.join(),hit:cause(why),shot:cause(lastW),hand:cause(o.w??-1)})}}
 let broken=0,lastW=-1;
+const onPad=(p,x,z)=>p.long?Math.abs(x*p.dx+z*p.dz)<1.4&&Math.abs(x*p.dz-z*p.dx)<.85:Math.hypot(x,z)<1; // the shape it has on the ground
 function move(o,DT,wx,wz,jump){
   if(Number.isFinite(o.x+o.y+o.z+o.vx+o.vy+o.vz+o.yaw)){const p=o.lastOk??=[0,0,0];p[0]=o.x;p[1]=o.y;p[2]=o.z}else mend(o);if(!Number.isFinite(wx+wz)){wx=wz=0}
   if(o.halt>now()){wx=wz=0;jump=false}if(o.turned>now()&&!isZombie(o)){wx=-wx;wz=-wz}
@@ -777,7 +778,7 @@ function move(o,DT,wx,wz,jump){
     if(o.y>CEIL){o.y=CEIL;o.vy=Math.min(0,o.vy)} // invisible lid; the outer walls also stop you at any height
     if(o.vy<=0){let f=MAP.wet?.(o.x,o.z)?-9:0;for(const b of boxesAt(o.x,o.z))if(o.x+R>b[0]&&o.x-R<b[0]+b[3]&&o.z+R>b[2]&&o.z-R<b[2]+b[5]&&b[4]<=o.y-o.vy*dt+.02)f=Math.max(f,b[4]);
       if(o.y<=f||(was&&o.y-f<.56)){o.y=f;o.vy=0;o.ground=o.touch=true;o.fly=false}}
-    if(o.ground)for(const p of PADS)if(Math.abs(o.y-p.y)<.1&&Math.hypot(o.x-p.x,o.z-p.z)<1){o.x=p.x;o.z=p.z;o.vx=p.vx;o.vz=p.vz;o.vy=p.vy;o.ground=false;o.fly=true;boing(o)}
+    if(o.ground)for(const p of PADS)if(Math.abs(o.y-p.y)<.1&&onPad(p,o.x-p.x,o.z-p.z)){o.x=p.x;o.z=p.z;o.vx=p.vx;o.vz=p.vz;o.vy=p.vy;o.ground=false;o.fly=true;boing(o)}
     if(o.ground)for(const p of TELE)if(o.y<.5&&Math.hypot(o.x-p.x,o.z-p.z)<.8){spray(p.x,1,p.z,'#c9b6ff',16,4);Object.assign(o,{x:p.tx,y:p.ty,z:p.tz,vx:0,vy:0,vz:0,yaw:p.tz<0?Math.PI:0});if(o===me)me.eye=me.y+eyeOf(me);snd(300,1400,.3,'sine',.16,o===me?null:o)}
   }
 }
@@ -1602,6 +1603,13 @@ function scenery(){
   for(const k of [stone,ribs,wood,paint,glow,far,racks])k.done();
   for(const k of [innW,inn]){const m=k.done();if(m)m.receiveShadow=false}
 }
+function jumpPad(p){ // round: it throws you up, and a ring rises from it. Long: it throws you far, and its arrows run the way you will fly
+  const g=new THREE.Group,add=(m,y)=>{m.position.y=y;g.add(m);return m},part=(k,f,m)=>new THREE.Mesh(keep(k,f),m);g.position.set(p.x,p.y,p.z);scene.add(g);
+  if(!p.long){add(part('padBase',()=>new THREE.CylinderGeometry(1,1.15,.12,28),mats.dark),.06);add(part('padRim',()=>new THREE.CylinderGeometry(.88,.88,.14,28),mats.glow),.07);add(part('padTop',()=>new THREE.CylinderGeometry(.66,.66,.16,28),mats.dark),.08);add(part('padDot',()=>new THREE.CylinderGeometry(.34,.34,.18,20),mats.glow),.09);
+    const ring=part('padRing',()=>new THREE.TorusGeometry(.8,.035,6,28).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:'#3dffd8',transparent:true,depthWrite:false}));g.add(ring);movers.push(t=>{const k=(t*.9+p.x*.13)%1;ring.position.y=.15+k*1.5;ring.scale.setScalar(1-k*.45);ring.material.opacity=(1-k)*.75});return}
+  g.rotation.y=Math.atan2(p.dx,p.dz);add(part('padLong',()=>{const s=new THREE.Shape;[[-.9,-1.2],[-.7,-1.45],[.7,-1.45],[.9,-1.2],[.9,.75],[0,1.6],[-.9,.75]].forEach(([x,z],i)=>i?s.lineTo(x,z):s.moveTo(x,z));return new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:true,bevelThickness:.02,bevelSize:.06,bevelSegments:1}).rotateX(Math.PI/2)},mats.dark),.12);
+  const arrow=()=>{const s=new THREE.Shape;[[-.62,-.3],[0,.28],[.62,-.3],[.62,-.02],[0,.56],[-.62,-.02]].forEach(([x,z],i)=>i?s.lineTo(x,z):s.moveTo(x,z));const q=new THREE.ShapeGeometry(s);q.rotateX(Math.PI/2);q.index.array.reverse();return q},L=[-.98,-.3,.38].map((z,i)=>{const m=part('padArrow',arrow,new THREE.MeshBasicMaterial({color:'#3dffd8'}));m.position.set(0,.16,z);g.add(m);return m});
+  movers.push(t=>L.forEach((m,i)=>m.material.color.setRGB(.24,1,.85).multiplyScalar(.28+.72*Math.max(0,1-((t*1.9-i*.28)%1+1)%1*1.5))))}
 function build(){
   if(!R3){R3=new THREE.WebGLRenderer({canvas:$('cv'),antialias:gfx>0});R3.shadowMap.enabled=true;$('cv').addEventListener('webglcontextrestored',()=>{R3.shadowMap.needsUpdate=true})}
   if(scene){ // a new map: free the old one
@@ -1615,7 +1623,7 @@ function build(){
   if(MAP.lamps){const k=baker(new THREE.MeshBasicMaterial({color:'#fff6cf'}),false);for(const [x,y,z,w,d] of MAP.lamps)k.put(new THREE.BoxGeometry(w,.08,d),x,y-.04,z);k.done(); // lamps under the roofs
     const s=baker(new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));for(const [x,y,z,w,h,d,l] of BOX)if(y>0&&l!=='roof'&&l!=='tower'&&h-y>.2){const e=l==='tarp'?.1:.3;s.put(new THREE.BoxGeometry(w+2*e,h-y-.1,d+2*e),x+w/2,(h+y)/2,z+d/2)}s.done()} // never seen, only throws a shadow: it reaches into the walls, so no light gets in where roof and wall meet
   unstack();
-  for(const p of PADS){const a=new THREE.Mesh(new THREE.CylinderGeometry(1,1.15,.12,24),mats.dark),b=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.14,24),mats.glow);a.position.set(p.x,p.y+.06,p.z);b.position.set(p.x,p.y+.07,p.z);scene.add(a,b)}
+  PADS.forEach(jumpPad);
   buildGoals();
   itemMesh=ITEMS.map(i=>{const q=new THREE.Group;
     if(i.t==='hp1'){q.add(box(.36,.36,.36,mats.bone),box(.38,.24,.09,mats.red),box(.38,.09,.24,mats.red),box(.24,.09,.38,mats.red),box(.09,.24,.38,mats.red),box(.24,.38,.09,mats.red),box(.09,.38,.24,mats.red))}
