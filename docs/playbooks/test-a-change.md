@@ -18,7 +18,7 @@ Nobody reviews the code, so a change is done when it has been tried in the real 
 | `python3 tests/server_test.py` | The server, and what happens when somebody misuses it | Seconds |
 | `node tests/play.mjs` | Plays every map by itself: errors, broken positions, damage that does not add up. The firmware race only on its first map | Three minutes |
 | `node tests/points.mjs` | Two people on two pages: whoever does something for the goal gets the points for it, and both pages show the same. Also plugging in, and the order of weapons in a firmware race. `rush` behind it for only this mode | A minute |
-| `node tests/maps.mjs` | Whether everything on the maps stands where it belongs: cars inside their lines, nothing inside something else, no tree on the road, no sign half in a wall or over an edge. `dm,alp` behind it for only these | Ten seconds |
+| `node tests/maps.mjs` | Whether everything on the maps stands where it belongs: cars inside their lines, nothing inside something else, no tree on the road, no sign half in a wall or over an edge, and ground wherever the picture shows some. `dm,alp` behind it for only these | Twenty seconds |
 | `node tests/speed.mjs dm,zom` | How long a picture takes on these maps, and whether the graphics chip gets programs in the middle of a fight | Ten seconds a map |
 
 The browser tests need Node 22 and Chrome. They run on a server of their own on this computer and never touch Firebase or the server on the internet.

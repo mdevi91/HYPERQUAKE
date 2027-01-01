@@ -26,9 +26,9 @@ sources:
 | rush hour | `rushStep()` empties and fills cars, `SOCKET` has the times and distances |
 | zombies | `waveStep()`, `zombieStep()`, `level()` |
 | the final boss | The last petrol pump and its drums |
-| shooting | `trigger()` fires, `shot()` shows and decides. After it a part for every weapon with effects of its own |
+| shooting | `trigger()` fires, `shot()` shows and decides. `rangeOf()` is how far a weapon reaches, `outOfReach()` turns the crosshair grey. After it a part for every weapon with effects of its own |
 | pickups | What lies where, `roll()`, and from which wave on |
-| bots | `botThink()` chooses, `botStep()` acts, `route()` finds the way |
+| bots | `botThink()` chooses, `botStep()` acts, `route()` finds the way, also over jump pads, and over teleporters on maps with `floors` |
 | network | `send()`, `readPeers()`, `take()`, `okShot()`: [Network](network.md) |
 | names | Nobody shares one |
 | statistics for balancing | What this page counts and reports: [Server](server.md) |
@@ -60,7 +60,8 @@ What a map can have besides boxes, items and starting places:
 | `bays`, `loads`, `arrows` | What is painted on asphalt: rows of parking bays `[x, z, how many, green for charging, lying across]`, each 3 m wide and 6 m deep, yellow places for lorries and vans `[x, z, width, depth]`, arrows `[x, z, angle]`. The other half of the map gets the same |
 | `grav` | Gravity, 22 if nothing is said |
 | `ice` | Where nobody can brake |
-| `train`, `live` | Trains and floors that go live in turns, both by the clock: [Network](network.md). A train with `cars` is a pack of that many racing cars. `live.isles` are the low bases (`isle`) in a yard that bots flee to |
+| `perch` | Capture the generator only: places `[x, y, z]` on the red tower that bots with a rifle climb to for a while. The blue ones are turned |
+| `train`, `live` | Trains and floors that go live in turns, both by the clock: [Network](network.md). A train with `cars` is a pack of that many racing cars. |
 | `belts` | A production line, by the clock as well: belts, the parts on them, the presses above. `BELT` holds all the times and sizes. The parts and the presses are ordinary boxes that `runBelts()` moves, so shots, people and bots need no rules of their own for them. What lies on a belt needs a fixed `plate` below it |
 | `ways` | Different ways for the bots of a team, so that they do not all take the shortest one. Each place in it, like a car to charge (`zones`) or a generator (`flags`), names its height where there are floors |
 | `high`, `foot`, `door`, `posts` | Only for Zombies: above which height somebody is on the roof, where the stairs up begin, a door, and the windows and doors to guard. It also needs a box `top` as the roof and boxes `pump`, where the final boss comes out |

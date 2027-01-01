@@ -1,4 +1,5 @@
-// Does everything stand where it belongs? Cars inside their bays, nothing inside something else, no trees on the road, no sign half in a wall.
+// Does everything stand where it belongs? Cars inside their bays, nothing inside something else, no trees on the road, no sign half in a wall,
+// and ground wherever the picture shows some.
 //   node tests/maps.mjs            every map
 //   node tests/maps.mjs dm,alp     only these
 import { open, serve } from './browser.mjs';
@@ -9,7 +10,7 @@ try {
   const maps = process.argv[2]?.split(',') ?? JSON.parse(await page.hq('JSON.stringify(Object.keys(MAPS).filter((k,i,L)=>L.findIndex(q=>MAPS[q]===MAPS[k])===i))'));
   for (const m of maps) {
     const found = JSON.parse(await page.hq(`(()=>{
-      R3.render=()=>{};muted=true;if(MODE!=='${m}')switchTo('${m}');fill=0;
+      globalThis.RENDER??=R3.render.bind(R3);R3.render=()=>{};muted=true;if(MODE!=='${m}')switchTo('${m}');fill=0;
       const no=v=>+v.toFixed(2),name=b=>(b[6]||'box')+' at '+[b[0],b[2]].map(no),base=b=>b[7]??b[1],L=[];
       const both=(a,b,e=.02)=>Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0])>e&&Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1])>e,flat=b=>[b[0],b[2],b[3],b[5]];
       const gap=(b,x,z)=>Math.hypot(x-Math.max(b[0],Math.min(x,b[0]+b[3])),z-Math.max(b[2],Math.min(z,b[2]+b[5])));
@@ -28,6 +29,13 @@ try {
       round.forEach((d,i)=>{const at=d[0]+' at '+[d[1],d[3]].map(no);for(const b of BOX)if(base(b)<d[2]+.6&&b[4]>d[2]+.06&&gap(b,d[1],d[3])<d[4]-.06)L.push(at+' is half inside '+name(b));
         if(!LAB)for(const e of round.slice(i+1))if(Math.abs(e[2]-d[2])<1&&Math.hypot(e[1]-d[1],e[3]-d[3])<(d[4]+e[4])*.95)L.push(at+' overlaps '+e[0]);
         if(MAP.land&&!MAP.floors&&d[4]!==1.1)for(let a=0;a<6.28;a+=.4)if(MAP.wet(d[1]+Math.cos(a)*(d[4]-.1),d[3]+Math.sin(a)*(d[4]-.1),0)){L.push(at+' hangs over the edge');break}});
+      // ground to see but not to stand on: a picture straight down from ankle height, compared with MAP.wet
+      if(MAP.land){const U=2,w=SX*2*U,h=SZ*2*U,c=new THREE.OrthographicCamera(-SX,SX,SZ,-SZ,0,20);c.position.set(0,.22,0);c.up.set(0,0,-1);c.lookAt(0,-1,0);c.updateMatrixWorld();scene.updateMatrixWorld(true);
+        const show=new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:'varying float y;void main(){vec4 p=modelMatrix*vec4(position,1.);y=p.y;gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:'varying float y;void main(){gl_FragColor=vec4(y>-.5?1.:0.,0.,1.,1.);}'}),to=new THREE.WebGLRenderTarget(w,h),off=[],back=scene.background;
+        scene.traverse(o=>{if(o.visible&&(o.isSprite||o.isPoints||o.isInstancedMesh||o.isLine||o.material?.transparent)){o.visible=false;off.push(o)}});scene.background=null;scene.overrideMaterial=show;
+        R3.setRenderTarget(to);R3.setClearColor(0,0);R3.clear();RENDER(scene,c);const px=new Uint8Array(w*h*4);R3.readRenderTargetPixels(to,0,0,w,h,px);R3.setRenderTarget(null);scene.overrideMaterial=null;scene.background=back;off.forEach(o=>o.visible=true);to.dispose();
+        let n=0,at;for(let z=0;z<h;z++)for(let x=0;x<w;x++){const X=(x+.5)/U-SX,Z=(z+.5)/U-SZ;if(px[((h-1-z)*w+x)*4]&&MAP.wet(X,Z)&&!boxesAt(X,Z).some(b=>X>b[0]&&X<b[0]+b[3]&&Z>b[2]&&Z<b[2]+b[5]&&b[4]>.3)){n++;at??=[X,Z]}}
+        if(n>4)L.push('people fall through '+no(n/U/U)+' m2 of ground, the first at '+at.map(no))}
       // the town: nothing that grows or gives light on the carriageway
       if(MAP.town){const from=(x,z,[a,b],[c,d])=>{const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));return Math.hypot(x-a-u*t,z-b-v*t)};
         for(const b of BOX)if(b[6]==='tree'||b[6]==='lamp')for(const [p,w] of ROADS)for(let i=1;i<p.length;i++)if(from(b[0]+b[3]/2,b[2]+b[5]/2,p[i-1],p[i])<w/2+(b[6]==='tree'?1:0)){L.push(name(b)+' stands on the road');break}}
