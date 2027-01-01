@@ -17,7 +17,7 @@ There are seven types, one for each number key. Everybody holds one weapon of ea
 | Pistol | Never runs out, everybody has it | Turned sideways: fast and wild |
 | Akimbo | One in each hand | Both sideways |
 | Warp gun | You swap places with whoever you hit | Takes you to the ball while it flies |
-| Card reader | Every hit moves ammo from their weapon to yours | Sells ammo for health |
+| Card reader | Every hit moves ammo from their weapon to yours. The third in a row locks that weapon: card declined | Sells ammo for health |
 | Service laptop | Connects to somebody, who then does what the screen says: restart, be taken over, charge to 100% | Next command |
 
 # Melee
@@ -37,7 +37,7 @@ There are seven types, one for each number key. Everybody holds one weapon of ea
 | Minigun | Has to spin up | Faster and wilder |
 | Laser | A short beam | A plasma ball that the beam can blow up |
 | Splatter gun | Paint that bounces around corners | A fan of it |
-| Overcharge | Hits charge them up. At 100% they discharge into everybody around | A shot that costs more and charges more |
+| Overcharge | Hits charge them up, and from 25% on so does every shot they fire themselves: they stop shooting or blow up. At 100% they discharge into everybody around | A shot that costs more and charges more |
 
 # Sniper
 
@@ -65,7 +65,7 @@ There are seven types, one for each number key. Everybody holds one weapon of ea
 | Force cannon | Hardly hurts, but throws people about, and you up | Fires at your feet |
 | Virus | Spreads to whoever comes close. In the end they share the damage | Lays an infected stick on the ground |
 | Transformer | A box that stays and zaps whoever comes close | Blows it up |
-| Stuck cable | Ties somebody to a spot for a while. Pulling hurts | Ties two of them together |
+| Stuck cable | Ties somebody to a spot for a while. Pulling hurts | Winds the cable in: they are pulled back and cannot shoot. Aimed at a second one, it ties the two together |
 
 # Close range
 
