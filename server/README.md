@@ -33,8 +33,9 @@ In a pipeline, `DEPLOY_KEY` holds the key itself and `DEPLOY_URL` the address.
 
 shows which weapons people take, keep and do damage with, how hard each wave is, and what people die of. `--days 14` or `--version a69cd1` narrow it down, `--save file` keeps the raw data. The marks in the last column only point at something: weapons are meant to be different, and whether one is fun the players have to say.
 
+- "What came of it" is for weapons that do not always do the same: how often an update failed, or which command the laptop was used for.
 - Every page counts for itself and sends one small message after each wave or match, none while the fighting goes on. Whoever controls a fighter counts what it loses, so nothing counts twice.
 - No names, no addresses and no room codes are kept. Two random words tell which entries belong to the same game and the same page.
-- The server packs each entry and adds it to `stats` in its state directory. At 2 MB the file becomes `stats.old` and the one before goes, so it is never more than 4 MB, or about 130 games of ten waves with four people.
+- The server packs each entry and adds it to `stats` in its state directory. At 50 MB the file becomes `stats.old` and the one before goes, so it is never more than 100 MB, or about 3000 games of ten waves with four people.
 - Fetching needs the same key as an upload.
 - With Firebase nothing is collected.

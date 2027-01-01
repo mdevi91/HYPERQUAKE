@@ -228,12 +228,26 @@ def main():
     dangers(zom, 'What hurts people in Zombies')
     dangers(pvp, 'What hurts people in the other modes')
     chargers(parts)
+    results(parts)
     faults(kinds['broken'])
     M = collections.defaultdict(list)
     for l in kinds['match']:
         M[clean(l['e'].get('mode'))].append(l['e'])
     show('Matches', ['Mode', 'Played', 'Length', 'People', 'Won by'], [[MODES.get(m, m), len(q), clock(sum(num(e.get('sec'), 1e5) for e in q) / len(q)), '%.1f' % (sum(num(e.get('people'), 64) for e in q) / len(q)),
          ', '.join('%s %d' % (k or '-', n) for k, n in collections.Counter(winner(e) for e in q).most_common())] for m, q in M.items()])
+
+
+def results(parts):
+    """What came of the weapons that do not always do the same."""
+    C = collections.Counter()
+    for l in parts:
+        for k, v in table(l['e'], 'more', 1).items():
+            C[k] += v[0]
+    G = collections.defaultdict(list)
+    for k, n in C.items():
+        a, _, b = k.partition(': ')
+        G[a].append((n, b))
+    show('What came of it', ['Weapon', 'Times', ''], [[a, round(sum(n for n, _ in q)), ', '.join('%s %d %%' % (b, n / max(1, sum(n for n, _ in q)) * 100 + .5) for n, b in sorted(q, reverse=True))] for a, q in sorted(G.items())])
 
 
 def faults(L):

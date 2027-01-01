@@ -182,7 +182,7 @@ async def deploy(r, w, h):
 
 # ---------- statistics for balancing: what the pages counted, one line of JSON each. No names, no addresses, no room codes ----------
 # Each line is packed by itself and added to the end. Such files can be read as one, so nothing has to be unpacked or packed again here.
-MAX_ENTRY, MAX_STATS = 16 * 1024, 2 * 1024 * 1024   # characters in one entry, bytes in the file. When it is full it becomes the old one, and the one before goes: 4 MB at most
+MAX_ENTRY, MAX_STATS = 16 * 1024, 50 * 1024 * 1024   # characters in one entry, bytes in the file. When it is full it becomes the old one, and the one before goes: 100 MB at most
 ENTRIES, EVERY = 20, 5                               # so many at once from one page, then one in so many seconds
 tags = {}                                            # room -> a random word, which tells which entries belong to one game
 
@@ -206,24 +206,31 @@ def keep(link, entry):
         log('could not store statistics: %s' % e)
 
 
-def kept():
-    out = b''
-    for f in ('stats.old', 'stats'):
-        try:
-            with open(os.path.join(STATE, f), 'rb') as h:
-                out += h.read()
-        except OSError:
-            pass
-    return out
-
-
 async def statistics(w, h):
     try:
         check(h, 'hyperquake stats {}')
     except Refused as e:
         log('refused to hand out statistics: %s' % e)
         return await answer(w, 403, data=(str(e) + '\n').encode())
-    await answer(w, 200, 'application/gzip', kept(), 'Cache-Control: no-store\r\n')
+    files = []
+    try:
+        for f in ('stats.old', 'stats'):
+            if os.path.exists(os.path.join(STATE, f)):
+                files.append(open(os.path.join(STATE, f), 'rb'))
+        sizes = [os.fstat(f.fileno()).st_size for f in files]   # what comes in meanwhile is for the next time
+        w.write(('HTTP/1.1 200 OK\r\nContent-Type: application/gzip\r\nContent-Length: %d\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n' % sum(sizes)).encode())
+        for f, left in zip(files, sizes):
+            while left:   # piece by piece, so it neither fills the memory nor holds up the game
+                data = f.read(min(left, 64 * 1024))
+                if not data:
+                    return
+                left -= len(data)
+                w.write(data)
+                await asyncio.wait_for(w.drain(), 60)
+                await asyncio.sleep(0)
+    finally:
+        for f in files:
+            f.close()
 
 
 # ---------- rooms: the same limits as database.rules.json ----------
