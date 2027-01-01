@@ -96,7 +96,6 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 #hp,#ammo{font:400 46px/1 Roboto,sans-serif}
 #hp small,#ammo small{display:block;font:400 14px/1.3 Roboto,sans-serif}
 #hp.low{color:#ff7d6b}
-#spd{display:flex;align-items:center;gap:3px;margin:2px 0 1px;font-size:14px;white-space:nowrap}#spd[hidden]{display:none}#spd i{width:12px;height:18px;border-radius:2px;background:linear-gradient(#e9edf0 30%,#19c24a 30% 62%,#e9edf0 62%)}#spd i.used{background:linear-gradient(#e9edf0 30%,#e0362b 30% 62%,#e9edf0 62%)}#spd i:last-of-type{margin-right:5px}
 #abil{position:relative;margin-top:6px;padding:2px 8px;background:#0008;font-size:14px;white-space:nowrap}
 #abil::before{content:"";position:absolute;inset:0;background:var(--gold);opacity:.38;transform:scaleX(var(--v,1));transform-origin:0 0}
 #abil span{position:relative}
@@ -239,7 +238,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
   <div id="goal" hidden><b id="sr">0</b><div id="mid"></div><b id="sb">0</b><div id="note" role="status"></div></div>
   <div id="frag" role="status"></div><div id="swap" role="status"></div><div id="states"><div id="state" role="status"></div><div id="virus" role="status"></div></div>
   <div id="chat"><ul id="lines"></ul><input id="say" maxlength="120" autocomplete="off" enterkeyhint="send" aria-label="Chat message" placeholder="Enter sends, Esc cancels" hidden></div>
-  <div id="life"><div id="hp"></div><div id="spd" hidden><i></i><i></i><i></i><i></i><i></i>Surge protection</div><div id="abil"><span id="abilText"></span></div></div>
+  <div id="life"><div id="hp"></div><div id="abil"><span id="abilText"></span></div></div>
   <div id="rank"><div id="frags">0</div><dl><dt id="dtA">Rank</dt><dd id="place"></dd><dt id="dtB">Spread</dt><dd id="spread"></dd></dl></div>
   <div id="arms"><div id="ammo"></div></div><div id="guns"></div>
   <div id="touch"><div id="stick" hidden></div><button id="bDash">Dash</button><button id="bJump">Jump</button><button id="bAlt">Alt</button><button id="bFire">Fire</button></div>
@@ -390,7 +389,7 @@ const ALT=[{rate:.13,sp:.06,roll:1},{rate:.065,sp:.08,roll:1},{zoom:55,sp:.009},
  {zoom:30},{det:1},{rate:.9,down:1},{rate:.65,fan:5},{zoom:24,sp:0,lase:1},{rate:1.6,white:1},{det:1},{lasso:1},{det:1},{det:1},{rate:1,sp:.004,cost:15,fast:1},{det:1},{rate:1,drop:1},{det:1},{det:1},{det:1},{zoom:30},{det:1},{det:1},{det:1},{det:1},{det:1}];
 // ---------- room and mode: the part after # picks the room. The mode belongs to the room: whoever plays there decides it, then votes do ----------
 const hash=()=>{const h=location.hash,m=/^#(tdm|dom|ctf)(?:-([a-z0-9]{1,9}))?$/.exec(h);return m?[m[1],m[2]||'']:['dm',/^#[a-z0-9]{1,12}$/.test(h)?h.slice(1):'']}; // links like #ctf-code are from an older version
-const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w7').slice(-12);let MODE,KIND,TEAM,COOP,LAB; // w7: pages with other weapons or maps must not meet in one room, so count this up whenever GUNS, MAPS or the messages change
+const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w8').slice(-12);let MODE,KIND,TEAM,COOP,LAB; // w8: pages with other weapons or maps must not meet in one room, so count this up whenever GUNS, MAPS or the messages change
 const MODES={
  dm:{n:'Deathmatch',map:'Parking lot',goal:15,how:'Everyone for themselves. First to 15 frags wins.'},
  tdm:{n:'Team deathmatch',map:'Garage',goal:30,kills:1,how:'Red against blue in an underground garage. First team to 30 frags wins.'},
@@ -517,7 +516,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
    dens:[[.5,.5],[.5,.5],[20.5,-16.5]],lamps:[[-5.5,2.5,0,2,.3],[5.5,2.5,0,2,.3],[0,2.5,-4.5,.3,2],[0,2.5,4.5,.3,2],[20.6,3.4,-16.3,.25,3.6],[-20.6,3.4,16.3,.25,3.6]],
    pads:[[17.5,-34.5,12,4],[-28.5,-.5,-34,3],[-12.5,3.5,-7,3],[-10.5,-22.5,-2.5,10.5]],
    items:[['rapid',0,0,25,true],['hp3',0,0,40],['launch',0,-34.5,15],['launch',0,34.5,15],['nade',-35,0,15],['sniper',35,0,15]],
-   both:[['rapid',-21.5,-18.5,10],['side',-12.5,-3,10],['hp1',-4.5,-17.5,8],['hp1',-27.5,-25.5,8],['hp1',24,-23.5,8],['hp',10.5,-35.5,14],['ar',20.5,-15.5,30],
+   both:[['rapid',-21.5,-18.5,10],['side',-12.5,-3,10],['hp1',-4.5,-17.5,8],['hp1',-27.5,-25.5,8],['hp1',24,-23.5,8],['hp',10.5,-35.5,14],
   ['am',16.5,-16.5,14],['am',-29.5,-12.5,14],['am',6.5,1.5,14],['am',-11.5,-35.5,14],['am',23.5,-4.5,14],['am',-35.5,-36.5,14],['hp',34.5,-33.5,14],['melee',15.5,-26.5,14],['hp1',-1.5,-36.5,8],['sniper',3.5,-20.5,15,1],['close',11,.5,12],['am',-3.5,-19.5,14,1]],
    spawns:[[-34,-20],[-22,-9],[5,-24],[23,-32],[31,-30],[-8,-28],[17,-9]],
    bays:[[-9,-23,5,1],[10.5,-20,3,0],[24.5,-17,3,1],[-31,-15,5,0],[-20.5,-15,3,1],[12.5,-13,2,0],[-30,14,5,0],[-14,14,8,1]],
@@ -535,7 +534,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
   return{sx:30,sz:30,ceil:7.8,roof:10,cam:[19,19,7.4],half,mid:[[-6,0,-5,12,3.5,3.5,'deck'],[-6,0,1.5,12,3.5,3.5,'deck'],[-6,2.7,-1.5,12,3.5,3],[-3.2,0,-1.5,1.2,1.2,1,'block'],[2,0,.5,1.2,1.2,1,'block']],
    dens:[[-26,1.5],[.5,.5]],lamps:[[-3,2.7,0,2,.3],[3,2.7,0,2,.3],[-26,4.7,3,2,.3],[-26,6.5,-.5,2,.3],[26,4.7,-3,2,.3],[26,6.5,.5,2,.3]],pads:[[-17.5,-11.5,-25,4]],
    items:[['rapid',0,0,25,true],['hp3',0,0,40]],
-   both:[['launch',27.5,-26.5,16],['rapid',-15.5,-22.5,10],['side',10.5,-17.5,10],['nade',-26.5,-17.5,14],['sniper',-26.5,-4.5,16],['melee',14.5,-7.5,16],['close',-26.5,6.5,12],['hp',-4.5,-3.5,14],['hp1',17.5,-22.5,8],['hp1',-20.5,-13.5,8],['hp1',-3.5,-25.5,8],['ar',-26,1.5,30],['am',-6.5,-18.5,12],['am',4.5,-26.5,12],['am',20.5,-6.5,12],['am',-9.5,-3.5,14]],
+   both:[['launch',27.5,-26.5,16],['rapid',-15.5,-22.5,10],['side',10.5,-17.5,10],['nade',-26.5,-17.5,14],['sniper',-26.5,-4.5,16],['melee',14.5,-7.5,16],['close',-26.5,6.5,12],['hp',-4.5,-3.5,14],['hp1',17.5,-22.5,8],['hp1',-20.5,-13.5,8],['hp1',-3.5,-25.5,8],['am',-6.5,-18.5,12],['am',4.5,-26.5,12],['am',20.5,-6.5,12],['am',-9.5,-3.5,14]],
    spawns:[[-2,-28],[5,-28],[-7,-27],[11,-28],[-15,-28],[17,-26],[1,-25]],
    bays:[[-20.5,-27,3,0],[6.5,-23,2,0],[-20.5,-18,2,1],[18.5,-29,2,1]],arrows:[[0,-19,0],[-16,-10,Math.PI/2],[20,-20,Math.PI/2]]};
  },
@@ -549,7 +548,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
   for(let i=0;i<3;i++)half.push([31,0,-26+i,3,1.5-.5*i,1]);
   return{sx:38,sz:38,ceil:18,cam:[31,31,13],half,mid:[[-6,0,-6,12,1.5,12],[-5,6,-5,10,6.5,10,'roof'],[-1,0,-2,2,3,4,'ev',1.5]],pads:[[6.5,-16.6,13,4]],dens:[[14.5,-17.5]],lamps:[[14.5,3.5,-18,3,.3],[-14.5,3.5,18,3,.3],[11.5,3.5,-20.5,.3,1.2],[-11.5,3.5,20.5,.3,1.2]],
    zones:[{n:'A',x:-26,y:0,z:0},{n:'B',x:0,y:1.5,z:0},{n:'C',x:26,y:0,z:0}],items:[],
-   both:[['rapid',-11.5,-21.5,25],['launch',14.5,-17.5,16,true],['hp3',16.6,-17.4,40],['nade',32.5,-28.5,14],['rapid',-9.5,-28.5,10],['side',5.5,-26.5,10],['sniper',-33.5,-20.5,15],['melee',18.5,-6.5,16],['close',-30.5,-20.5,12],['close',12.5,-17.4,12],['hp1',-10.5,-9.5,8],['hp1',27.5,-12.5,8],['ar',-22.5,-26.5,30],['hp1',2.5,-20.5,8],['am',10.5,-10.5,12],['am',-24.5,-13.5,12],['am',18.5,-29.5,12],['am',-1.5,-16.5,12],['am',-34.5,5.5,12]],
+   both:[['rapid',-11.5,-21.5,25],['launch',14.5,-17.5,16,true],['hp3',16.6,-17.4,40],['nade',32.5,-28.5,14],['rapid',-9.5,-28.5,10],['side',5.5,-26.5,10],['sniper',-33.5,-20.5,15],['melee',18.5,-6.5,16],['close',-30.5,-20.5,12],['close',12.5,-17.4,12],['hp1',-10.5,-9.5,8],['hp1',27.5,-12.5,8],['hp1',2.5,-20.5,8],['am',10.5,-10.5,12],['am',-24.5,-13.5,12],['am',18.5,-29.5,12],['am',-1.5,-16.5,12],['am',-34.5,5.5,12]],
    spawns:[[-6,-35],[5,-35],[-11,-33],[12,-35],[-19,-33],[18,-34],[0,-28]],
    bays:[[-14.5,-35,3,0],[4,-33,3,0],[-20.5,-15,3,1],[24.5,-18,3,1],[4.5,-15,2,0]],arrows:[[0,-25,Math.PI/2],[-20,-20,Math.PI/2],[20,-14,Math.PI/2],[-11,0,Math.PI/2]]};
  },
@@ -562,7 +561,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
   return{sx:20,sz:56,ceil:27,open:true,cam:[34,46,20],half,mid,pads:[],
    tele:[[-3,-51.8,0,16,-46],[3,-51.8,0,9,-40.5]],flags:[{x:0,y:0,z:-48},{x:0,y:0,z:48}],
    dens:[[.5,.5]],lamps:[[1.2,2.5,-2.9,.3,1],[-1.2,2.5,2.9,.3,1],[0,2.5,0,2,.3]],items:[['launch',-7.5,.5,16],['launch',7.5,-.5,16],['hp3',0,0,40]],
-   both:[['sniper',-2.5,-45.5,16,1],['am',2.5,-45.5,14,1],['hp',3.5,-41,16,1],['nade',-3.5,-41,16,1],['rapid',-17.5,-4.5,28],['rapid',9.5,-40.5,10],['side',-9.5,-37.5,10],['melee',11.5,-21.5,16],['close',-5,-12,12],['hp1',-9.5,-29.5,8],['ar',14.5,-12.5,30],['am',5.5,-24.5,12],['am',-15.5,-24.5,12],['am',10.5,-50.5,12],['hp',-10.5,-50.5,14]],
+   both:[['sniper',-2.5,-45.5,16,1],['am',2.5,-45.5,14,1],['hp',3.5,-41,16,1],['nade',-3.5,-41,16,1],['rapid',-17.5,-4.5,28],['rapid',9.5,-40.5,10],['side',-9.5,-37.5,10],['melee',11.5,-21.5,16],['close',-5,-12,12],['hp1',-9.5,-29.5,8],['am',5.5,-24.5,12],['am',-15.5,-24.5,12],['am',10.5,-50.5,12],['hp',-10.5,-50.5,14]],
    spawns:[[-12,-50],[12,-47],[-11,-46],[10,-43],[-15,-38],[8,-36],[-6,-37]]};
  },
  // ---- the maps below share one way of drawing: `look` says what sky, ground and surroundings they have, see scenery()
@@ -575,7 +574,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
     [21,0,-28,8,4,8,'deck',-4],[26,0,-27,2,5.2,2,'crate',4],...flight(23,-13,3,'n',7,0,'grate')],
    mid:[[-4,0,-4,8,3,8,'deck'],[-1,0,-1,2,40,2,'mast',3],[-4,8.7,-4,8,9,8,'grate']],
    pads:[[8.5,-27.5,24.5,4,-24.5],[-21.5,5.5,-2.5,3,2.5],[22.5,-21.5,2.5,3,-2.5],[-27.5,-25.5,-2.6,9,-2.6]],
-   items:[],both:[['rapid',-6.5,-22.5,12],['side',3.5,-28.5,10],['sniper',27.5,-21.5,16],['launch',-2.5,2.5,18,true],['nade',-22.5,-20.5,14],['melee',-7.5,-7.5,14],['close',-20.5,-6.5,12],['ar',-27.5,1.5,30],['hp3',2.5,-2.5,45],
+   items:[],both:[['rapid',-6.5,-22.5,12],['side',3.5,-28.5,10],['sniper',27.5,-21.5,16],['launch',-2.5,2.5,18,true],['nade',-22.5,-20.5,14],['melee',-7.5,-7.5,14],['close',-20.5,-6.5,12],['hp3',2.5,-2.5,45],
     ['hp1',-6.5,-15.5,8],['hp1',-25.5,-13.5,8],['hp1',24.5,-10.5,8],['hp',-5.5,-28.5,14],['am',8.5,-22.5,12],['am',-25.5,-5.5,12],['am',6.5,-6.5,12],['am',-15.5,-23.5,12]],
    spawns:[[-9,-24],[7,-25],[-1,-22],[-24,-26],[-21,-3],[24,-9],[-7,2]]};
  },
@@ -586,7 +585,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
     [-9,0,-3,7,2.5,1,'rack'],[2,0,-3,7,2.5,1,'rack'],[-6,0,-.6,1.2,1.2,1.2,'ups'],[12,0,-2.5,1,2.5,3,'rack'],[-17,0,-2,2,1.2,4,'ups'],
     [-24,0,-17,2,2,3,'ups'],[22,0,-5,2,2,4,'ups'],[-12,0,-17,1,2.5,2,'rack'],[5,0,-17,1,2.5,2,'rack']],
    mid:[[-9,2.7,-3,18,2.9,6,'glass']],lamps:[[-5,2.7,0,3,.3],[5,2.7,0,3,.3]],dens:[[0,.5],[0,.5],[-10,-9.5]],pads:[],
-   items:[['hp3',0,0,40]],both:[['close',-5.5,-1.5,12],['rapid',-10.5,-9.5,12],['side',6.5,-15.5,10],['melee',-20.5,-10.5,12],['nade',19.5,-9.5,14],['launch',5.5,-7.5,20,true],['ar',-15.5,-6.5,30,true],['sniper',-22.5,-4.5,18],
+   items:[['hp3',0,0,40]],both:[['close',-5.5,-1.5,12],['rapid',-10.5,-9.5,12],['side',6.5,-15.5,10],['melee',-20.5,-10.5,12],['nade',19.5,-9.5,14],['launch',5.5,-7.5,20,true],['hp',-15.5,-6.5,20,true],['sniper',-22.5,-4.5,18],
     ['hp1',-6.5,-9.5,8],['hp1',11.5,-9.5,8],['hp1',-14.5,-15.5,8],['hp',21.5,-15.5,14],['am',0,-9.5,12],['am',-2.5,-15.5,12],['am',-10.5,-.5,12],['am',19.5,-1.5,12]],
    spawns:[[-20,-15],[-8,-15],[0,-15],[13,-15],[20,-7],[-21,-2],[9,-5]]};
  },
@@ -598,24 +597,24 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
     [-14,0,-21,5,1.2,2,'panel'],[-27,0,-23,5,1.2,2,'panel'],[21,0,-16,5,1.2,2,'panel'],[-13,0,-10,2,1.5,3,'rover'],[-28,0,-17,2,3,2,'rock'],[24,0,-9,3,2.2,3,'tank'],[-12,0,-3,2,1,2,'rock']],
    mid:[[-6,0,-6,12,2,12,'deck'],[-2,0,-2,4,6,4,'lander',2]],lamps:[[-20.5,2.5,-6.5,.3,8],[20.5,2.5,6.5,.3,8]],dens:[[-20.5,-6.5]],
    pads:[[-27.5,-27.5,1,3.5,-25.5],[16.5,-9.5,0,6,0],[-15.5,-1.5,-3,2,-4.5]],
-   items:[['launch',0,0,20,true]],both:[['rapid',-20.5,-8.5,12],['side',-12.5,-15.5,10],['sniper',3.5,-25.5,16],['nade',19.5,-20.5,14],['melee',10.5,-10.5,14],['close',-20.5,-2.5,12],['ar',11,-23,30,true],['hp3',-4.5,4.5,45],
+   items:[['launch',0,0,20,true]],both:[['rapid',-20.5,-8.5,12],['side',-12.5,-15.5,10],['sniper',3.5,-25.5,16],['nade',19.5,-20.5,14],['melee',10.5,-10.5,14],['close',-20.5,-2.5,12],['hp',11,-23,20,true],['hp3',-4.5,4.5,45],
     ['hp1',-9.5,-18.5,8],['hp1',-26.5,-5.5,8],['hp1',16.5,-15.5,8],['hp',26.5,-25.5,14],['am',-2.5,-16.5,12],['am',20.5,-12.5,12],['am',-25.5,-15.5,12],['am',4.5,-7.5,12]],
    spawns:[[-26,-20],[-12,-24],[2,-20],[15,-25],[26,-21],[19,-7],[-10,-7]]};
  },
  sub(){ // a transformer station in two halves, and each half has weapons the other one lacks. The short way across is a yard, and the yards take turns going live. The tunnels and the roof of the relay building are the long way
-  return{sx:26,sz:26,ceil:18,cam:[23,23,12],look:{at:'hills',floor:'#8b8d86',edge:'fence'},live:{every:11,areas:[[-8,-26,16,17]]},
-   half:[[-7,0,-9,5.5,4,7.5,'core'],[1.5,0,-9,5.5,4,7.5,'core'],[-1.5,2.5,-9,3,4,7.5,'duct'],...flight(-14,-5.5,2.5,'e',7,0,'grate'),
-    [-9,0,-20,1,8,1,'post'],[8,0,-20,1,8,1,'post'],[-9,0,-12,1,8,1,'post'],[8,0,-12,1,8,1,'post'],[-9,7.4,-19.7,18,7.7,.4,'bus'],[-9,7.4,-11.7,18,7.7,.4,'bus'],
+  return{sx:26,sz:26,ceil:18,cam:[23,23,12],look:{at:'hills',floor:'#8b8d86',edge:'fence'},live:{every:11,areas:[[-10,-26,20,21]]},
+   half:[[-7,0,-5,5.5,4,3.5,'core'],[1.5,0,-5,5.5,4,3.5,'core'],[-1.5,2.5,-5,3,4,3.5,'duct'],...flight(-14,-4.5,2.5,'e',7,0,'grate'),
+    [-11,0,-20,1,8,1,'post'],[10,0,-20,1,8,1,'post'],[-11,0,-12,1,8,1,'post'],[10,0,-12,1,8,1,'post'],[-11,7.4,-19.7,22,7.7,.4,'bus'],[-11,7.4,-11.7,22,7.7,.4,'bus'],
     [-7.5,0,-26,6,3.5,3,'trafo'],[1.5,0,-26,6,3.5,3,'trafo'],[-4,0,-16,6,3.4,.8,'wall'],[3.4,0,-23,.8,3.4,3.2,'wall'],
-    [-5.6,0,-19.6,2,.5,2,'isle'],[-1.3,0,-19,2.6,.5,3,'isle'],[3.6,0,-18.6,2,.5,2,'isle'],[-3.6,0,-12.6,2,.5,2,'isle'],[5.4,0,-11.4,2,.5,2,'isle'],
-    [-7,0,-15,2,1.5,4,'iso'],[3.2,0,-14,3,1.5,2,'iso'],[-3.5,0,-22.4,3,1.5,2,'iso'],[5.8,0,-22.6,2,1.5,3,'iso'],
+    [-7,0,-19.6,2,.5,2,'isle'],[-1.3,0,-19,2.6,.5,3,'isle'],[5,0,-18.6,2,.5,2,'isle'],[-5,0,-11,2,.5,2,'isle'],[4,0,-9.4,2,.5,2,'isle'],
+    [-8.4,0,-15.6,2,1.5,4,'iso'],[2,0,-13.6,3,1.5,2,'iso'],[-1.5,0,-8.6,3,1.5,1.6,'iso'],[-3.5,0,-22.4,3,1.5,2,'iso'],[5.8,0,-22.6,2,1.5,3,'iso'],
     ...house(-23,-25),[-21,0,-14.5,5,3.5,4,'trafo'],[-23,0,-9,8,4.5,1,'wall'],[-21,0,-6,5,3.5,4,'trafo'],
-    [16,0,-24,6,2.5,13,'deck'],...flight(18,-6,3,'n',5,0,'grate'),[16,0,-18,3,3.7,1,'crate',2.5],[12,0,-9,1,2.5,5,'wall'],[22,0,-4,2,1.2,2,'crate'],[-12,0,-24,3,1.2,1,'crate'],[10,0,-24,1,1.2,3,'crate']],
-   mid:[[-7,2.5,-1.5,14,4,3,'duct']],lamps:[[-4,2.5,0,3,.2],[4,2.5,0,3,.2],[0,2.5,-5,.2,3],[0,2.5,5,.2,3]],dens:[[.5,.5],[-18.5,-20.5],[-4.5,.5]],
+    [16,0,-24,6,2.5,13,'deck'],...flight(18,-6,3,'n',5,0,'grate'),[16,0,-18,3,3.7,1,'crate',2.5],[12,0,-9,1,2.5,5,'wall'],[22,0,-4,2,1.2,2,'crate'],[-14,0,-24,3,1.2,1,'crate'],[11,0,-25,1,1.2,3,'crate']],
+   mid:[[-7,2.5,-1.5,14,4,3,'duct']],lamps:[[-4,2.5,0,3,.2],[4,2.5,0,3,.2],[0,2.5,-3.2,.2,2],[0,2.5,3.2,.2,2]],dens:[[.5,.5],[-18.5,-20.5],[-4.5,.5]],
    pads:[[13.5,-22.5,19,2.5,-20.5]],
-   items:[['hp',0,0,20],['ar',0,-17.5,30],['hp3',0,17.5,40],['sniper',19.5,-22.5,14],['nade',14.5,-11.5,12],['launch',-19.5,22.5,16],['rapid',-14.5,11.5,10],['launch',4.5,-5.5,24,true],['rapid',-4.5,5.5,14,true]],
-   both:[['side',-13.5,-16.5,10],['close',-18.5,-20.5,12],['melee',-10.5,-8.5,14],['hp1',0,-24.5,8],['hp1',10.5,-16.5,8],['hp1',-14.5,-10.5,8],['hp',17.5,-13.5,14],['am',23.5,-10.5,12],['am',-23.5,-11.5,12],['am',6.5,-15.5,12],['am',-13.5,.5,12]],
-   spawns:[[-11,-22],[-13,-13],[12,-19],[23,-17],[-25,-15],[-15,-1],[14,-3]]};
+   items:[['hp',0,0,20],['hp',0,-17.5,20],['hp3',0,17.5,40],['sniper',19.5,-22.5,14],['nade',14.5,-11.5,12],['launch',-19.5,22.5,16],['rapid',-14.5,11.5,10],['launch',4.5,-3.5,24,true],['rapid',-4.5,3.5,14,true]],
+   both:[['side',-13.5,-16.5,10],['close',-18.5,-20.5,12],['melee',-11.5,-8.5,14],['hp1',0,-24.5,8],['hp1',12.5,-16.5,8],['hp1',-14.5,-10.5,8],['hp',17.5,-13.5,14],['am',23.5,-10.5,12],['am',-23.5,-11.5,12],['am',7.5,-14.5,12],['am',-13.5,.5,12]],
+   spawns:[[-13,-22],[-13,-13],[12,-19],[23,-17],[-25,-15],[-15,-1],[14,-3]]};
  },
  rail(){ // a railway station: two platforms, two tracks. The trains do not stop
   const wait=(x,z)=>[[x,0,z,7,4,.5,'brick'],[x,0,z+.5,.5,4,4,'brick'],[x+6.5,0,z+.5,.5,4,4,'brick'],[x,0,z+4.5,2,4,.5,'brick'],[x+5,0,z+4.5,2,4,.5,'brick'],[x+2,3.3,z+4.5,3,4,.5,'brick'],[x,4,z,7,4.3,5,'roof']];
@@ -625,7 +624,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
     ...flight(17,-13,2,'e',7,1,'grate'),[24,0,-13,3,5,4,'deck'],[24,4.6,-9,3,5,9,'bridge'],...flight(-17,-13,2,'w',7,1,'grate'),[-27,0,-13,3,5,4,'deck'],[-27,4.6,-9,3,5,9,'bridge'],
     [-17,0,-22,12,3.5,3,'wagon'],[5,0,-22,9,3.5,3,'wagon'],[18,0,-19,3,1.2,2,'crate'],[-22,0,-20,2,1.2,3,'crate'],[-31,0,-22,3,2.5,5,'brick'],[27,0,-22,4,2.5,3,'brick'],[-2,0,-18,2,1.2,1,'crate']],
    mid:[[-20,0,-1.5,40,.5,3,'plat'],[-10,0,-.5,3,2,1,'bench'],[7,0,-.5,3,2,1,'bench']],dens:[[-5.5,-10.5]],pads:[],
-   items:[['hp3',0,0,30]],both:[['rapid',-15,.2,14],['launch',25.5,-10.5,18],['sniper',-25.5,-10.5,16],['side',5.5,-9.5,10],['close',-5.5,-11.5,12],['nade',14.5,-9.5,14],['melee',-13.5,-9.5,14],['ar',0,-20.5,30],
+   items:[['hp3',0,0,30]],both:[['rapid',-15,.2,14],['launch',25.5,-10.5,18],['sniper',-25.5,-10.5,16],['side',5.5,-9.5,10],['close',-5.5,-11.5,12],['nade',14.5,-9.5,14],['melee',-13.5,-9.5,14],
     ['hp1',-1.5,-5.5,8],['hp1',15.5,-16.5,8],['hp1',-20.5,-16.5,8],['hp',29.5,-16.5,14],['am',12.5,-12.5,12],['am',-22.5,-8.5,12],['am',0,-16.5,12],['am',-29.5,-15.5,12]],
    spawns:[[-14,-18],[-3,-20],[15,-21],[23,-20],[-26,-20],[3,-18],[10,-18]]};
  },
@@ -638,7 +637,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
     [13,0,-18,3,5,6,'cont'],[13,0,-12,3,2.5,7,'cont'],...flight(20,-9,3,'w',4,0,'pallet'),[6,2.3,-9,7,2.5,2,'plank'],[20,0,-19,3,2.5,7,'cont'],
     [22,0,-8,2,1.2,3,'crate'],[-20,0,-9,2,1.2,2,'crate'],[8,0,-22,2,1.2,1,'crate'],[-12,0,-30,3,1.2,1,'crate'],[9,0,-30,3,1.2,1,'crate'],[-18,0,-2,6,2.5,4,'cont']],
    mid:[[-6,0,-3,12,2.5,6,'cont'],[-3,0,-1.5,6,5,3,'cont']],dens:[[-5,-13.5]],lamps:[[-5,2.6,-13.5,.3,5],[5,2.6,13.5,.3,5]],pads:[[-12.5,-20,-8.5,5,-8.5],[10.5,-20,14.5,5,-15.5]],
-   items:[['launch',0,0,20,true]],both:[['rapid',0,-20.5,12],['close',-5,-15.5,12],['sniper',14.5,-13.5,16],['side',-19.5,-20.5,10],['nade',18.5,-15.5,14],['melee',-11.5,-11.5,14],['ar',7.5,-12.5,30],['hp3',-9,.5,45],
+   items:[['launch',0,0,20,true]],both:[['rapid',0,-20.5,12],['close',-5,-15.5,12],['sniper',14.5,-13.5,16],['side',-19.5,-20.5,10],['nade',18.5,-15.5,14],['melee',-11.5,-11.5,14],['hp3',-9,.5,45],
     ['hp1',11.5,-21.5,8],['hp1',-20.5,-11.5,8],['hp1',1,-8.5,8],['hp',-5,-10.5,14],['am',17.5,-20.5,12],['am',-15.5,-20.5,12],['am',-15.5,-4.5,12],['am',8.5,-5.5,12]],
    spawns:[[-20,-29],[-8,-30],[0,-29],[7,-28],[15,-29],[21,-28],[-15,-28]]};
  },
@@ -651,7 +650,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
     [-25,0,-23,4,2.5,3,'cabin'],[8,0,-22,3,1.2,1,'crate'],[-12,0,-22,3,1.2,1,'crate'],[21,0,-23,4,2.5,3,'cabin']],
    mid:[[-6,0,-6,12,1.5,12,'deck'],[-5,6,-5,10,6.4,10,'deck'],[-1.3,6.4,-1.3,2.6,12,2.6,'funnel'],[-1,0,-2,2,3,4,'ev',1.5]],dens:[[-9,-8.5]],pads:[[-8.5,-21.5,-3.5,6.4,-3.5]],
    zones:[{n:'A',x:-21,y:0,z:0},{n:'B',x:0,y:1.5,z:0},{n:'C',x:21,y:0,z:0}],
-   items:[],both:[['launch',2.5,-2.5,18,true],['rapid',0,-16.5,14],['rapid',-20.5,-6.5,12],['sniper',-8.5,-11.5,16],['side',-16.5,-10.5,10],['nade',18.5,-7.5,14],['melee',24.5,-10.5,14],['close',-10.5,-3.5,12],['ar',-31.5,.5,30],['hp3',10.5,.5,45],
+   items:[],both:[['launch',2.5,-2.5,18,true],['rapid',0,-16.5,14],['rapid',-20.5,-6.5,12],['sniper',-8.5,-11.5,16],['side',-16.5,-10.5,10],['nade',18.5,-7.5,14],['melee',24.5,-10.5,14],['close',-10.5,-3.5,12],['hp3',10.5,.5,45],
     ['hp1',-18.5,-16.5,8],['hp1',17.5,-16.5,8],['hp1',-25.5,-5.5,8],['hp',8.5,-11.5,14],['am',-3.5,-9.5,12],['am',24.5,-4.5,12],['am',-24.5,3.5,12],['am',0,-22.5,12]],
    spawns:[[-20,-22],[-15,-23],[-5,-21],[3,-23],[13,-21],[18,-22],[-23,-20]]};
  },
@@ -663,7 +662,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
     ...[[-20,-25],[-16,-21],[-21,-17],[-14,-15],[-19,-12],[-23,-21],[-17,-28],[-12,-26],[-22,-8],[-16,-7],[-9,-16],[12,-19],[4,-13]].map(([x,z])=>[x,0,z,1,9,1,'tree']),
     [-12,0,-12,5,2.5,3,'rock'],[6,0,-12,5,1.5,3,'rock'],[-8,0,-21,3,1.2,2,'rock'],[-9,0,-3,2,1.2,2,'icy'],[6,0,-6,2,2,2,'icy']],
    mid:[[-4,0,-3,2.5,3,6,'icy'],[1.5,0,-3,2.5,3,6,'icy'],[-1.5,2.4,-3,3,3.4,6,'icy']],dens:[[.5,.5],[4,-19.5]],ways:[[[-18,-22],[-18,0],[-19.5,17]],[[19.5,-17],[18,0],[18,22]],[],[]],lamps:[],pads:[[9.5,-28.5,19.5,3,-20.5]],flags:[{x:0,y:0,z:-39},{x:0,y:0,z:39}],
-   items:[['hp3',0,0,40]],both:[['rapid',-7,-27.5,12],['launch',2.5,-19.5,18,true],['sniper',18.5,-22.5,16],['side',-9.5,-33.5,10],['side',13.5,-5.5,10],['nade',8.5,-32.5,14],['melee',-20.5,-20.5,14],['close',6,-19.5,12],['ar',21.5,-10.5,30],['rapid',-13.5,-9.5,20],
+   items:[['hp3',0,0,40]],both:[['rapid',-7,-27.5,12],['launch',2.5,-19.5,18,true],['sniper',18.5,-22.5,16],['side',-9.5,-33.5,10],['side',13.5,-5.5,10],['nade',8.5,-32.5,14],['melee',-20.5,-20.5,14],['close',6,-19.5,12],['rapid',-13.5,-9.5,20],
     ['hp1',-10.5,-29.5,8],['hp1',-3.5,-20.5,8],['hp1',-18.5,-15.5,8],['hp',10.5,-41.5,14],['am',-11.5,-37.5,12],['am',13.5,-24.5,12],['am',-8.5,-5.5,12],['am',5.5,-9.5,12],['am',12.5,-29.5,12]],
    spawns:[[-10,-42],[7,-43],[-6,-39],[4,-38],[10,-41],[-12,-34],[0,-33]]};
  },
@@ -673,7 +672,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
     [-15,0,-15,6,3,.5,'hut'],[-15,0,-14.5,.5,3,5.5,'hut'],[-9.5,0,-14.5,.5,3,2,'hut'],[-9.5,0,-10.5,.5,3,1.5,'hut'],[-14.5,0,-9.5,2,3,.5,'hut'],[-10.5,0,-9.5,1,3,.5,'hut'],[-15,3,-15,6,3.4,6,'hut'],[-15,3.4,-15,.5,4.4,6,'hut'],[-14.5,3.4,-15,5.5,4.4,.5,'hut'],
     [-6,0,-16,3,1.2,2,'ups'],[-2,0,-13,2,2.2,4,'ups'],[-7,0,-7,2,1.2,3,'ups'],[1,0,-7,3,1.2,1,'ups'],[2,0,-15,1,1.2,2,'ups'],[-16,0,-5,1.2,2.2,2,'ups']],
    mid:[],dens:[[-12,-12]],lamps:[[-12.2,3,-12.2,2.4,.3],[12.2,3,12.2,2.4,.3]],pads:[[3.8,-11.5,12,3,-10],[10.9,-12.8,-12,3.4,-12]],
-   items:[['hp3',0,0,35]],both:[['rapid',-5,-10.5,12],['close',-12.5,-12.5,12],['launch',-12,-10.8,20,true],['sniper',15.5,-12.5,16],['side',3.5,-3.5,10],['melee',-12.5,-5.5,14],['nade',-7.5,-14.5,14],['ar',13.5,-.5,30],
+   items:[['hp3',0,0,35]],both:[['rapid',-5,-10.5,12],['close',-12.5,-12.5,12],['launch',-12,-10.8,20,true],['sniper',15.5,-12.5,16],['side',3.5,-3.5,10],['melee',-12.5,-5.5,14],['nade',-7.5,-14.5,14],
     ['hp1',-8.5,-3.5,8],['hp1',1.5,-10.5,8],['hp',15.5,-7.5,14],['am',-3.5,-4.5,10],['am',-10.5,-16,10],['am',13.5,-4.5,10]],
    spawns:[[-16,-16],[3,-14],[-4,-9],[-15,-7],[15,-11],[-9,-7],[3,-5]]};
  },
@@ -683,7 +682,7 @@ for(let i=0;i<5;i++)half.push([-38,0,9+i,6,2.5-.5*i,1],[-8,0,-8-i,5,2.5-.5*i,1])
     ...flight(-25,-10,3,'n',6,0,'grate'),...flight(18,-10,3,'n',6,0,'grate'),
     [-16,0,-11,5,3,5,'gen'],[5,0,-11,5,3,5,'gen'],[-4,0,-9,3,1.2,1,'crate'],[-20,3.5,-17,2,4.7,1,'crate'],[14,3.5,-17,2,4.7,1,'crate'],[12,0,-6,2,1.2,2,'crate'],[-22,0,-6,2,1.2,2,'crate'],[22,0,-5,3,2,1,'crate'],[-8,0,-5,1,8,1,'post'],[10,0,-5,1,8,1,'post']],
    mid:[[-2,0,-1.5,4,4.5,3,'gen']],dens:[[.5,-18],[.5,-18]],lamps:[[-3,3.1,-18,3,.3],[3,3.1,-18,3,.3],[-3,3.1,18,3,.3],[3,3.1,18,3,.3]],pads:[[-9.5,-13.5,-1,4.5,-1.1],[24.5,-7.5,24.5,3.5,-17.5]],
-   items:[['launch',0,0,22,true]],both:[['hp3',3.8,-1.5,45],['rapid',.5,-12.5,12],['close',-5.5,-18.5,12],['sniper',-23.5,-18.5,16],['side',11.5,-18.5,10],['nade',-18,1,14],['melee',15.5,-12.5,14],['ar',5.5,-18.5,30],
+   items:[['launch',0,0,22,true]],both:[['hp3',3.8,-1.5,45],['rapid',.5,-12.5,12],['close',-5.5,-18.5,12],['sniper',-23.5,-18.5,16],['side',11.5,-18.5,10],['nade',-18,1,14],['melee',15.5,-12.5,14],
     ['hp1',-12.5,-4.5,8],['hp1',2.5,-6.5,8],['hp1',23.5,-13.5,8],['hp',-12.5,-18.5,14],['am',-19.5,-13.5,12],['am',7.5,-4.5,12],['am',18.5,-5.5,12],['am',-.5,-18.5,12]],
    spawns:[[-22,-4],[-15,-14],[-6,-12],[2,-10],[12,-9],[22,-12],[-12,-18]]};
  },
@@ -742,7 +741,7 @@ function ability(o,wx,wz){ // Shift. The jetpack lives in move()
   o.abT=q.cd;return true;
 }
 function soak(o,d,p){ // returns the damage that gets past a raised shield
-  if(!(o.sh>0)){if(o.ar>0&&d<400){const a=Math.min(o.ar,d/2);o.ar-=a;d-=a;if(!(o.ar>.01)){o.ar=0;spray(o.x,o.y+1.6,o.z,'#ff5b4d',14,4);snd(700,120,.16,'square',.12,o===me?null:o)}}return d} // the surge protector only works while no shield is up
+  if(!(o.sh>0))return d;
   o.shHp-=d;snd(900,500,.1,'sine',.12,o===me?null:o);
   if(o.shHp>0)return 0;o.sh=0;spray(o.x,o.y+1.2,o.z,'#3dffd8',30,6);return -o.shHp;
 }
@@ -1285,16 +1284,6 @@ function rig(o,make){
   for(const [k,i] of r.limbs)o[k]=Array.isArray(i)?i.map(n=>all[n]):all[i];return g;
 }
 const charger=o=>rig(o,cabinet);
-function guard(n,k){ // a surge protector: five modules on a rail. n: how many of its windows are still green
-  const g=(RIGS['guard'+n]??=(()=>{const q=new THREE.Group;q.add(box(.74,.5,.3,mats.slat),box(.76,.26,.36,mats.shell,0,0,.02),box(.66,.06,.33,mats.brass,0,.2,.01),box(.66,.06,.33,mats.brass,0,-.2,.01),box(.84,.08,.05,mats.steel,0,0,-.17));
-    for(let i=0;i<5;i++)q.add(box(.09,.12,.02,i<n?mats.lime:mats.core,(i-2)*.14,0,.21));melt(q);return q})()).clone(true);
-  for(const q of g.children)q.material=q.userData.lit?mats.skinLit:mats.skin;g.scale.setScalar(k);return g;
-}
-function wear(o){ // it sits on top of the charger, where everybody sees how much is left
-  const n=Math.ceil((o.ar||0)/10),u=o.mesh.userData;if((u.worn||0)===n)return;if(u.guard)o.top.remove(u.guard);u.worn=n;u.guard=null;
-  if(n){const q=u.guard=guard(n,.42);q.position.y=mod(o).h/2+.105;q.rotation.y=Math.PI;o.top.add(q)}
-  const l=o.mesh.children.find(q=>q.isSprite);if(l)l.position.y=mod(o).top+(n?.44:.35); // the name makes room
-}
 let blobs=null;const blobM=new THREE.Matrix4,blobC=new THREE.Color;
 function groundShadows(){ // a soft dark disc under everybody, smaller and fainter the higher they are. One draw call for all
   if(!blobs){const k=document.createElement('canvas');k.width=k.height=64;const c=k.getContext('2d'),q=c.createRadialGradient(32,32,4,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.45,'#bbb');q.addColorStop(1,'#000');c.fillStyle=q;c.fillRect(0,0,64,64);const e=new THREE.PlaneGeometry(1,1);e.rotateX(-Math.PI/2);
@@ -1628,7 +1617,6 @@ function build(){
   itemMesh=ITEMS.map(i=>{const q=new THREE.Group;
     if(i.t==='hp1'){q.add(box(.36,.36,.36,mats.bone),box(.38,.24,.09,mats.red),box(.38,.09,.24,mats.red),box(.24,.09,.38,mats.red),box(.09,.24,.38,mats.red),box(.24,.38,.09,mats.red),box(.09,.38,.24,mats.red))}
     else if(i.t==='hp3'){q.add(box(1,.72,.62,mats.red),box(1.02,.1,.64,mats.bone,0,.2,0),box(.5,.15,.66,mats.bone,0,-.08,0),box(.15,.46,.66,mats.bone,0,-.08,0),box(.5,.08,.1,mats.dark,0,.5,0),box(.08,.16,.1,mats.dark,-.22,.43,0),box(.08,.16,.1,mats.dark,.22,.43,0))}
-    else if(i.t==='ar')q.add(guard(5,1.5));
     else if(i.t==='hp')q.add(box(.6,.6,.6,mats.bone),box(.62,.42,.14,mats.red),box(.62,.14,.42,mats.red),box(.42,.14,.62,mats.red),box(.14,.42,.62,mats.red),box(.42,.62,.14,mats.red),box(.14,.62,.42,mats.red));
     else if(i.t==='am'){q.add(box(.75,.42,.45,mats.olive),box(.78,.08,.48,mats.dark,0,.12,0));for(const x of [-.22,0,.22]){const s=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.3,8),mats.brass);s.position.set(x,.32,0);q.add(s)}}
     else q.shown=-1; // the weapon itself follows in draw(), it is another one each time
@@ -1770,7 +1758,7 @@ function labStep(dt){
 function place(o){
   const foes=[...F.values(),...(on?[me]:[])].filter(q=>q!==o&&q.al&&!(TEAM&&q.c===o.c)),far=s=>foes.length?Math.min(24,...foes.map(q=>Math.hypot(q.x-s[0],q.z-s[1])))+rnd(0,5):Math.random();
   const s=SPAWNS.filter((_,i)=>!TEAM||i%2===team(o)).map(s=>[far(s),s]).sort((a,b)=>b[0]-a[0])[0][1];
-  oldSelf(o);Object.assign(o,{x:s[0]+.5,z:s[1]+.5,vx:0,vy:0,vz:0,hp:mod(o).hp,al:1,inv:1.5,cool:.3,spin:0,abT:0,sh:0,ar:0,leash:null,snare:'',lash:null,shock:0,tase:null,stab:-9,lunge:0,flung:null,...calm(),fuel:FUEL,jetKey:false,ground:false,yaw:Math.atan2(s[0],s[1])});o.y=topAt(o.x,o.z);o.lane=undefined;kit(o);
+  oldSelf(o);Object.assign(o,{x:s[0]+.5,z:s[1]+.5,vx:0,vy:0,vz:0,hp:mod(o).hp,al:1,inv:1.5,cool:.3,spin:0,abT:0,sh:0,leash:null,snare:'',lash:null,shock:0,tase:null,stab:-9,lunge:0,flung:null,...calm(),fuel:FUEL,jetKey:false,ground:false,yaw:Math.atan2(s[0],s[1])});o.y=topAt(o.x,o.z);o.lane=undefined;kit(o);
 }
 const calm=()=>({rod:null,halt:0,haltOff:0,noAb:0,earn:null,owe:null,offlineT:0,offT:0,trip:0,tripOff:0,upd:0,updOff:0,updBy:'',rev:0,news:null,hack:null,hackOff:0,turned:0,turnBy:'',bar:null,denied:0,swipe:null,rest:null,wary:undefined,cord:null,cordOff:0,bank:0,tap:0,glare:0,virus:null,live:null,volt:0,voltT:0,voltBy:'',full:null,poles:[],stun:0,stunOff:0,touch:false}); // nothing electric going on, and no virus
 function spawnMe(){streak=0;watch=null;watched=picking=false;place(me);me.pitch=0;me.eye=me.y+eyeOf(me);me.prevW=0;if(LAB)me.yaw=Math.PI}
@@ -2986,8 +2974,8 @@ function restock(){for(const i of ITEMS){i.back=0;if(i.k>=0)stock(i)}}
 restock();
 const ofType=(o,k)=>TYPES[k].w.find(w=>o.own[w]),fate=(o,i)=>o.own[i.w]?o.ammo[i.w]<GUNS[i.w].max?'ammo':'none':ofType(o,i.k)===undefined?'new':'swap'; // what walking over a weapon would do
 const DEN=GUNS.map((_,w)=>w).filter(w=>['melee','close'].includes(KINDS[typeOf(w)])&&w!==9); // weapons for tight places
-const PACK={hp1:15,hp:35,hp3:100},GUARD=50,TAKEN={hp1:'small health pack',hp:'medium health pack',hp3:'big health pack',ar:'surge protector'}; // PACK: health it gives. GUARD: damage a surge protector takes, half of every hit
-const wants=(o,i)=>{if(!unlocked(i))return false;if(PACK[i.t])return o.hp<mod(o).hp;if(i.t==='ar')return !((o.ar||0)>=GUARD);if(i.t==='am')return o.own.some((v,w)=>v&&w&&!GUNS[w].solo&&o.ammo[w]<GUNS[w].max);
+const PACK={hp1:15,hp:35,hp3:100},TAKEN={hp1:'small health pack',hp:'medium health pack',hp3:'big health pack'}; // PACK: health it gives
+const wants=(o,i)=>{if(!unlocked(i))return false;if(PACK[i.t])return o.hp<mod(o).hp;if(i.t==='am')return o.own.some((v,w)=>v&&w&&!GUNS[w].solo&&o.ammo[w]<GUNS[w].max);
   const q=fate(o,i),h=ofType(o,i.k);return q==='swap'?!o.bot||rank(i.w)>rank(h)||o.ammo[h]<GUNS[h].max*.2:q!=='none'}; // bots only change to something better
 function grab(o,id){
   if(!o.al)return;const T=now();
@@ -2995,7 +2983,6 @@ function grab(o,id){
   ITEMS.forEach((i,n)=>{
     if(i.back>T||Math.abs(o.y-i.y)>1.2||Math.hypot(o.x-i.x,o.z-i.z)>1.1||!wants(o,i))return;
     if(PACK[i.t])o.hp=Math.min(mod(o).hp,o.hp+PACK[i.t]);
-    else if(i.t==='ar'){o.ar=GUARD;if(o===me&&!me.knows){me.knows=true;note={t:now(),m:'Surge protector: takes half of every hit until it is used up'}}}
     else if(i.t==='am')o.own.forEach((v,w)=>{if(v&&w&&!GUNS[w].solo)o.ammo[w]=Math.min(GUNS[w].max,o.ammo[w]+Math.ceil(GUNS[w].max*.4))});
     else{const w=i.w,fresh=!o.own[w],old=fresh?ofType(o,i.k):undefined;if(fresh)swapped(id,w,old);if(old!==undefined){o.own[old]=false;o.ammo[old]=0} // one of each type: the old one is gone
       o.own[w]=true;o.ammo[w]=Math.min(GUNS[w].max,o.ammo[w]+Math.ceil(GUNS[w].max*.6));if(o===me){if(fresh&&(old===me.w||rank(w)>rank(me.w)))pick(w)}else if(o.w===old)o.w=w}
@@ -3121,7 +3108,7 @@ function drop(id){const o=F.get(id);if(o?.mesh)toss(o.mesh);F.delete(id)}
 let tick=0,sendT=0,crew=[],ahead=null; // crew: ids of everyone else in the room, ahead: the player whose round and mode count
 function send(){
   if(!room)return;
-  const P=o=>[r2(o.x),r2(o.y),r2(o.z),r2(o.vx),r2(o.vy),r2(o.vz),r2(wrap(o.yaw)),r2(o.pitch),Math.ceil(o.hp),o.al,o.w,o.k,o.ds,o.by,(o.sh>0?1:0)+(o.lase?2:0)+4*Math.ceil((o.ar||0)/10)];
+  const P=o=>[r2(o.x),r2(o.y),r2(o.z),r2(o.vx),r2(o.vy),r2(o.vz),r2(wrap(o.yaw)),r2(o.pitch),Math.ceil(o.hp),o.al,o.w,o.k,o.ds,o.by,(o.sh>0?1:0)+(o.lase?2:0)];
   room.presence(on&&!LAB?{on:1,n:me.name,c:me.c,m:me.m,rd:round,q:[...P(me),me.vote||0,LIST.indexOf(MODE),off],s:me.s,p:me.p,h:me.h,t:++tick%1e6,g:host?{n:chosen,w:ITEMS.map(i=>i.k<0?'-':i.w.toString(36)).join(''),...(TEAM||COOP?{m:packMatch()}:{}),...(COOP?{z:horde().map(([id,o])=>[+id.slice(3),o.m,r2(o.x),r2(o.y),r2(o.z),r2(o.yaw),Math.ceil(o.hp),o.al,o.ds,o.by,o.mal||0,...(o.m===PUMP?[o.hp0]:[])])}:{}),s:H.s,p:H.p,b:[...F].filter(([id,o])=>o.bot&&!isZ(id)).map(([id,o])=>[+id.slice(3),o.c,o.m,...P(o)])}:null}
     :{on:null,q:null,s:null,p:null,h:null,g:null,n:me.name,c:me.c,m:me.m}).catch(()=>{});
 }
@@ -3129,7 +3116,7 @@ function take(id,o,q,fresh){ // copy a fighter's shared state
   const was=o.al;if(q[9]&&!was)Object.assign(o,calm());o.tx=num(q[0],-SX,SX);o.ty=num(q[1],0,40);o.tz=num(q[2],-SZ,SZ);o.vx=num(q[3],-60,60);o.vy=num(q[4],-60,60);o.vz=num(q[5],-60,60);o.tyaw=num(q[6],-4,4);o.pitch=num(q[7],-1.6,1.6);
   o.hp=num(q[8],0,1e5);o.al=q[9]?1:0;o.w=num(q[10],0,GUNS.length-1)|0;o.k=num(q[11],-99,99)|0;o.at=now();
   if(fresh||(o.al&&!was)||Math.hypot(o.tx-o.x,o.ty-o.y,o.tz-o.z)>7){o.x=o.tx;o.y=o.ty;o.z=o.tz;o.yaw=o.tyaw}
-  const ds=num(q[12],0,1e6),by=typeof q[13]==='string'?q[13]:'';if(!fresh&&ds>o.ds)died(id,o,by);o.ds=ds;o.by=by;{const v=num(q[14],0,23)|0;o.sh=v&1;o.lase=!!(v&2);o.ar=(v>>2)*10}
+  const ds=num(q[12],0,1e6),by=typeof q[13]==='string'?q[13]:'';if(!fresh&&ds>o.ds)died(id,o,by);o.ds=ds;o.by=by;{const v=num(q[14],0,3)|0;o.sh=v&1;o.lase=!!(v&2)}
 }
 const news=(list,seen,n,fn)=>{const L=arr(list,n).filter(Array.isArray);let m=seen??0;for(const e of L){const i=num(e[0],0,1e9);if(seen!==null&&i>seen)fn(e);m=Math.max(m,i)}return m};
 function readPeers(){
@@ -3388,7 +3375,7 @@ function draw(t,dt){
     if(o.m>5){tag(o);hacked(o);(o.m===PUMP?pumpLook:kegLook)(o,t);continue}if(isZombie(o)){tag(o);hacked(o);zombieLook(o,t);o.legs[0].rotation.x=o.mal===1?0:Math.sin(t*5+o.pace*9||t*5)*.5;o.legs[1].rotation.x=-o.legs[0].rotation.x;continue}
     if(o.gunShown!==o.w){o.gunShown=o.w;for(const q of [...o.hold.children]){o.hold.remove(q);q.traverse(m=>m.geometry?.dispose())}if(!LAB)o.hold.add(gun(o.w,true));o.drum=null}
     {const k=o.w===TASER||o.w===EARTH||o.w===STOP?thrust(o):0;o.arm.scale.z=1+.9*k;o.hold.scale.z=1/o.arm.scale.z;o.hold.rotation.z=.75*k;o.top.rotation.x=-.28*k}
-    if(DRUM[o.w]&&o.hold.children[0])animateDrum(o.hold.children[0],o,o.w,dt);wear(o);tag(o);hacked(o);
+    if(DRUM[o.w]&&o.hold.children[0])animateDrum(o.hold.children[0],o,o.w,dt);tag(o);hacked(o);
   }
   for(const o of [...F.values(),me]){ // electricity on somebody
     if(!o.al||o===me&&!on)continue;const top=mod(o).top,r=mod(o).r+.08,any=()=>{const a=rnd(0,6.283);return[o.x+Math.cos(a)*r,o.y+rnd(.15,top*.95),o.z+Math.sin(a)*r]};
@@ -3502,7 +3489,6 @@ function hud(dt){
     text('swap',!i||q==='none'?'':q==='swap'?GUNS[i.w].n+' would replace your '+GUNS[ofType(me,i.k)].n:q==='ammo'?'Ammo for your '+GUNS[i.w].n:GUNS[i.w].n);set('swapC',q==='swap',v=>$('swap').className=v?'old':'')}
   {const o=watch?.o;duo('hp',String(Math.ceil(o?Math.max(0,o.al?o.hp:0):me.hp)),(o?nameOf(watch.id):MODELS[me.m].n)+' health')}duo('ammo',isFinite(me.ammo[me.w])&&!LAB?String(me.ammo[me.w]):'∞',loaded?'Loaded '+loaded+' of 3':me.w===CARD&&me.earn&&now()-me.earn.t<1.3?me.earn.s:me.w===TRAFO&&crates.some(p=>p.by===myId)?'Standing, '+Math.max(1,Math.ceil(crates.find(p=>p.by===myId).hp/TOUGH*100))+'%':me.w===RAIL&&me.spin>0?'Charging '+Math.round(me.spin/GUNS[RAIL].spin*100)+'%':me.lase?'Laser on, power '+Math.round(me.focus/FOCUS*100)+'%':me.w===SHORT?(nextPole(myId)>0?'Plus':'Minus')+' pole next':me.w===BREAKER&&me.offT>now()&&!unplugged(me)?'Offline again in '+Math.ceil(me.offT-now())+' s':me.w===DRAIN&&me.bank>=1?'Battery '+Math.round(me.bank/BANK*100)+'%':me.w===WHIP&&me.snare?'Caught '+(who(me.snare)?.name||'somebody'):bombs(myId,me.w).length&&GUNS[me.w].stick?GUNS[me.w].n+', '+bombs(myId,me.w).length+' out':GUNS[me.w].n);set('low',(watch?.o||me).hp<30,v=>$('hp').className=v?'low':'');set('tint',COLORS[me.c],v=>$('hud').style.setProperty('--hud',v));
   {const q=mod(me),n=Math.ceil(me.abT||0),k=touchy?'':keyName(bind.abil)+': ';
-    {const p=watch?.o||me;set('spd',p.al?Math.ceil((p.ar||0)/10):0,v=>{$('spd').hidden=!v;[...$('spd').children].forEach((q,i)=>q.classList.toggle('used',i>=v))})}
     text('abilText',me.sh>0?'Shield '+Math.ceil(me.shHp):q.ab==='Jetpack'?k+'Jetpack '+Math.round((me.fuel||0)/FUEL*100)+'%':n?q.ab+' in '+n:k+q.ab+' ready');if(me.noAb>now())text('abilText',q.ab+' stopped, '+Math.ceil(me.noAb-now())+' s');
     bar('abil',me.sh>0?me.shHp/SHIELD:q.ab==='Jetpack'?(me.fuel??FUEL)/FUEL:q.cd?1-(me.abT||0)/q.cd:1);set('glare',me.al?Math.min(.97,Math.min(1,(me.glare||0)*1.15)).toFixed(2):'0',v=>$('glare').style.opacity=v);set('blue',me.stun>now()?'1':me.sh>0?'.4':me.live?(.25+.3*Math.random()).toFixed(1):'0',v=>$('blue').style.opacity=v);text('bDash',q.ab==='Jetpack'?'Jet':q.ab);}
   markT-=dt;set('hit',markT>0?'hit':'',v=>$('cross').className=v);set('aimed',me.ads>.5&&markT<=0,v=>$('cross').style.opacity=v?0:1);set('red',me.red.toFixed(1),v=>$('red').style.opacity=v);

@@ -40,14 +40,14 @@ These are the wishes and verdicts of the people who play the game.[^players] The
 # Rules of the game
 
 - Health lies around in three sizes (`PACK`). The small ones are everywhere, the big one takes long to come back and lies in a tight place, so that it has to be fought for.
-- The surge protector is the armour: it takes half of every hit until it is used up (`GUARD`). It is worth the most to small chargers and the least to the HYC1000, whose shield comes first and takes everything. That is why both can exist side by side.
+- There is no armour. A surge protector that took half of every hit was tried and taken out again, because it upset the balance between the weapons.[^players]
 - Everybody starts with the pistol and the taser. There is no mode in which everybody starts with every weapon; for trying things out there is the weapon test.
 - One weapon per type in the hand. A place on the map always brings the same type, and shows it on the ground, so nobody swaps a weapon they like by accident.
 - Whoever opens a game first may switch weapons off for everybody.
 
 # What is shown
 
-Information is part of the thing itself rather than one more bar on the screen: the price on the petrol pump is its health, the screen of the update gun shows its risk, the laptop shows its commands. A jump pad shows by its shape what it does, as in UberStrike: a round one throws up, a long one with arrows throws far, and the arrows point to where one will land.[^players] The surge protector has five windows that turn from green to red, as on a real one. Its owner has them next to the health, everybody else sees them on top of the charger.
+Information is part of the thing itself rather than one more bar on the screen: the price on the petrol pump is its health, the screen of the update gun shows its risk, the laptop shows its commands. A jump pad shows by its shape what it does, as in UberStrike: a round one throws up, a long one with arrows throws far, and the arrows point to where one will land.[^players]
 
 [^players]: What the players asked for and said after trying it
 [^duels]: Every weapon against a charger with a machine gun, in the open, 200 fights for each distance

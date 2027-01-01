@@ -25,7 +25,7 @@ The last games of a room are the only thing the server itself remembers about a 
 
 So an effect is always an event. `tell()` sends it, and it runs on every page through `shot()`. Each page then changes only the fighters it controls. `DET` is the event for everything that happens to something that is already there; its last number (the head) says what.
 
-The last number in the state of a fighter packs three things: 1 for a raised shield, 2 for the laser sight, and 4 for every window of the surge protector that is still green.
+The last number in the state of a fighter packs two things: 1 for a raised shield and 2 for the laser sight.
 
 # What comes from outside
 
