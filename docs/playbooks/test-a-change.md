@@ -17,10 +17,19 @@ Nobody reviews the code, so a change is done when it has been tried in the real 
 | `python3 tests/check.py` | Documents, doubled names, secrets, whether the scripts can be read | A second |
 | `python3 tests/server_test.py` | The server, and what happens when somebody misuses it | Seconds |
 | `node tests/play.mjs` | Plays every map by itself: errors, broken positions, damage that does not add up | A minute |
+| `node tests/speed.mjs dm,zom` | How long a picture takes on these maps, and whether the graphics chip gets programs in the middle of a fight | Ten seconds a map |
 
 The browser tests need Node 22 and Chrome. They run on a server of their own on this computer and never touch Firebase or the server on the internet.
 
 `play.mjs` is different every time, as the bots are. One run without a problem is not proof for something rare: run it again after changes to shooting, bots or the network.
+
+# Frame rate
+
+`speed.mjs` draws with the graphics chip, in the same views each time. Compare with the version before, in turns and more than once: other programs on the computer change the numbers by half. Most of the time per picture goes into pixels and shadows, then into the number of things that are drawn one by one: join what never moves (`baker()`) and what moves together (`weld()`).
+
+Something that is drawn for the first time with a new kind of material stops the picture for up to a sixth of a second. `warm()` draws one of each kind while the map loads. `speed.mjs` names what is missing there.
+
+**Run no tests while somebody plays on the same computer.** Processor and graphics chip share their power there: one test browser makes the game three to four times slower, also with the lowest priority.
 
 # Playing it yourself
 

@@ -37,10 +37,11 @@ function chrome() {
   throw new Error('no Chrome found, set CHROME to its path');
 }
 
-/** A page in a browser of its own. errors: what went wrong in it. */
-export async function open(url, { width = 1280, height = 720 } = {}) {
+/** A page in a browser of its own. errors: what went wrong in it. gpu: draw with the graphics chip instead of the processor, to measure speed. */
+export async function open(url, { width = 1280, height = 720, gpu = false } = {}) {
+  const drawn = gpu ? [...(process.platform === 'linux' ? ['--use-angle=gl-egl'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const dir = mkdtempSync(join(tmpdir(), 'hyperquake-chrome-'));
-  const p = spawn(chrome(), ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', `--window-size=${width},${height}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const p = spawn(chrome(), ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', ...drawn, '--mute-audio', `--window-size=${width},${height}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   let bye = () => p.kill();
   const close = async () => {
     bye(); await ended(p);
