@@ -1,6 +1,6 @@
 ---
 name: new-version
-description: "Test, commit, push and publish a new version of Hyperquake on our own server. Use when a change is finished, or when somebody says commit, push, upload, deploy, publish, release, put it online or let us try it. Needs no approval, except for main, the public game, and a new server.py."
+description: "Test, commit, push and publish a new version of Hyperquake on our own server. Use when a change is finished, or when somebody says commit, push, upload, deploy, publish, release, put it online or let us try it. Needs no approval, except for main and the public game."
 ---
 
 # Publish a new version
@@ -34,8 +34,6 @@ No question in between. `docs/playbooks/publish-a-version.md` has the background
 6. **Look** a little later, and again after people have played: `python3 server/logs.py --hours 1`. Faults in many pages: upload the version
    before (`git worktree add .scratch/before <commit>`, then `python3 server/deploy.py .scratch/before/public`), then fix it.
 
-If `server/server.py` changed, it has to be put on the server by somebody who can log in there, and the restart ends running games. Prepare
-everything, look in the log whether somebody is playing, and say exactly what is left to do. The new page has to work with the old server
-until then.
+If `server/server.py` changed, install it before the page: `python3 server/install.py`. It tries the program out on the server, stops if somebody is playing, and takes it back if it does not run. Somebody is there: upload the page if it works with the old server too, and install later. Only with `--now` if the people said so. No login: the network here may not let SSH through, so say that it is left to do.
 
 At the end say what is new for the players and where they can try it. The address of the server is for the chat, not for the repository.

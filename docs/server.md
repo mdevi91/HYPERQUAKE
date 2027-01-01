@@ -28,10 +28,11 @@ sources:
 | See what happened or went wrong, or who is playing right now | `python3 server/logs.py` | `server-logs` |
 | See how weapons and waves are doing | `python3 server/stats.py` | `balance` |
 | Put a new version of the page online | `python3 server/deploy.py` | `new-version` |
+| Put a new `server/server.py` there | `python3 server/install.py` | `new-version` |
 
-The key and the address are in `~/.config/hyperquake/`, on the computer of whoever runs the server. **Neither belongs into the repository, which is public.** On a computer without them these three commands do not work, and nothing else is missing.
+The key and the address are in `~/.config/hyperquake/`, on the computer of whoever runs the server. **Neither belongs into the repository, which is public.** On a computer without them these commands do not work, and nothing else is missing. `install.py` also needs the SSH key `~/.ssh/hyperquake`.
 
-`server/server.py` itself cannot be replaced by an upload, so that a stolen key cannot take over the computer. A new one needs a login on the server and a restart, which ends running games.
+`server/server.py` itself cannot be replaced by an upload, so that a stolen key cannot take over the computer. It goes there over SSH, with a key of its own. That one is a login as root, and the computer does other things too: use it for `install.py` and for looking, and leave everything outside `/opt/hyperquake` alone.
 
 # When somebody cannot open it
 

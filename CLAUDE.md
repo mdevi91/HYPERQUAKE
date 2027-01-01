@@ -13,7 +13,7 @@ is new and how to try it. None of this needs a question:
 - changing any file in this repository, also large changes
 - committing, and pushing to any branch except `main`
 - opening a pull request as a draft, and keeping it up to date
-- putting a tested version of the page on our own server with `python3 server/deploy.py`
+- putting a tested version on our own server: the page with `python3 server/deploy.py`, the server program with `python3 server/install.py`
 - reading the server's log and statistics
 
 When a request leaves something open, take what fits [docs/design.md](docs/design.md) best, build it, and say what you chose. A version
@@ -23,7 +23,7 @@ Four things are not yours to do. Do everything around them, then say what is lef
 
 - **`main` and the public game** belong to the owner of the repository. Never push to `main`, never merge into it, never publish to
   Firebase.
-- **Logins and secrets** are typed and stored by people, such as the login on the server for a new `server/server.py`.
+- **Logins and secrets** are typed and stored by people. The SSH key for our server is for `server/install.py` and for looking, not for changing anything else there.
 - **Work of others**: no force push, and no deleting of branches, files or data that you did not make.
 - **Anything that costs money**, or that goes to people or services outside this project.
 

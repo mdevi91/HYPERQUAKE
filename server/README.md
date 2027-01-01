@@ -8,6 +8,7 @@ The game without Firebase: `server.py` serves the page and passes the players' s
 | `net.js` | takes the place of `public/net.js`, same interface, talks to `server.py` |
 | `hyperquake.service` | runs it with systemd at port 80, as a user without rights |
 | `deploy.py` | uploads a new version of the game, without a login on the server |
+| `install.py` | puts a new `server.py` there over SSH, and takes it back if it does not run |
 | `stats.py` | fetches what the players did with the weapons and the waves, and sums it up |
 | `logs.py` | fetches what happened on the server, and shows what went wrong |
 
@@ -22,11 +23,22 @@ The game without Firebase: `server.py` serves the page and passes the players' s
 
     python3 server/deploy.py
 
-This sends what is in `public/`. The server takes only packages signed with the key, each one once, and only the page, `net.js` and sounds. A new `server.py` has to be put there by hand.
+This sends what is in `public/`. The server takes only packages signed with the key, each one once, and only the page, `net.js` and sounds. 
 
 Nothing restarts: matches go on, a page loads the new version as soon as its player is in the menu, and until then old and new pages play in rooms of their own.
 
 In a pipeline, `DEPLOY_KEY` holds the key itself and `DEPLOY_URL` the address.
+
+## A new server program
+
+    python3 server/install.py
+
+needs SSH to the server without a password. Once, on your own computer:
+
+    ssh-keygen -t ed25519 -f ~/.ssh/hyperquake
+    ssh-copy-id -i ~/.ssh/hyperquake.pub root@my-server
+
+It runs the tests on the server, looks that nobody is there, installs `server.py` and `hyperquake.service`, and restarts. The restart ends running games. If the new program does not run, the one before comes back.
 
 ## Statistics for balancing
 
