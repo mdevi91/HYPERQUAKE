@@ -18,7 +18,7 @@ There is no game logic on a server. Every page sends the state of what it contro
 |---|---|
 | Whether a shot hit | The page of whoever fired |
 | How much health somebody loses, and what an effect does to them | The page that controls them |
-| Bots, Teslas, the boss, waves, score, pickups | One page, `host`. If it goes, another takes over in `lead()` |
+| Bots, Teslas, the boss, waves, score, everybody's points, pickups | One page, `host`. If it goes, another takes over in `lead()` |
 | Mode, and which weapons are on | The page whose game is the furthest (`ahead`), so whoever joins plays by the rules that are there |
 
 The last games of a room are the only thing the server itself remembers about a game: the page that runs the bots sends `game` at the end, the server adds the time and gives everybody in the room the last five. The public game has no such server: there each page remembers the ones it ran the bots for.

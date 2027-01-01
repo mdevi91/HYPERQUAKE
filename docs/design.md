@@ -3,7 +3,7 @@ type: Guideline
 title: Design
 description: "What fits the game and what the players have turned down, in their own terms."
 tags: [design, balance, taste]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:45:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T21:10:00Z" }
 sources:
   - { id: players, resource: "conversations with the people who play and build the game, 30 December 2026 to 1 January 2027", title: "What the players asked for and said after trying it" }
   - { id: duels, resource: "simulated duels in the real game code, 1 January 2027", title: "Every weapon against a charger with a machine gun, in the open, 200 fights for each distance" }
@@ -44,6 +44,7 @@ These are the wishes and verdicts of the people who play the game.[^players] The
 - Everybody starts with the pistol and the taser. There is no mode in which everybody starts with every weapon; for trying things out there is the weapon test.
 - One weapon per type in the hand. A place on the map always brings the same type, and shows it on the ground, so nobody swaps a weapon they like by accident.
 - Whoever opens a game first may switch weapons off for everybody.
+- **The list of players shows who did something for the goal**, not only who shot best.[^players] In a deathmatch frags are the goal, everywhere else there are points (`WORTH`): 10 for a frag, more if it happened at a car or hit whoever carried the generator, and points for charging, for taking, saving and bringing home the generator. Bringing it home is worth five frags. In Zombies everybody gets their share of the health they took off a Tesla, so a big one is worth more than the small ones one could have shot with the same ammo, and the last shot takes nothing away from the others.[^players]
 
 # What is shown
 

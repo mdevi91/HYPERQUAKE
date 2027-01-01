@@ -123,6 +123,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #frag{position:absolute;left:12px;right:12px;top:62%;text-align:center;font:400 clamp(20px,3vw,28px)/1.25 Roboto,sans-serif;color:#81fe99;white-space:pre-line;text-shadow:0 2px 3px #000,0 0 3px #000,0 0 8px #000}
 #frag::first-line{color:#fff}
+#gain{position:absolute;left:calc(50% + 34px);top:calc(50% + 26px);font:500 17px/1.2 Roboto,sans-serif;color:var(--gold);text-shadow:0 1px 2px #000,0 0 5px #000;white-space:nowrap}
 #swap{position:absolute;left:50%;bottom:148px;transform:translateX(-50%);padding:4px 14px;border-radius:4px;background:#232323d9;color:#fff;text-align:center;font-size:16px}#swap:empty,#state:empty,#virus:empty{display:none}#states{position:absolute;left:50%;top:56%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:90vw}#virus{padding:4px 14px;border-radius:4px;background:#0b0710e6;box-shadow:inset 0 0 0 1px #a336f0;color:#e2b8ff;text-align:center;font:700 18px/1.35 ui-monospace,Consolas,monospace}#state{padding:4px 14px;border-radius:4px;background:#232323d9;color:#ffe14d;text-align:center;font-size:20px;width:max-content;max-width:90vw}#swap.old{color:#ffc163}
 #chat{position:absolute;left:14px;bottom:206px;width:min(380px,calc(100% - 40px))}
 #lines{margin:0 0 6px;padding:0;list-style:none;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
@@ -153,7 +154,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 #score table{flex:1;width:100%;border-collapse:collapse;background:#424242f2;font-size:16px;table-layout:fixed}
 #score th{padding:7px 12px;text-align:left;background:linear-gradient(color-mix(in srgb,var(--c) 85%,#fff),color-mix(in srgb,var(--c) 55%,#000));font-weight:600}
 #score td{padding:5px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#score tr :last-child{text-align:right;width:74px}
+#score tr>:not(:first-child){text-align:right;width:74px}
 #score .me td{color:var(--gold);background:#ffffff14}
 #score small{font-size:14px;opacity:.75;margin-left:8px}
 #touch{display:none}
@@ -236,7 +237,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
   <div id="blue"></div><div id="red"></div><div id="bug"></div><div id="crash"></div><div id="dark"></div><div id="patch" hidden><b>Software update</b><p></p><i></i></div><div id="glare"></div><div id="cross"></div><ul id="feed"></ul><canvas id="map" role="img" aria-label="Minimap"></canvas>
   <div id="tools"><button id="talk">Chat</button><button id="scoresBtn">Scores</button><button id="menuBtn">Menu</button></div>
   <div id="goal" hidden><b id="sr">0</b><div id="mid"></div><b id="sb">0</b><div id="note" role="status"></div></div>
-  <div id="frag" role="status"></div><div id="swap" role="status"></div><div id="states"><div id="state" role="status"></div><div id="virus" role="status"></div></div>
+  <div id="frag" role="status"></div><div id="gain"></div><div id="swap" role="status"></div><div id="states"><div id="state" role="status"></div><div id="virus" role="status"></div></div>
   <div id="chat"><ul id="lines"></ul><input id="say" maxlength="120" autocomplete="off" enterkeyhint="send" aria-label="Chat message" placeholder="Enter sends, Esc cancels" hidden></div>
   <div id="life"><div id="hp"></div><div id="abil"><span id="abilText"></span></div></div>
   <div id="rank"><div id="frags">0</div><dl><dt id="dtA">Rank</dt><dd id="place"></dd><dt id="dtB">Spread</dt><dd id="spread"></dd></dl></div>
@@ -389,7 +390,7 @@ const ALT=[{rate:.13,sp:.06,roll:1},{rate:.065,sp:.08,roll:1},{zoom:55,sp:.009},
  {zoom:30},{det:1},{rate:.9,down:1},{rate:.65,fan:5},{zoom:24,sp:0,lase:1},{rate:1.6,white:1},{det:1},{lasso:1},{det:1},{det:1},{rate:1,sp:.004,cost:15,fast:1},{det:1},{rate:1,drop:1},{det:1},{det:1},{det:1},{zoom:30},{det:1},{det:1},{det:1},{det:1},{det:1}];
 // ---------- room and mode: the part after # picks the room. The mode belongs to the room: whoever plays there decides it, then votes do ----------
 const hash=()=>{const h=location.hash,m=/^#(tdm|dom|ctf)(?:-([a-z0-9]{1,9}))?$/.exec(h);return m?[m[1],m[2]||'']:['dm',/^#[a-z0-9]{1,12}$/.test(h)?h.slice(1):'']}; // links like #ctf-code are from an older version
-const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w10').slice(-12);let MODE,KIND,TEAM,COOP,LAB; // w10: pages with other weapons or maps must not meet in one room, so count this up whenever GUNS, MAPS or the messages change
+const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w11').slice(-12);let MODE,KIND,TEAM,COOP,LAB; // w11: pages with other weapons or maps must not meet in one room, so count this up whenever GUNS, MAPS or the messages change
 const MODES={
  dm:{n:'Deathmatch',map:'Parking lot',goal:15,how:'Everyone for themselves. First to 15 frags wins.'},
  tdm:{n:'Team deathmatch',map:'Garage',goal:30,kills:1,how:'Red against blue in an underground garage. First team to 30 frags wins.'},
@@ -1935,7 +1936,7 @@ function died(id,o,by){
   spray(o.x,o.y+1,o.z,COLORS[o.c],40,7);spray(o.x,o.y+1,o.z,'#b3151a',30,6);snd(400,60,.5,'sawtooth',.12,o===me?null:o);
   if(isZ(id));else if(by===id||!by)feed.push([now(),nameOf(id)+' '+endedBy(o)[0]]);else feed.push([now(),nameOf(by)+' fragged '+nameOf(id)]);if(feed.length>5)feed.shift();
   if(o.m===PUMP)pumpFalls(o);
-  if(winner)return;fell(id,by);if(by===id)return;
+  if(winner)return;fell(id,by);if(host&&TEAM)fragPoints(id,o,by);if(by===id)return;
   if(host&&MODES[MODE].kills&&G.r===round&&G.w<0&&who(by)&&!ally(by,id))G.s[team(who(by))]++;
   if(by===myId&&on){me.k++;if(!isZ(id)&&!LAB)fragged(nameOf(id));snd(500,1000,.18,'square',.06)}else if(host&&isBot(by)){const b=F.get(by);if(b)b.k++}
 }
@@ -1947,7 +1948,7 @@ function hurtMe(d,by){
 }
 function hurtBot(o,id,d,by){if(by&&isZ(by)&&isZ(id)&&by!==id){const q=F.get(by);if(q?.turned>now()&&q.turnBy){by=q.turnBy;why=LAPTOP}} // it counts for whoever has taken that Tesla over
   if(COOP&&by&&isZ(by))d*=.6;if(o.m===PUMP&&o.mal===1)d*=SHUT;
-  if(!o.al||o.inv>0||winner||ally(by,id))return;d=soak(o,d);if(!(d>0))return;if(LAB)measure(o,Math.min(d,o.hp),by);lost(o,id,d,by);o.hp-=d;if(by!==id)o.mad=by;
+  if(!o.al||o.inv>0||winner||ally(by,id))return;d=soak(o,d);if(!(d>0))return;if(LAB)measure(o,Math.min(d,o.hp),by);lost(o,id,d,by);if(COOP&&isZ(id))teslaPoints(o,d,by);o.hp-=d;if(by!==id)o.mad=by;
   if(o.hp<=0){o.hp=0;o.al=0;o.dieAt=now();o.ds++;o.by=by;if(by===id)o.k--;died(id,o,by)}
 }
 
@@ -1955,14 +1956,30 @@ function hurtBot(o,id,d,by){if(by&&isZ(by)&&isZ(id)&&by!==id){const q=F.get(by);
 const TC=[1,6],TN=['Red','Blue'],team=o=>o.c===6?1:0,who=id=>id===myId?me:F.get(id);
 const camp=i=>isZ(i)&&!(F.get(i)?.turned>now()); // on the side of the Teslas? Not while somebody has taken them over
 const ally=(a,b)=>{if(COOP)return !!a&&!!b&&a!==b&&camp(a)===camp(b);if(!TEAM||a===b)return false;const p=who(a),q=who(b);return !!p&&!!q&&p.c===q.c};
-const newMatch=()=>({r:round,w:-1,s:[0,0],z:ZONES.map(()=>({o:-1,p:0})),f:FLAGS.map(f=>({st:0,x:f.x,y:f.y,z:f.z,who:'',t:0})),v:{n:0,left:0,t:8,in:0}}); // v: wave number, still to come, seconds until the next one. st 0 at home, 1 carried, 2 on the ground
+const newMatch=()=>({r:round,w:-1,p:{},s:[0,0],z:ZONES.map(()=>({o:-1,p:0})),f:FLAGS.map(f=>({st:0,x:f.x,y:f.y,z:f.z,who:'',t:0})),v:{n:0,left:0,t:8,in:0}}); // v: wave number, still to come, seconds until the next one. st 0 at home, 1 carried, 2 on the ground
 let G=newMatch(),seenG=null,note={t:-99,m:''};
-const packMatch=()=>[G.r,G.w,G.s.map(r2),G.z.map(z=>[z.o,r2(z.p)]),G.f.map(f=>[f.st,r2(f.x),r2(f.y),r2(f.z),f.who,r2(f.t)]),[G.v.n,G.v.left,r2(G.v.t)]];
+// Points for what brings the team closer to its goal, and for frags. In a deathmatch nothing but frags counts. The page that runs the match keeps the book in G.p: [points, what for], under the first letters of the id
+const WORTH={frag:10,self:-5,near:5,carrier:10,half:10,take:10,home:50,back:15,tesla:10,big:1.2,pump:.7,wave:20,boss:50}; // half: charging a car from empty to full, or emptying one of the others. tesla: one of average health. big and pump: how much more or less the same damage brings there
+const FOR=['','Frag','Frag at a car','Generator carrier stopped','Charging','Generator taken','Generator home','Generator saved','Tesla','Big Tesla','Petrol pump','Wave survived','Petrol pump beaten','Your own fault'];
+const book=id=>id.slice(0,8),pointed=()=>TEAM||COOP,whole=n=>Math.floor(n+1e-6),pointsOf=(id,o)=>pointed()?whole(G.p[book(id)]?.[0]||0):o.k;
+function earn(id,n,why){if(!host||!id||camp(id)||G.r!==round||G.w>=0)return;const q=G.p[book(id)]??=[0,0];q[0]=Math.max(0,q[0]+n);q[1]=why}
+function fragPoints(id,o,by){ // somebody fell
+  if(by===id)return earn(id,WORTH.self,13);const B=who(by);if(!B||ally(by,id))return;
+  if(KIND==='ctf'&&G.f.some(f=>f.st===1&&f.who===id))return earn(by,WORTH.frag+WORTH.carrier,3);
+  if(ZONES.some(z=>near(o,z,ZR+1)))return earn(by,WORTH.frag+WORTH.near,2);
+  earn(by,WORTH.frag,1)}
+function teslaPoints(o,d,by){ // everybody gets their share of what they took off it, whoever takes the last bit
+  const m=o.m;if(!by||camp(by)||m===KEG&&!(o.hp0>0))return;earn(by,Math.min(d,o.hp)/(42+level(G.v.n)*11)*WORTH.tesla*(m===5?WORTH.big:m===PUMP?WORTH.pump:1),m===5?9:m===PUMP?10:8)}
+let gain={t:-9,n:0,w:0},had=null; // what was just earned, for the player to see
+function showGain(){const q=G.p[book(myId)],n=q?whole(q[0]):0;if(!pointed()||had?.r!==G.r){had={r:G.r,n};gain.t=-9;return}
+  if(n===had.n)return;const d=n-had.n,T=now();had.n=n;gain=T-gain.t<1.4&&gain.w===q[1]&&gain.n*d>0?{t:T,n:gain.n+d,w:q[1]}:{t:T,n:d,w:q?.[1]||0}}
+const packMatch=()=>[G.r,G.w,G.s.map(r2),G.z.map(z=>[z.o,r2(z.p)]),G.f.map(f=>[f.st,r2(f.x),r2(f.y),r2(f.z),f.who,r2(f.t)]),[G.v.n,G.v.left,r2(G.v.t)],Object.entries(G.p).map(([i,q])=>[i,whole(q[0]),q[1]])];
 function readMatch(a){
-  a=arr(a,6);if(a[0]!==round)return;const g=newMatch(),s=arr(a[2],2),z=arr(a[3],3),f=arr(a[4],2);
+  a=arr(a,7);if(a[0]!==round)return;const g=newMatch(),s=arr(a[2],2),z=arr(a[3],3),f=arr(a[4],2);
   g.w=num(a[1],-1,1,-1)|0;g.s=[num(s[0],0,999),num(s[1],0,999)];
   g.z.forEach((q,i)=>{const v=arr(z[i],2);q.o=num(v[0],-1,1,-1)|0;q.p=num(v[1],-1,1)});
   g.f.forEach((q,i)=>{const v=arr(f[i],6);q.st=num(v[0],0,2)|0;q.x=num(v[1],-SX,SX);q.y=num(v[2],0,40);q.z=num(v[3],-SZ,SZ);q.who=typeof v[4]==='string'?v[4]:'';q.t=num(v[5],0,99)});
+  for(const e of arr(a[6],40)){const [i,n,w]=arr(e,3);if(typeof i==='string'&&i.length<9)g.p[i]=[num(n,0,99999),num(w,0,FOR.length-1)|0]}
   {const v=arr(a[5],3);g.v={n:num(v[0],0,99)|0,left:num(v[1],0,999)|0,t:num(v[2],0,99),in:1}}
   G=g;
 }
@@ -1974,7 +1991,7 @@ function matchStep(dt){ // only on the page that runs the match
   const all=[...F,[myId,me]].filter(([,o])=>o.al);
   G.z.forEach((z,i)=>{
     const n=[0,0];for(const [,o] of all)if(near(o,ZONES[i],ZR))n[team(o)]++;
-    if(!n[0]!==!n[1]){const s=n[0]?-1:1,v=.3*Math.sqrt(Math.min(3,n[0]+n[1]))*dt,was=z.p;z.p=clamp(z.p+s*v,-1,1); // -1 is all red, 1 is all blue
+    if(!n[0]!==!n[1]){const s=n[0]?-1:1,v=.3*Math.sqrt(Math.min(3,n[0]+n[1]))*dt,was=z.p;z.p=clamp(z.p+s*v,-1,1);{const d=Math.abs(z.p-was)*WORTH.half/(n[0]+n[1]);if(d)for(const [id,o] of all)if(near(o,ZONES[i],ZR))earn(id,d,4)} // -1 is all red, 1 is all blue
       if(z.o>=0&&was*z.p<=0)z.o=-1;if(Math.abs(z.p)>=1)z.o=z.p>0?1:0}
     else if(!n[0]){const to=z.o<0?0:z.o?1:-1;z.p+=clamp(to-z.p,-.1*dt,.1*dt)}
     if(z.o>=0)G.s[z.o]=Math.min(100,G.s[z.o]+.4*dt);
@@ -1984,12 +2001,12 @@ function matchStep(dt){ // only on the page that runs the match
     if(f.st===1){const o=who(f.who);
       if(!o||!o.al){f.st=2;f.y=floorAt(f.x,f.y,f.z);f.who='';f.t=25;return}
       f.x=o.x;f.y=o.y;f.z=o.z;
-      if(near(o,FLAGS[1-t],2)&&G.f[1-t].st===0){G.s[1-t]++;o.capd=true;back()}
+      if(near(o,FLAGS[1-t],2)&&G.f[1-t].st===0){G.s[1-t]++;earn(f.who,WORTH.home,6);back()}
       return}
     if(f.st===2&&(f.t-=dt)<=0)return back();
     for(const [id,o] of all){if(!near(o,f,1.6))continue;
-      if(team(o)!==t){f.st=1;f.who=id;f.t=0;return}
-      if(f.st===2)return back()}
+      if(team(o)!==t){if(!f.st)earn(id,WORTH.take,5);f.st=1;f.who=id;f.t=0;return}
+      if(f.st===2){earn(id,WORTH.back,7);return back()}}
   });
   const w=G.s.findIndex(v=>v>=MODES[MODE].goal);if(w>=0)G.w=w;
 }
@@ -2120,10 +2137,10 @@ function waveStep(dt){
     if(v.left){v.left=0;v.in=14;return spawnBoss()}const B=theBoss()?.[1];
     if(B){if((v.in-=dt)<=0){v.in=4.5/many();if(horde().filter(([,o])=>o.al&&o.m<PUMP).length<(2+B.ph*1.7)*many())spawnZombie()}}
     else if(horde().length)for(const [i,o] of horde()){o.blown=1;if(o.al)hurtBot(o,i,1e5,'')} // with it falls everything else
-    else{v.t=15;restock()}return}
+    else{v.t=15;for(const [i] of standing())earn(i,WORTH.boss,12);restock()}return}
   const L=level(v.n),every=(v.n===1?1.45:Math.max(.55,1.08-Math.max(0,L-10)*.05))/many(); // fewer players, slower stream. What makes the waves harder is mostly how strong each Tesla is
   if(v.left>0){if((v.in-=dt)<=0&&alive<clamp(Math.round((8+L)*many()),8,HORDE)){v.in=every;v.left--;spawnZombie()}}
-  else if(!horde().length){v.t=v.n===WAVES?12:10;restock()}
+  else if(!horde().length){v.t=v.n===WAVES?12:10;for(const [i] of standing())earn(i,WORTH.wave,11);restock()}
 }
 const isZombie=o=>o.m>3;
 // ---------- the final boss: the last petrol pump. After it the waves never end ----------
@@ -3289,7 +3306,7 @@ function send(){
 }
 function take(id,o,q,fresh){ // copy a fighter's shared state
   const was=o.al;if(q[9]&&!was)Object.assign(o,calm());o.tx=num(q[0],-SX,SX);o.ty=num(q[1],0,40);o.tz=num(q[2],-SZ,SZ);o.vx=num(q[3],-60,60);o.vy=num(q[4],-60,60);o.vz=num(q[5],-60,60);o.tyaw=num(q[6],-4,4);o.pitch=num(q[7],-1.6,1.6);
-  o.hp=num(q[8],0,1e5);o.al=q[9]?1:0;o.w=num(q[10],0,GUNS.length-1)|0;o.k=num(q[11],-99,99)|0;o.at=now();
+  o.hp=num(q[8],0,1e5);o.al=q[9]?1:0;o.w=num(q[10],0,GUNS.length-1)|0;o.k=num(q[11],-99,999)|0;o.at=now();
   if(fresh||(o.al&&!was)||Math.hypot(o.tx-o.x,o.ty-o.y,o.tz-o.z)>7){o.x=o.tx;o.y=o.ty;o.z=o.tz;o.yaw=o.tyaw}
   const ds=num(q[12],0,1e6),by=typeof q[13]==='string'?q[13]:'';if(!fresh&&ds>o.ds)died(id,o,by);o.ds=ds;o.by=by;{const v=num(q[14],0,3)|0;o.sh=v&1;o.lase=!!(v&2)}
 }
@@ -3372,20 +3389,20 @@ function sendStats(){ // what one page saw: of a wave, or of a match
 function sendFight(over){ // from one page for everybody
   const f=fight;fight=null;if(!host||!over||f.sec<3)return;const q={mode:MODE,rd:parseInt(f.key),sec:Math.round(f.sec),people:f.people,bots:f.bots,downs:f.downs};
   if(COOP){const B=theBoss()?.[1];report({k:'wave',n:f.n,...q,end:G.w===1?'overrun':'cleared',...(f.boss?{left:B?Math.ceil(B.hp/B.hp0*100):0}:{})})}
-  else report({k:'match',...q,end:TEAM?TN[G.w]||'':'',score:G.s.map(Math.floor),rows:[[myId,me],...F].map(([id,o])=>[breed(id),mod(o).n,o.k,TEAM?team(o):0]).sort((a,b)=>b[2]-a[2]).slice(0,20)})}
+  else report({k:'match',...q,end:TEAM?TN[G.w]||'':'',score:G.s.map(Math.floor),rows:[[myId,me],...F].map(([id,o])=>[breed(id),mod(o).n,o.k,TEAM?team(o):0,pointsOf(id,o)]).sort((a,b)=>b[4]-a[4]).slice(0,20)})}
 addEventListener('pagehide',()=>{if(on)sendStats()});
 
 // ---------- the last games, for the menu: our own server passes them on to everybody in the room. Without it each page remembers the ones it ran the bots for ----------
 const PAST=5;let ownGames=[];try{ownGames=arr(JSON.parse(load('games','[]')),PAST)}catch{}
 function remember(){
-  const all=[[myId,me],...F].filter(([i])=>!isZ(i)).sort((a,b)=>b[1].k-a[1].k),rows=L=>[L.filter(([,o])=>!o.bot).slice(0,8).map(([i,o])=>COOP?[nameOf(i)]:[nameOf(i),o.k]),L.filter(([,o])=>o.bot).length];
+  const all=[[myId,me],...F].filter(([i])=>!isZ(i)).sort((a,b)=>pointsOf(...b)-pointsOf(...a)),rows=L=>[L.filter(([,o])=>!o.bot).slice(0,8).map(([i,o])=>[nameOf(i),pointsOf(i,o)]),L.filter(([,o])=>o.bot).length];
   const g={m:MODE,e:COOP||TEAM?winner.split('. Your')[0]:nameOf(all[0][0])+' wins',t:TEAM?[0,1].map(i=>rows(all.filter(([,o])=>team(o)===i))):[rows(all)],...(TEAM?{s:G.s.map(Math.floor)}:{})};
   if(room?.games?.())room.game(g);else{ownGames=[{...g,at:Date.now()},...ownGames].slice(0,PAST);save('games',JSON.stringify(ownGames))}}
 const since=s=>s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago';
 function showGames(){ // what others send is only ever shown as text
   const el=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e},word=(v,n)=>typeof v==='string'?v.slice(0,n):'';
   const L=arr(room?.games?.()??ownGames,PAST).filter(g=>g&&Object.hasOwn(MODES,g.m)).map(g=>({m:g.m,e:word(g.e,60),s:arr(g.s,2).map(v=>num(v,0,999)|0),ago:since(Math.max(0,(Date.now()-num(g.at,0,1e14))/1000)),
-    t:arr(g.t,2).map(r=>{const [p,b]=arr(r,2);return[arr(p,8).map(q=>{const [n,k]=arr(q,2);return(word(n,14)||'Player')+(k===undefined?'':' '+(num(k,-99,999)|0))}),num(b,0,9)|0]})})).filter(g=>g.e);
+    t:arr(g.t,2).map(r=>{const [p,b]=arr(r,2);return[arr(p,8).map(q=>{const [n,k]=arr(q,2);return(word(n,14)||'Player')+(k===undefined?'':' '+(num(k,-99,99999)|0))}),num(b,0,9)|0]})})).filter(g=>g.e);
   set('games',JSON.stringify(L),()=>{$('past').hidden=!L.length;$('games').replaceChildren(...L.map(g=>{const two=g.t.length===2,M=MODES[g.m];
     return el('li','',el('div','top',el('b','',g.e+(two&&g.s.length===2?', '+Math.max(...g.s)+' to '+Math.min(...g.s):'')),el('span','dim',g.ago)),el('div','dim',M.n+' on '+M.map),
       ...g.t.map(([p,b],i)=>{const q=el('div','',[...p,...(b?[b+(b>1?' bots':' bot')]:[])].join(', ')||'nobody');if(two){const c=el('i','');c.style.background=COLORS[TC[i]];q.prepend(c)}return q}))}))})}
@@ -3673,15 +3690,15 @@ function hud(dt){
     bar('abil',me.sh>0?me.shHp/SHIELD:q.ab==='Jetpack'?(me.fuel??FUEL)/FUEL:q.cd?1-(me.abT||0)/q.cd:1);set('glare',me.al?Math.min(.97,Math.min(1,(me.glare||0)*1.15)).toFixed(2):'0',v=>$('glare').style.opacity=v);set('blue',me.stun>now()?'1':me.sh>0?'.4':me.live?(.25+.3*Math.random()).toFixed(1):'0',v=>$('blue').style.opacity=v);text('bDash',q.ab==='Jetpack'?'Jet':q.ab);}
   markT-=dt;set('hit',markT>0?'hit':'',v=>$('cross').className=v);set('aimed',me.ads>.5&&markT<=0,v=>$('cross').style.opacity=v?0:1);set('red',me.red.toFixed(1),v=>$('red').style.opacity=v);
   GUNS.forEach((g,i)=>{set('own'+i,!!me.own[i]&&me.ammo[i]>0,v=>$('g'+i).disabled=!v);set('see'+i,!!me.own[i],v=>$('g'+i).hidden=!v);set('sel'+i,i===me.w,v=>$('g'+i).setAttribute('aria-pressed',String(v)));set('bar'+i,!!me.al&&barred(me,i),v=>$('g'+i).classList.toggle('barred',v));bar('g'+i,isFinite(g.max)?me.ammo[i]/g.max:1)});
-  const rows=[[me.name||'Player',me.c,me.k,me.m,1],...[...F.values()].filter(o=>!isZombie(o)).map(o=>[o.name,o.c,o.k,o.m,0,o.bot])].sort((a,b)=>b[2]-a[2]),rest=rows.filter(r=>!r[4]).map(r=>r[2]),gap=rest.length?me.k-Math.max(...rest):0;
+  const mine=pointsOf(myId,me),rows=[[me.name||'Player',me.c,mine,me.m,1,0,me.k],...[...F].filter(([,o])=>!isZombie(o)).map(([i,o])=>[o.name,o.c,pointsOf(i,o),o.m,0,o.bot,o.k])].sort((a,b)=>b[2]-a[2]||b[6]-a[6]),rest=rows.filter(r=>!r[4]).map(r=>r[2]),gap=rest.length?mine-Math.max(...rest):0;
   text('dtA',LAB?'Last hit':'Rank');text('dtB',LAB?'Per second':'Spread');
-  if(LAB){text('frags',String(Math.round(meter.sum)));text('place',String(Math.round(meter.hit)));text('spread',String(Math.round(meter.sum/Math.max(1,meter.t-meter.t0))))}else{text('frags',String(me.k));text('place',1+rest.filter(k=>k>me.k).length+' of '+rows.length);text('spread',(gap>0?'+':'')+gap)}
+  if(LAB){text('frags',String(Math.round(meter.sum)));text('place',String(Math.round(meter.hit)));text('spread',String(Math.round(meter.sum/Math.max(1,meter.t-meter.t0))))}else{text('frags',String(mine));text('place',1+rest.filter(k=>k>mine).length+' of '+rows.length);text('spread',(gap>0?'+':'')+gap)}
   const show=!!winner||scoresOn||held('scores');set('scoreOn',show,v=>$('score').hidden=!v);
-  if(show)set('rows',JSON.stringify([rows,G.s.map(Math.floor),TEAM]),()=>$('score').replaceChildren(...(TEAM?[0,1]:[-1]).map(t=>{
-    const e=(n,...k)=>{const q=document.createElement(n);q.append(...k);return q},T=e('table',e('tr',e('th',t<0?COOP?'Zombies, wave '+G.v.n:MODES.dm.n+', first to '+FRAGS:TN[t]+' team'),e('th',t<0?'Frags':String(Math.floor(G.s[t])))));T.style.setProperty('--c',t<0?'#2f5fa8':COLORS[TC[t]]);
-    for(const [n,c,k,m,mine,bot] of rows)if(t<0||c===TC[t]){const r=e('tr',e('td',n,e('small',MODELS[m].n+(bot?' bot':''))),e('td',String(k)));if(mine)r.className='me';T.append(r)}
+  if(show)set('rows',JSON.stringify([rows,G.s.map(Math.floor),pointed(),G.v.n]),()=>$('score').replaceChildren(...(TEAM?[0,1]:[-1]).map(t=>{
+    const e=(n,...k)=>{const q=document.createElement(n);q.append(...k);return q},T=e('table',e('tr',e('th',t<0?COOP?'Zombies, wave '+G.v.n:MODES.dm.n+', first to '+FRAGS:TN[t]+' team, '+Math.floor(G.s[t])),...(pointed()?[e('th','Frags'),e('th','Points')]:[e('th','Frags')])));T.style.setProperty('--c',t<0?'#2f5fa8':COLORS[TC[t]]);
+    for(const [n,c,k,m,mine,bot,f] of rows)if(t<0||c===TC[t]){const r=e('tr',e('td',n,e('small',MODELS[m].n+(bot?' bot':''))),...(pointed()?[e('td',String(f))]:[]),e('td',String(k)));if(mine)r.className='me';T.append(r)}
     return T})));
-  text('frag',now()-fragMsg.t<2.5?fragMsg.m:'');
+  text('frag',now()-fragMsg.t<2.5?fragMsg.m:'');showGain();text('gain',now()-gain.t<1.6?(gain.n>0?'+':'')+gain.n+' '+FOR[gain.w]:'');
   {const q=me.al&&me.virus,L=q?sick(q.by):me.al?sick(myId):[],n=L.length,p=n?Math.round(felt(L[0][1])*100)+'%':'',t=n?Math.ceil(L[0][1].virus.t)+' s':'';if(!$('bug').firstChild)$('bug').innerHTML=ALERTS.map(([t,m,bar])=>`<div hidden><b>${t}</b><p>${m}</p>${bar?'<i></i>':''}</div>`).join('');
     set('bug',q?Math.ceil(clamp((SICK-q.t)/1.4,.01,6)):0,v=>{$('bug').className=v?'on':'';[...$('bug').children].forEach((e,i)=>e.hidden=i>=v)});if(q)set('load',Math.round((1-q.t/SICK)*100),v=>$('bug').style.setProperty('--k',v+'%')); // more and more windows, until it is over
     const X=me.crash,down=!!X&&me.al&&now()-X.t<.55;set('crash',down?1:0,v=>{$('crash').className=v?'on':'';if(v)$('crash').textContent='FATAL ERROR\n'+X.m});

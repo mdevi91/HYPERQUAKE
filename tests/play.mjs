@@ -57,7 +57,7 @@ async function hidden(url) {
     if (!(await where()).host) bad.push('this page does not run the bots');
     await page.ev('(()=>{const t=Date.now();while(Date.now()-t<2000);})()');
     for (let i = 0; i < 10; i++) { const { bots } = await where(); if (!bots.length || bots.flat().some(v => v === null)) { bad.push('the bots are nowhere'); break; } await page.sleep(150); }
-    await page.sleep(500);
+    for (let i = 0; i < 50 && !(await where()).host; i++) await page.sleep(100);
     if (!(await where()).host) bad.push('nobody runs the bots afterwards');
     bad.push(...new Set(page.errors));
   } catch (e) { bad.push(e.message); }
