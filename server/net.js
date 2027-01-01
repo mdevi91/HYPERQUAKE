@@ -4,7 +4,7 @@ globalThis.openArena = async arena => {
   const part = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => (b % 36).toString(36)).join('');
   const id = 'p-' + part(12) + '-' + part(5), key = part(24), version = '__VERSION__', PACKED = ['q', 's', 'p', 'g', 'h'], others = new Map(), sent = {};
   const self = { peer: id, sameTab: true, kind: 'viewer', presence: {}, updatedAt: 0 };
-  let list = [self], up = false, beat = 0, ws = null, tell = null;
+  let list = [self], up = false, logs = false, beat = 0, ws = null, tell = null;
   const relist = () => { list = [self, ...others.values()]; };
   const heard = (who, diff) => {
     if (who === id) return;
@@ -33,7 +33,7 @@ globalThis.openArena = async arena => {
       if (m.all) { // everyone already here is known before we count as connected
         others.clear(); for (const k in m.all) heard(k, m.all[k]); relist();
         for (const k in sent) delete sent[k]; // the server has nothing of us yet, so send everything again
-        beat = 0; up = true; tell(true);
+        beat = 0; up = true; logs = !!m.log; tell(true); // an older server does not know what to do with statistics
       } else if (m.new) renew(m.new); else if (m.gone) { others.delete(m.gone); relist(); } else if (m.id) { heard(m.id, m.set); relist(); }
     };
     ws.onclose = () => { if (ws !== mine) return; if (up) { up = false; tell(false); } setTimeout(dial, 1500); }; // tries again until the server is back
@@ -53,6 +53,8 @@ globalThis.openArena = async arena => {
       if (Object.keys(diff).length) ws.send(JSON.stringify({ set: diff }));
       return Promise.resolve();
     },
+    // Statistics for balancing, see stats.py. Lost if the server is away just then, nobody waits for them.
+    log(entry) { if (up && logs && ws.readyState === 1) ws.send(JSON.stringify({ log: entry })); },
     onConnection(change) { tell = change; dial(); }
   };
 };

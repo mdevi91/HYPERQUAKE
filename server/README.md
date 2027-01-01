@@ -8,6 +8,7 @@ The game without Firebase: `server.py` serves the page and passes the players' s
 | `net.js` | takes the place of `public/net.js`, same interface, talks to `server.py` |
 | `hyperquake.service` | runs it with systemd at port 80, as a user without rights |
 | `deploy.py` | uploads a new version of the game, without a login on the server |
+| `stats.py` | fetches what the players did with the weapons and the waves, and sums it up |
 
 ## Setting it up once
 
@@ -25,3 +26,15 @@ This sends what is in `public/`. The server takes only packages signed with the 
 Nothing restarts: matches go on, a page loads the new version as soon as its player is in the menu, and until then old and new pages play in rooms of their own.
 
 In a pipeline, `DEPLOY_KEY` holds the key itself and `DEPLOY_URL` the address.
+
+## Statistics for balancing
+
+    python3 server/stats.py
+
+shows which weapons people take, keep and do damage with, how hard each wave is, and what people die of. `--days 14` or `--version a69cd1` narrow it down, `--save file` keeps the raw data. The marks in the last column only point at something: weapons are meant to be different, and whether one is fun the players have to say.
+
+- Every page counts for itself and sends one small message after each wave or match, none while the fighting goes on. Whoever controls a fighter counts what it loses, so nothing counts twice.
+- No names, no addresses and no room codes are kept. Two random words tell which entries belong to the same game and the same page.
+- The server packs each entry and adds it to `stats` in its state directory. At 2 MB the file becomes `stats.old` and the one before goes, so it is never more than 4 MB, or about 130 games of ten waves with four people.
+- Fetching needs the same key as an upload.
+- With Firebase nothing is collected.

@@ -569,7 +569,13 @@ function soak(o,d,p){ // returns the damage that gets past a raised shield
   if(!(o.sh>0))return d;o.shHp-=d;snd(900,500,.1,'sine',.12,o===me?null:o);
   if(o.shHp>0)return 0;o.sh=0;spray(o.x,o.y+1.2,o.z,'#3dffd8',30,6);return -o.shHp;
 }
+function mend(o){ // one broken number would spread to everybody nearby, so the fighter goes back to where they last were all right
+  const k=['x','y','z','vx','vy','vz','yaw','pitch'].filter(k=>!Number.isFinite(o[k]??0)),p=o.lastOk||[SPAWNS[0][0]+.5,4,SPAWNS[0][1]+.5];
+  if(k.length)Object.assign(o,{x:p[0],y:p[1],z:p[2],vx:0,vy:0,vz:0,yaw:Number.isFinite(o.yaw)?o.yaw:0,pitch:Number.isFinite(o.pitch??0)?o.pitch:0});
+  if(k.length&&broken++<5){console.error('Broken position',k.join(),cause(why),cause(lastW));report({k:'broken',mode:MODE,n:COOP?G.v.n:0,who:o.m>3?'Tesla':o===me?'me':'bot',what:k.join(),hit:cause(why),shot:cause(lastW),hand:cause(o.w??-1)})}}
+let broken=0,lastW=-1;
 function move(o,DT,wx,wz,jump){
+  if(Number.isFinite(o.x+o.y+o.z+o.vx+o.vy+o.vz+o.yaw)){const p=o.lastOk??=[0,0,0];p[0]=o.x;p[1]=o.y;p[2]=o.z}else mend(o);if(!Number.isFinite(wx+wz)){wx=wz=0}
   if(o.halt>now()){wx=wz=0;jump=false}
   const q=mod(o);o.abT=Math.max(0,(o.abT||0)-DT);if(o.sh>0)o.sh=Math.max(0,o.sh-DT);
   const n=Math.ceil(DT/.012),dt=DT/n,l=Math.hypot(wx,wz),ws=Math.min(1,l)*q.sp*(o.shock>now()?.4:1);if(l){wx/=l;wz/=l}
@@ -1297,12 +1303,12 @@ function boom(p){
     spray(p.x,p.y+.1,p.z,'#81fe99',30,11);if(!sample('boom'+(Math.random()*3|0),.85,p,.75,70))snd(500,40,.9,'noise',.5,p)}
   else{for(const [s,c] of blue?[[.8,'#3dffd8'],[.45,'#ffffff']]:[[.62,'#ff7a2e'],[.36,'#fff0b0']]){const m=fx('boom',c,1);m.position.set(p.x,p.y,p.z);scene.add(m);booms.push({m,t:.32,r:g.rad*s})}
   spray(p.x,p.y+.1,p.z,blue?'#3dffd8':'#ffb03a',p.w===COMBO?70:22,p.w===COMBO?14:8);if(p.w===COMBO&&!sample('combo',1,p,1,80))snd(120,30,1.2,'sawtooth',.3,p);spray(p.x,p.y+.1,p.z,'#4a5055',10,5);if(p.w!==COMBO&&!sample('boom'+(Math.random()*3|0),.85,p,p.w===4?1.1:1,70))snd(900,50,.8,'noise',.5,p)}
-  const hit=(o,id,cb)=>{if(!o.al||ally(id,p.by)||p.w===DUMP&&id===p.by)return;const dx=o.x-p.x,dy=o.y+.9-p.y,dz=o.z-p.z,d=o.m===PUMP?gap(o,p):Math.max(0,Math.hypot(dx,dy,dz)-.5);if(d>g.rad)return;
+  const hit=(o,id,cb)=>{if(!o.al||ally(id,p.by)||p.w===DUMP&&id===p.by)return;const dx=o.x-p.x,dy=o.y+.9-p.y,dz=o.z-p.z,d=o.m===PUMP?gap(o,p):Math.max(0,Math.hypot(dx,dy,dz)-.5);if(!(d<=g.rad))return;
     if(!sees({x:p.x,y:p.y-EYE+.15,z:p.z},o))return;
     const f=1-d/g.rad*.8,l=Math.hypot(dx,dy,dz)||1,k=f*(g.push??1)*(p.k??1);o.vx+=dx/l*k*12;o.vz+=dz/l*k*12;o.vy=Math.max(o.vy,0)+(dy/l*.6+.4)*k*11;if(k>.3)o.ground=false;cb(g.d*f*(p.k??1)*(id===p.by?g.self??.45:1))};
   for(const c of [...crates]){const d=Math.max(0,Math.hypot(c.x-p.x,c.y+.5-p.y,c.z-p.z)-.65);if(d<g.rad)crack(c,g.d*(1-d/g.rad*.8)*(p.k??1),p.by)}
-  if(on)hit(me,myId,d=>hurtMe(d,p.by));
-  if(host)for(const [id,o] of F)if(o.bot)hit(o,id,d=>hurtBot(o,id,d,p.by));
+  if(on)hit(me,myId,d=>{why=p.w;hurtMe(d,p.by)});
+  if(host)for(const [id,o] of F)if(o.bot)hit(o,id,d=>{why=p.w;hurtBot(o,id,d,p.by)});
   if(on&&p.by===myId)for(const [id,o] of F)if(o.al&&!ally(id,myId)&&Math.hypot(o.x-p.x,o.y+.9-p.y,o.z-p.z)<g.rad)mark();
 }
 const GOOP=['#f09a16','#ffd48a'];
@@ -1364,23 +1370,23 @@ function fragged(n){const T=now();multi=T-lastFrag<3?multi+1:1;lastFrag=T;streak
   const m=multi>1?['','','Double kill!','Multi kill!','Ultra kill!'][multi]||'Monster kill!':{5:'Killing spree!',10:'Rampage!',15:'Dominating!',20:'Unstoppable!'}[streak]||'';fragMsg={t:T,m:'You fragged '+n+(m?'\n'+m:'')};if(m)snd(400,1200,.4,'sawtooth',.1)}
 function drown(o,id){ // the river takes everybody, whatever health, shield or spawn protection they have
   if(o.y>-1.5||!o.al)return false;const by=o.leash?.held?o.leash.by:now()-(o.flung?.t??-99)<4?o.flung.by:'';spray(o.x,0,o.z,'#dff6f2',40,6);snd(260,60,.5,'sine',.2,o===me?null:o);
-  Object.assign(o,{y:0,vx:0,vy:0,vz:0,hp:0,al:0,dieAt:now(),by,wet:now()});o.ds++;died(id,o,by);return true}
+  why='River';lost(o,id,o.hp,by);Object.assign(o,{y:0,vx:0,vy:0,vz:0,hp:0,al:0,dieAt:now(),by,wet:now()});o.ds++;died(id,o,by);return true}
 function died(id,o,by){
   spray(o.x,o.y+1,o.z,COLORS[o.c],40,7);spray(o.x,o.y+1,o.z,'#b3151a',30,6);snd(400,60,.5,'sawtooth',.12,o===me?null:o);
   if(isZ(id));else if(by===id||!by)feed.push([now(),nameOf(id)+(now()-(o.wet??-99)<.3?' drowned':' blew up')]);else feed.push([now(),nameOf(by)+' fragged '+nameOf(id)]);if(feed.length>5)feed.shift();
   if(o.m===PUMP)pumpFalls(o);
-  if(winner||by===id)return;
+  if(winner)return;fell(id,by);if(by===id)return;
   if(host&&MODES[MODE].kills&&G.r===round&&G.w<0&&who(by)&&!ally(by,id))G.s[team(who(by))]++;
   if(by===myId&&on){me.k++;if(!isZ(id)&&!LAB)fragged(nameOf(id));snd(500,1000,.18,'square',.06)}else if(host&&isBot(by)){const b=F.get(by);if(b)b.k++}
 }
 function hurtMe(d,by){
-  if(!on||!me.al||me.inv>0||winner)return;if(ally(by,myId))return;if(isBot(by))d*=.6;d=soak(me,d);if(d<=0)return;
+  if(!on||!me.al||me.inv>0||winner)return;if(ally(by,myId))return;if(isBot(by))d*=.6;d=soak(me,d);if(!(d>0))return;
   if(LAB){me.hp=Math.max(1,me.hp-d);me.red=Math.min(1,me.red+d/45);me.hurtT=now();snd(200,90,.12,'triangle',.2);return} // you feel your own rockets, but they cannot kill you
-  me.hp-=d;me.red=Math.min(1,me.red+d/45);snd(200,90,.12,'triangle',.2);
+  lost(me,myId,d,by);me.hp-=d;me.red=Math.min(1,me.red+d/45);snd(200,90,.12,'triangle',.2);
   if(me.hp<=0){me.hp=0;me.al=0;me.dieAt=now();me.ds++;me.by=by;if(by===myId)me.k--;died(myId,me,by)}
 }
 function hurtBot(o,id,d,by){if(COOP&&by&&isZ(by))d*=.6;if(o.m===PUMP&&o.mal===1)d*=SHUT;
-  if(!o.al||o.inv>0||winner||ally(by,id))return;d=soak(o,d);if(d<=0)return;if(LAB)measure(o,Math.min(d,o.hp),by);o.hp-=d;if(by!==id)o.mad=by;
+  if(!o.al||o.inv>0||winner||ally(by,id))return;d=soak(o,d);if(!(d>0))return;if(LAB)measure(o,Math.min(d,o.hp),by);lost(o,id,d,by);o.hp-=d;if(by!==id)o.mad=by;
   if(o.hp<=0){o.hp=0;o.al=0;o.dieAt=now();o.ds++;o.by=by;if(by===id)o.k--;died(id,o,by)}
 }
 
@@ -1633,7 +1639,7 @@ function kegStep(o,id,dt){
 }
 function blowKeg(o,id,by){ // everybody on the side of whoever shot it is safe from it, they themself get their usual share. It hits the pump hard
   tell(id,[BURST,r2(o.x),r2(o.y+.6),r2(o.z),0,0,by||0,0]);const B=theBoss();if(!B||gap(B[1],{x:o.x,y:o.y+.5,z:o.z})>4)return;
-  const b=B[1],shut=b.mal===1;if(shut)refuelled(B[0],b,true);hurtBot(b,B[0],b.hp0*(shut?.05:.03),by)}
+  const b=B[1],shut=b.mal===1;if(shut)refuelled(B[0],b,true);why='Oil drum';hurtBot(b,B[0],b.hp0*(shut?.05:.03),by)}
 let globs=[],pools=[],pumpT=0,jetT=0; // petrol in the air and on the ground
 function mopUp(){for(const p of [...globs,...pools])if(p.m)scene.remove(p.m);globs=[];pools=[]}
 function pumpAct(by,x,y,z,yaw,k,tgt,head){ // on every page
@@ -1641,7 +1647,7 @@ function pumpAct(by,x,y,z,yaw,k,tgt,head){ // on every page
   if(head===26){const a=o?[o.x-Math.sin(o.yaw)*1.5,3.1,o.z-Math.cos(o.yaw)*1.5]:[x,9,z],l=Math.hypot(x-a[0],z-a[2]);globs.push({a,b:[x,y,z],t:0,T:.6+l*.035,h:2.5+l*.16,by});snd(220,520,.28,'sine',.2,o);snd(700,200,.2,'noise',.14,o)}
   else if(head===27){if(o)o.sweep=t;snd(90,260,.65,'sawtooth',.2,o);setTimeout(()=>snd(400,1400,.3,'noise',.4,o),640)}
   else if(head===28){if(!T)return;spray(T.x,T.y+1,T.z,'#ffb03a',14,5);snd(200,60,.2,'square',.22,T===me?null:T);
-    if(T===me||host&&T.bot){ache(T,tgt,65,by);if(!(T.sh>0)&&!unplugged(T)){T.vx=-Math.sin(yaw)*17;T.vz=-Math.cos(yaw)*17;T.vy=6.5;T.ground=false;if(T!==me){T.fly=true;T.goalT=0}}}}
+    if(T===me||host&&T.bot){ache(T,tgt,65,by,'Pump: hoses');if(!(T.sh>0)&&!unplugged(T)){T.vx=-Math.sin(yaw)*17;T.vz=-Math.cos(yaw)*17;T.vy=6.5;T.ground=false;if(T!==me){T.fly=true;T.goalT=0}}}}
   else if(head===29){if(k>.9){note={t:now()-4,m:''};snd(900,120,.7,'square',.2,o);snd(120,60,1.2,'sawtooth',.2,o);for(let i=0;i<3;i++)setTimeout(()=>snd(620,620,.16,'square',.1),i*260)}
     else{if(!k&&o){o.dazed=t;spray(o.x,2.6,o.z,'#e9edf0',40,9);spray(o.x,2.6,o.z,'#ffb03a',30,8);note={t:now()-1.5,m:'The shutter is broken! Now shoot'}}snd(k?120:1500,k?500:90,.5,'sawtooth',.2,o)}}
   else if(head===30){spray(x,y+1,z,'#5aa9ff',16,4);for(let i=0;i<3;i++)setTimeout(()=>snd(300+i*90,140,.14,'sine',.22,o),i*110)}
@@ -1658,12 +1664,12 @@ function pumpStep(dt){ // on every page, every frame
     if(p.t<.9)return true;if(!p.lit){p.lit=true;p.m.material=stain('fire','#ff7a1a',.9);snd(120,700,.4,'noise',.3,p)}
     if((p.fire-=dt)<=0){p.fire=.07;const a=rnd(0,6.283),r=Math.sqrt(Math.random())*POOL*.85*end;blaze(p.x+Math.cos(a)*r,p.y+rnd(.15,.7),p.z+Math.sin(a)*r,rnd(.3,.62),['#ff7a1a','#ffb03a','#ffe07a'][Math.random()*3|0],.3)}
     return true});
-  if(tick){const L=pools.filter(p=>p.lit&&p.t<7.6);if(L.length)for(const [id,q] of ours())if(q.al&&!isZ(id)&&L.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<POOL&&q.y-p.y<.8&&q.y-p.y>-.6))ache(q,id,11,L[0].by)} // several at once hurt no more than one
+  if(tick){const L=pools.filter(p=>p.lit&&p.t<7.6);if(L.length)for(const [id,q] of ours())if(q.al&&!isZ(id)&&L.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<POOL&&q.y-p.y<.8&&q.y-p.y>-.6))ache(q,id,11,L[0].by,'Pump: petrol')} // several at once hurt no more than one
   if(o?.mal===2&&Math.random()<dt*30)spray(o.x-Math.sin(o.yaw)*.9,2.5,o.z-Math.cos(o.yaw)*.9,'#ffb03a',2,2);
   if(o?.mal===2&&o.was!==2)snd(60,900,1.1,'noise',.26,o);if(o?.mal===3&&o.was!==3){snd(500,180,2.8,'noise',.42,o);snd(90,60,2.8,'sawtooth',.16,o)}if(o)o.was=o.mal;
   if(o?.mal===3){const p=[o.x-Math.sin(o.yaw)*.8,2.5,o.z-Math.cos(o.yaw)*.8];
     for(jetT+=dt;jetT>0;jetT-=.012){const l=Math.random()**.7*JET,v=dir(o.yaw+rnd(-.2,.2),-.13+rnd(-.05,.05)),w=rayWorld(p,v,l);blaze(p[0]+v[0]*w,Math.max(.2,p[1]+v[1]*w),p[2]+v[2]*w,.22+l*.085,l<4?'#fff0b0':l<8?'#ffb03a':'#ff6a1a',.26)}
-    if(tick)for(const [id,q] of ours()){if(!q.al||isZ(id)||q.y>3.6)continue;const x=q.x-p[0],z=q.z-p[2],l=Math.hypot(x,z)||.1,e=[x,q.y+.9-p[1],z],n=Math.hypot(...e);if(l<JET&&Math.abs(wrap(Math.atan2(-x,-z)-o.yaw))<.24+.5/l&&rayWorld(p,e.map(v=>v/n),n)>n-.05)ache(q,id,15,B[0])}}
+    if(tick)for(const [id,q] of ours()){if(!q.al||isZ(id)||q.y>3.6)continue;const x=q.x-p[0],z=q.z-p[2],l=Math.hypot(x,z)||.1,e=[x,q.y+.9-p[1],z],n=Math.hypot(...e);if(l<JET&&Math.abs(wrap(Math.atan2(-x,-z)-o.yaw))<.24+.5/l&&rayWorld(p,e.map(v=>v/n),n)>n-.05)ache(q,id,15,B[0],'Pump: fire')}}
 }
 function pumpFalls(o){ // the display runs over, digit by digit, then it blows up
   note={t:now()+1,m:'Overflow! The last petrol pump is beaten!'};o.fell=now();o.mal=0;for(const p of pools)p.t=Math.max(p.t,7.3);
@@ -1949,12 +1955,13 @@ function grill(){ // night at the motorway service area
 // ---------- shooting: the shooter decides what a bullet hit, the target takes the damage ----------
 const bombs=(id,w=STICKY)=>projs.filter(p=>p.w===w&&p.by===id&&p.t>0);
 function shot(owner,w,x,y,z,yaw,pitch,tgt,head){
+  lastW=w;
   if(w===DET){ // head: 0 sticky bombs go off, 2 a warp ball has been used, 3 to 5 the Ultima: see launch(), 6 to 13 electricity, 14 to 16 the virus, 17 to 19 the right clicks of the drain, the breaker and the update, 20 lightning, 21 the card reader, 22 to 25 the transformer and the emergency stop: see surge()
     if(head>25)return pumpAct(owner,x,y,z,yaw,pitch,tgt,head);if(head>5)return surge(owner,x,y,z,tgt,head,pitch);if(head>2)return launch(owner,x,y,z,yaw,pitch,tgt,head);
     if(!head)for(const p of bombs(owner))p.t=0;
     else for(const p of projs)if(p.by===owner&&p.w===WARP)p.t=0;
     return}
-  if(w===SWAP){const T=who(tgt);if(T){spray(T.x,T.y+1,T.z,'#9d7bff',22,4);spray(x,y+1,z,'#c9b6ff',22,4);snd(300,1500,.28,'sine',.16,owner===myId||T===me?null:{x,z});if(T===me||host&&T.bot){put(T,x,y,z);if(T===me)hurtMe(SHOT[WARP].d,owner);else hurtBot(T,tgt,SHOT[WARP].d,owner)}}return}
+  if(w===SWAP){const T=who(tgt);if(T){spray(T.x,T.y+1,T.z,'#9d7bff',22,4);spray(x,y+1,z,'#c9b6ff',22,4);snd(300,1500,.28,'sine',.16,owner===myId||T===me?null:{x,z});if(T===me||host&&T.bot){put(T,x,y,z);why=WARP;if(T===me)hurtMe(SHOT[WARP].d,owner);else hurtBot(T,tgt,SHOT[WARP].d,owner)}}return}
   if(w===CATCH){const A=who(owner),T=who(tgt);if(!A||!T)return;const here=T===me||host&&T.bot,at=owner===myId||T===me?null:{x,z};
     if(head===1){A.snare=tgt;T.leash={by:owner,held:true,t:HOLD,cool:.25,dmg:0,met:new Set};spray(T.x,T.y+1.1,T.z,'#02fd32',12,3);snd(240,900,.16,'triangle',.22,at);
       if(here){const l=Math.hypot(x-T.x,z-T.z)||1;T.vx=(x-T.x)/l*14;T.vz=(z-T.z)/l*14;T.vy=4;T.ground=false}} // even a short click gives them a tug
@@ -1990,14 +1997,14 @@ function shot(owner,w,x,y,z,yaw,pitch,tgt,head){
   else if(g.bill){trail(a,e,g.col,.028,.06);snd(1980,1980,.045,'square',.045,mine?null:{x,z})}
   else trail(a,e,g.col,w===3?.05:w===6?.06:w===BEAM?.045:w===SNIPER?.07:.022,w===3?.35:w===6?.06:w===BEAM?.16:w===SNIPER?.4:.05);
   if(T){const at=g.pierce||g.whip||g.near?[T.x,T.y+1.1,T.z]:e;if(T!==me)spray(at[0],at[1],at[2],T.sh>0?'#3dffd8':unplugged(T)?'#ffffff':'#d3202a',4,3);if(g.halt&&!(T.inv>0))halt(T,tgt,g.halt,LOCK);const dm=(isBot(owner)&&g.bot||g.d)*(g.pel?head:w===SNIPER?1+head*.16:g.whip?(head%2?1.75:1):g.trip?(head%2?1.5:1):g.volt?(head===2?6:1):head===1&&g.head||1);if((g.hot&&!g.halt||g.volt)&&!(T.sh>0)&&!(T.inv>0))wire(T,owner,g,head);if(g.mark&&!T.rod&&!(T.sh>0)&&!(T.inv>0))T.rod={by:owner,t:THUNDER,n:99};if(g.bill&&!(T.sh>0)&&!(T.inv>0))bill(T,tgt,owner);if(g.near&&!(T.sh>0)&&!(T.inv>0)){jolt(T,tgt,g);if(g.leech&&by?.al&&(mine||host&&by.bot)){by.hp=Math.max(by.hp,Math.min(mod(by).hp,by.hp+dm*g.leech));by.bank=Math.min(BANK,(by.bank||0)+dm*g.leech)}}if(w===TASER&&!(T.sh>0)&&!unplugged(T))T.shock=now()+1;if(g.whip&&!(T.sh>0)&&!(T.inv>0)&&(T===me||host&&T.bot)){const k=head%2?7:4;T.vx+=d[0]*k;T.vz+=d[2]*k;T.vy=Math.max(T.vy,head%2?4.5:2.5);T.ground=false}
-    if(T===me)hurtMe(dm,owner);else if(host&&T.bot)hurtBot(T,tgt,dm,owner);if(mine){if(unplugged(T))snd(1500,600,.08,'square',.08,T);else mark()}}
+    why=w;if(T===me)hurtMe(dm,owner);else if(host&&T.bot)hurtBot(T,tgt,dm,owner);if(mine){if(unplugged(T))snd(1500,600,.08,'square',.08,T);else mark()}}
   else if(!(g.range&&len>=g.range)&&!(MAP.open&&(Math.abs(e[0])>SX-.05||Math.abs(e[2])>SZ-.05||len>=90)))spray(e[0],e[1],e[2],w===6?'#3dffd8':'#d0d0ca',3,2);
   if(!T||g.pierce&&head!==2){if(g.mark)plant(owner,e,len);const c=crates.find(p=>within(e,p.box,.12));if(c)crack(c,(isBot(owner)&&g.bot||g.d)*(g.pel?6:w===SNIPER?1+head*.16:g.volt?head===2?6:3:1),owner)}
 }
 const scatter=(yaw,pitch,sp)=>{const a=rnd(0,6.283),r=Math.sqrt(Math.random())*sp;return dir(yaw+Math.cos(a)*r,pitch+Math.sin(a)*r)};
 function trigger(o,id,a={}){ // fires the held weapon of a fighter this page controls. a: what right click changes
   const w=a.w??o.w,g=SHOT[w],sp=a.sp??g.sp??0,j=g.pel?0:sp,yaw=o.yaw+(a.dy||0)+rnd(-j,j),pitch=clamp((a.down?-1.57:o.pitch)+(a.dp||0)+rnd(-j,j),-1.57,1.57),d=dir(yaw,pitch),p=[o.x,o.y+eyeOf(o),o.z];
-  o.cool=a.rate??g.rate;o.ammo[o.w]=Math.max(0,o.ammo[o.w]-(a.cost||1));let tgt=0,head=0,more=[];
+  fired(id,w);o.cool=a.rate??g.rate;o.ammo[o.w]=Math.max(0,o.ammo[o.w]-(a.cost||1));let tgt=0,head=0,more=[];
   if(w===6&&id===myId)for(const q of projs){ // the laser sets off your own plasma ball
     if(q.w!==BALL||q.by!==id)continue;const h=rayBox(p,d,q.x-.6,q.y-.6,q.z-.6,q.x+.6,q.y+.6,q.z+.6);
     if(h<Math.min(60,rayWorld(p,d,60)+.6)){const e=[COMBO,r2(q.x),r2(q.y),r2(q.z),0,0,0,0];me.s.push([++me.sid,...e]);if(me.s.length>10)me.s.shift();shot(id,...e);o.cool=.5;return}}
@@ -2042,7 +2049,7 @@ function suck(p,dt){ // everybody this page controls is drawn in, and so is anyt
     if(l<5.5){o.ground=false;o.vy+=GRAV*dt*.95} // off the ground: only from further away can you still run
     if(inward<13){o.vx+=dx/l*a;o.vy+=dy/l*a;o.vz+=dz/l*a}o.vx+=-dz/l*a*.35;o.vz+=dx/l*a*.35; // and around
     if(l<5.5&&inward<0||l<1.4){const k=Math.exp(-(l<1.4?7:12)*dt);o.vx*=k;o.vy*=k;o.vz*=k}
-    if(bite&&l<2.8){const d=4*(id===p.by?.45:1);if(o===me)hurtMe(d,p.by);else hurtBot(o,id,d,p.by);if(p.by===myId&&o!==me)mark()}}
+    if(bite&&l<2.8){const d=4*(id===p.by?.45:1);why=HOLE;if(o===me)hurtMe(d,p.by);else hurtBot(o,id,d,p.by);if(p.by===myId&&o!==me)mark()}}
   for(const q of projs){if(q===p||q.stuck||q.open)continue;const dx=p.x-q.x,dy=p.y-q.y,dz=p.z-q.z,l=Math.hypot(dx,dy,dz);if(l<R0&&l>.3){const a=70*(1-l/R0)*dt/l;q.vx+=dx*a;q.vy+=dy*a;q.vz+=dz*a}}
 }
 // ---- cable whip: the crack is an ordinary shot, see trigger() and shot(). The lasso flies like a rocket, and whoever it catches hangs on the cable
@@ -2054,7 +2061,7 @@ function snare(by,id){ // only on the page that controls the thrower
   tell(by,[CATCH,r2(A.x),r2(A.y),r2(A.z),0,0,id,1]);if(by===myId)mark()}
 function letGo(by,how){const A=who(by),id=A.snare;A.cool=Math.max(A.cool,.8);if(id)tell(by,[CATCH,r2(A.x),r2(A.y),r2(A.z),r3(wrap(A.yaw)),r3(clamp(A.pitch,-1.57,1.57)),id,how]);A.snare=''}
 function tethers(dt){ // whoever hangs on a cable, or was just thrown: they follow the thrower's aim, and it hurts to hit walls or other people
-  const all=[...(on?[[myId,me]]:[]),...(host?[...F].filter(q=>q[1].bot):[])],hurt=(o,id,d,by)=>{if(o===me)hurtMe(d,by);else hurtBot(o,id,d,by);if(by===myId&&o!==me)mark()};
+  const all=[...(on?[[myId,me]]:[]),...(host?[...F].filter(q=>q[1].bot):[])],hurt=(o,id,d,by)=>{why=WHIP;if(o===me)hurtMe(d,by);else hurtBot(o,id,d,by);if(by===myId&&o!==me)mark()};
   for(const [id,o] of all){const q=o.leash;if(!q)continue;const A=who(q.by);q.t-=dt;q.cool-=dt;if(!o.al){o.leash=null;continue}
     if(q.held){q.lost=A&&sees(A,o)?0:(q.lost||0)+dt;if(!A?.al||A.w!==WHIP||o.sh>0||q.t<-.5||q.lost>.6){q.held=false;q.t=2.5;o.goalT=0;o.free=now()+2}}
     if(q.v){const hit=Math.max(Math.abs(q.v[0])-Math.abs(o.vx),Math.abs(q.v[2])-Math.abs(o.vz),q.v[1]<0?-q.v[1]-Math.abs(o.vy):0);
@@ -2102,14 +2109,14 @@ function fling(p,first){ // first: whoever touched it gets the full throw, every
     const f=1-d/NEAR*.7,v=o.vx*n[0]+o.vy*n[1]+o.vz*n[2],k=Math.max(v,THROW*f*(mod(o).r>.7?.5:1)*(n[1]<-.5?.4:1))-v; // sets the speed instead of adding to it, so that a pile of charges throws no further than one
     o.vx+=n[0]*k;o.vy+=n[1]*k;o.vz+=n[2]*k;if(Math.abs(n[1])<.5)o.vy=Math.max(o.vy,THROW*.45*f);o.ground=false;
     if(o!==me){o.fly=true;o.air=isZ(id);o.over=null;o.goalT=0}
-    if(id!==p.by&&!ally(id,p.by)){o.flung={by:p.by,t:now()};if(o===me)hurtMe(g.d*f,p.by);else hurtBot(o,id,g.d*f,p.by)}}
+    if(id!==p.by&&!ally(id,p.by)){o.flung={by:p.by,t:now()};why=ULTIMA;if(o===me)hurtMe(g.d*f,p.by);else hurtBot(o,id,g.d*f,p.by)}}
   if(on&&p.by===myId&&[...F].some(([id,o])=>o.al&&!ally(id,myId)&&(id===first||gap(o,p)<NEAR)))mark();
 }
 // ---- electricity. Every page keeps these states for everybody it sees, and the page that controls somebody decides what comes of them
 const LIVE=6,SPREAD=4,REACH=4.5,PULSE=15,COST=20,FUSE=2,POLE=10,STUN=1.2,ARC=4.5,REST=2.5,SPARK=38; // SPARK: damage of a short circuit. seconds somebody is live, or when they caught it from a pulse that was set off on purpose. A pulse every second: how far, how much damage, and what it costs to set one off yourself. Then seconds until they discharge, a pole stays on, a short circuit lasts. ARC: metres two poles jump. REST: seconds after that in which a short circuit still hurts, but does not stop them again
 function bolt(a,b,col,w,life,n=5,j=.2){let p=a;for(let i=1;i<=n;i++){const q=i<n?a.map((v,k)=>v+(b[k]-v)*i/n+rnd(-j,j)):b;trail(p,q,col,w,life);p=q}} // a jagged line
 const everybody=()=>[...(on?[[myId,me]]:[]),...F];
-const ache=(o,id,d,by)=>{if(o===me)hurtMe(d,by);else hurtBot(o,id,d,by);if(by===myId&&o!==me)mark()};
+const ache=(o,id,d,by,w)=>{why=w;if(o===me)hurtMe(d,by);else hurtBot(o,id,d,by);if(by===myId&&o!==me)mark()};
 const OFFLINE=2,PLUG=3,REBOOT=1.5; // the breaker's right click: seconds nothing can hurt you, the shots it costs, and seconds back online before it works again
 const unplugged=o=>o.offlineT>now();
 const BANK=60,UPD=1.7,jammed=o=>o.trip>now()||o.upd>now(); // BANK: what the drain's battery holds. UPD: seconds an update takes. jammed: can walk but not shoot
@@ -2213,14 +2220,14 @@ function surge(by,x,y,z,tgt,head,k){
   if(head===20){if(A)A.rod=null;strike(tgt||'',x,y,z,1);return} // the lightning that was meant for `by`
   if(head===21){if(!T)return;if(A)coins([A.x,A.y+1.1,A.z],[T.x,T.y+1,T.z],5);const q=T===me?null:T;snd(1320,1320,.05,'triangle',.12,q);setTimeout(()=>snd(2090,2090,.09,'triangle',.12,q),60); // `by` has paid the share k to tgt
     if(here&&T.own){T.ammo[CARD]=Math.min(GUNS[CARD].max,(T.ammo[CARD]||0)+1);const w=emptiest(T),n=w<0?0:Math.floor(GUNS[w].max*clamp(k,0,1)+Math.random());if(n)T.ammo[w]=Math.min(GUNS[w].max,T.ammo[w]+n);if(T===me&&(n||w<0))me.earn={t:now(),s:w<0?'Everything is full':'+'+n+' '+GUNS[w].n}}return}
-  if(head===22){if(!T?.al)return;const q=T===me||by===myId?null:T;snd(120,36,.3,'square',.25,q);spray(T.x,T.y+1.1,T.z,'#b9b4a8',8,4);if(here){const l=Math.hypot(T.x-x,T.z-z)||1;if(!(T.inv>0)&&!(T.sh>0)){T.vx+=(T.x-x)/l*5;T.vz+=(T.z-z)/l*5;T.vy=Math.max(T.vy,2.5);T.ground=false}ache(T,tgt,GUNS[TRAFO].d,by)}else if(by===myId)mark();return} // a transformer on the head
+  if(head===22){if(!T?.al)return;const q=T===me||by===myId?null:T;snd(120,36,.3,'square',.25,q);spray(T.x,T.y+1.1,T.z,'#b9b4a8',8,4);if(here){const l=Math.hypot(T.x-x,T.z-z)||1;if(!(T.inv>0)&&!(T.sh>0)){T.vx+=(T.x-x)/l*5;T.vz+=(T.z-z)/l*5;T.vy=Math.max(T.vy,2.5);T.ground=false}ache(T,tgt,GUNS[TRAFO].d,by,TRAFO)}else if(by===myId)mark();return} // a transformer on the head
   if(head===23){if(A?.al)stopAll(by,A,x,y,z);return}
-  if(head===24){if(!A?.al)return;const e=[A.x,A.y+mod(A).top*.6,A.z],q=A===me?null:A;bolt([x,y,z],e,'#ffc24d',.055,.2,6,.32);bolt([x,y,z],e,'#ffffff',.022,.16,6,.3);spray(e[0],e[1],e[2],'#ffe9b0',5,4);if(!sample('zap',.4,q,1.25))snd(2300,110,.16,'sawtooth',.12,q);if(A===me||host&&A.bot)ache(A,by,JOLT,tgt);else if(tgt===myId)mark();return} // `by` stood too close to the one of tgt
+  if(head===24){if(!A?.al)return;const e=[A.x,A.y+mod(A).top*.6,A.z],q=A===me?null:A;bolt([x,y,z],e,'#ffc24d',.055,.2,6,.32);bolt([x,y,z],e,'#ffffff',.022,.16,6,.3);spray(e[0],e[1],e[2],'#ffe9b0',5,4);if(!sample('zap',.4,q,1.25))snd(2300,110,.16,'sawtooth',.12,q);if(A===me||host&&A.bot)ache(A,by,JOLT,tgt,TRAFO);else if(tgt===myId)mark();return} // `by` stood too close to the one of tgt
   if(head===25){const l=p=>Math.hypot(p.x-x,p.y-y,p.z-z),p=crates.filter(p=>p.by===by).sort((a,b)=>l(a)-l(b))[0];if(p&&l(p)<1.5){p.done=true;unbox(p)}boom({w:BANG,by,x,y:y+.7,z,k:clamp(k,.3,1)});return} // k: 1 when its owner blows it up
   if(head===17){if(A)A.bank=0;boom({w:DUMP,by,x,y,z,k:clamp(k,0,1)});return} // the battery, k: how full it was
   if(head===18){if(!A?.al)return;{const t=now()+OFFLINE;Object.assign(A,{live:null,volt:0,full:null,poles:[],rod:null,leash:null,shock:0,trip:t,tripOff:t,offlineT:t,offT:t+REBOOT,inv:Math.max(A.inv||0,OFFLINE)})}const q=A===me?null:A;snd(500,45,.45,'sawtooth',.13,q);snd(1900,240,.05,'square',.18,q);setTimeout(()=>{snd(240,1900,.05,'square',.18,q);snd(60,520,.3,'sawtooth',.1,q)},OFFLINE*1000);if(q)spray(A.x,A.y+1.1,A.z,'#c3d0dc',12,4);return} // offline, see OFFLINE
   if(head===19){if(!A?.al)return;A.virus=null;A.upd=now()+UPD;A.updOff=A.upd+2;for(const [i,f] of [660,880,1320].entries())setTimeout(()=>snd(f,f,.07,'triangle',.13,A===me?null:A),i*70);return}
-  if(head===14){if(T){if(here)ache(T,tgt,GUNS[VIRUS].d,by);infect(T,tgt,by)}return} // `by` has shot it at tgt
+  if(head===14){if(T){if(here)ache(T,tgt,GUNS[VIRUS].d,by,VIRUS);infect(T,tgt,by)}return} // `by` has shot it at tgt
   if(head===15){const q=T?.virus;if(A&&q)infect(A,by,q.by,T);return} // `by` caught it from tgt
   if(head===16){const l=p=>Math.hypot(p.x-x,p.y-y,p.z-z),p=bombs(tgt,VIRUS).filter(p=>p.stuck).sort((a,b)=>l(a)-l(b))[0];if(p&&l(p)<1)p.done=true;if(A)infect(A,by,tgt);return} // `by` found one that tgt has dropped
   if(head===6){if(!A?.al)return;const q=T?.live; // `by` caught the current from tgt, or sets off a pulse of their own
@@ -2231,12 +2238,12 @@ function surge(by,x,y,z,tgt,head,k){
       q.volt=Math.max(q.volt||0,Math.min(90,(q.volt||0)+65*f));q.voltT=now()+1.5;q.voltBy=o}
     boom({w:DIS,by:o,x,y,z})}
   else if(!T)return;
-  else if(head===9||head===10){const s=head===9?1:-1;if(T.sh>0){spray(T.x,T.y+1.1,T.z,'#ffffff',8,3);snd(1500,600,.08,'square',.1,at);if(here)ache(T,tgt,GUNS[SHORT].d,by);return}for(const [,o] of everybody())if(o.poles?.length)o.poles=o.poles.filter(q=>q.by!==by||q.s!==s);(T.poles??=[]).push({by,s,t:POLE});
-    spray(T.x,T.y+1.1,T.z,s>0?'#ff5b4d':'#5aa9ff',10,3);snd(s>0?700:520,s>0?1100:300,.09,'square',.12,at);if(here)ache(T,tgt,GUNS[SHORT].d,by)}
+  else if(head===9||head===10){const s=head===9?1:-1;if(T.sh>0){spray(T.x,T.y+1.1,T.z,'#ffffff',8,3);snd(1500,600,.08,'square',.1,at);if(here)ache(T,tgt,GUNS[SHORT].d,by,SHORT);return}for(const [,o] of everybody())if(o.poles?.length)o.poles=o.poles.filter(q=>q.by!==by||q.s!==s);(T.poles??=[]).push({by,s,t:POLE});
+    spray(T.x,T.y+1.1,T.z,s>0?'#ff5b4d':'#5aa9ff',10,3);snd(s>0?700:520,s>0?1100:300,.09,'square',.12,at);if(here)ache(T,tgt,GUNS[SHORT].d,by,SHORT)}
   else if(head===11||head===13){const stop=head===11;T.poles=(T.poles||[]).filter(q=>q.by!==by);if(stop){T.stun=now()+STUN;T.stunOff=now()+STUN+REST}const b=[T.x,T.y+1.1,T.z],twin=Math.hypot(x-T.x,z-T.z)<.5;
     for(let i=0;i<(stop?4:2);i++)bolt(twin?[T.x-.7,T.y+.4+i*.35,T.z]:[x,y+1.1,z],twin?[T.x+.7,T.y+1.5-i*.3,T.z]:b,i%2?'#ffffff':'#8fd0ff',.06,.3,6,.3);spray(b[0],b[1],b[2],'#cfe8ff',stop?26:12,6);
     if(!sample('combo',stop?.45:.25,at,stop?1.7:2.2))snd(3000,60,.4,'sawtooth',.2,at);if(stop)snd(90,40,.5,'square',.14,at);
-    if(here){if(stop){T.vx*=.2;T.vz*=.2;T.lase=false;T.jetKey=false;if(T.snare)letGo(tgt,2)}ache(T,tgt,stop?SPARK:20,by)}}
+    if(here){if(stop){T.vx*=.2;T.vz*=.2;T.lase=false;T.jetKey=false;if(T.snare)letGo(tgt,2)}ache(T,tgt,stop?SPARK:20,by,SHORT)}}
   else if(head===12){bolt([T.x,T.y+1.1,T.z],[x,y+1.1,z],'#ffffff',.05,.2,8,.35);snd(120,700,.25,'sawtooth',.12,at);
     if(here&&!(T.sh>0)){const dx=x-T.x,dy=y-T.y,dz=z-T.z,l=Math.hypot(dx,dz)||1,v=Math.min(24,7+l*1.1)*(mod(T).r>.7?.5:1);T.vx=dx/l*v;T.vz=dz/l*v;T.vy=clamp(4.5+dy*1.5,3,13);T.ground=false;if(T!==me){T.fly=true;T.air=isZ(tgt);T.goalT=0}T.flung={by,t:now()}}}
 }
@@ -2261,7 +2268,7 @@ function outbreak(all,mine,dt,say){
     const n=Math.ceil(q.t);if(n!==q.n){q.n=n;if(n<4)snd(1250,1250,.07,'square',o===me?.12:.07,o===me?null:o)}
     if(o!==me&&Math.random()<dt*9)bit(o.x+rnd(-.7,.7),o.y+rnd(.2,1.4),o.z+rnd(-.7,.7),0,rnd(1,1.9),0,rnd(.7,1.1),.26)}
   for(const [id,o,q,f] of due){const cost=f*(o===me&&isBot(q.by)?.6:1);o.virus=null;if(o===me)me.crash=me.inv>0?null:{t:T,m:'-'+Math.round(cost*100)+'% health'};else{for(let i=0;i<20;i++){const a=i*.9,v=rnd(3,8);bit(o.x,o.y+rnd(.5,1.7),o.z,Math.cos(a)*v,rnd(-1,5),Math.sin(a)*v,rnd(.35,.7),.34)}spray(o.x,o.y+1.1,o.z,'#35f2ff',12,7);spray(o.x,o.y+1.1,o.z,'#ff2fd0',12,7);spray(o.x,o.y+1.1,o.z,'#14181e',16,6)}snd(420,40,.45,'sawtooth',.2,o===me?null:o);snd(1800,90,.25,'square',.1,o===me?null:o);
-    if(mine.has(id)){const s=o.sh;o.sh=0;ache(o,id,f*(o.hp0||mod(o).hp),q.by);if(o.al)o.sh=s}} // it comes from inside: a shield is no help
+    if(mine.has(id)){const s=o.sh;o.sh=0;ache(o,id,f*(o.hp0||mod(o).hp),q.by,VIRUS);if(o.al)o.sh=s}} // it comes from inside: a shield is no help
   if(winner)return;
   for(const [id,o] of mine){if(!o.al||o.virus)continue;const c=all.find(([,p])=>p!==o&&p.al&&p.virus&&p.virus.hop<T&&!immune(id,o,p.virus.by)&&Math.hypot(o.x-p.x,o.z-p.z)<CLOSE&&Math.abs(o.y-p.y)<2.2&&sees(p,o));if(c)say(id,o,c[0],15)}
 }
@@ -2301,8 +2308,8 @@ function pulses(all,mine,dt,say){ // once a second the current runs through the 
     if(q.t<=1e-6)o.live=null}
   if(!hit.length||winner)return;
   for(const [id,o] of mine){const own=hit.find(h=>h[1]===o),set=own&&own[2]!==o.live&&own[2].by===id;if(!o.al||!set&&(o.inv>0||o.sh>0||T-(o.footT??-9)>.15))continue;const k=PULSE*(isZ(id)?.6:1); // whoever sets one off pays for it, in the air too
-    if(own){ache(o,id,set?COST:k,own[2].by);continue}
-    const h=hit.find(([,p,q])=>(!o.live||q!==p.live)&&risky(id,q)&& /* whoever is live has a pulse of their own, only one that somebody sets off on purpose adds to it */Math.hypot(o.x-p.x,o.z-p.z)<REACH&&Math.abs(o.y-p.y)<1.6&&sees(p,o));if(h){if(h[2].t>.5)say(id,o,h[0],6);ache(o,id,k,h[2].by)}}
+    if(own){ache(o,id,set?COST:k,own[2].by,EARTH);continue}
+    const h=hit.find(([,p,q])=>(!o.live||q!==p.live)&&risky(id,q)&& /* whoever is live has a pulse of their own, only one that somebody sets off on purpose adds to it */Math.hypot(o.x-p.x,o.z-p.z)<REACH&&Math.abs(o.y-p.y)<1.6&&sees(p,o));if(h){if(h[2].t>.5)say(id,o,h[0],6);ache(o,id,k,h[2].by,EARTH)}}
 }
 let hoops=[];
 function drawPulses(){ // the ring everybody sees: it fills up until the pulse comes. Yellow and then red: it would hit you. Turquoise: it would not
@@ -2451,7 +2458,7 @@ function grab(o,id){
     if(i.back>T||Math.abs(o.y-i.y)>1.2||Math.hypot(o.x-i.x,o.z-i.z)>1.1||!wants(o,i))return;
     if(i.t==='hp')o.hp=Math.min(mod(o).hp,o.hp+35);
     else if(i.t==='am')o.own.forEach((v,w)=>{if(v&&w&&!GUNS[w].solo)o.ammo[w]=Math.min(GUNS[w].max,o.ammo[w]+Math.ceil(GUNS[w].max*.4))});
-    else{const w=i.w,fresh=!o.own[w],old=fresh?ofType(o,i.k):undefined;if(old!==undefined){o.own[old]=false;o.ammo[old]=0} // one of each type: the old one is gone
+    else{const w=i.w,fresh=!o.own[w],old=fresh?ofType(o,i.k):undefined;if(fresh)swapped(id,w,old);if(old!==undefined){o.own[old]=false;o.ammo[old]=0} // one of each type: the old one is gone
       o.own[w]=true;o.ammo[w]=Math.min(GUNS[w].max,o.ammo[w]+Math.ceil(GUNS[w].max*.6));if(o===me){if(fresh&&(old===me.w||rank(w)>rank(me.w)))pick(w)}else if(o.w===old)o.w=w}
     spent(i);
     if(o===me){me.p.push([++me.pid,n]);if(me.p.length>6)me.p.shift();snd(i.t==='hp'?500:300,i.t==='hp'?900:600,.16,'triangle',.18)}
@@ -2611,6 +2618,43 @@ function checkName(){ // two people joined at the same moment with one name: the
   for(const [id,o] of F)if(o.name&&same(o.name,me.name||'Player')&&(o.bot||id<myId)){me.name=freeName(me.name);feed.push([now(),'That name is taken. You are '+me.name]);return}
 }
 
+// ---------- statistics for balancing: what hit whom how hard, which weapons people keep, how long a wave takes. No names ----------
+// The page that controls a fighter counts what they lose, so nothing counts twice. Only a server of our own collects this (see server/README.md). Without one room.log is missing and nothing is sent.
+// In the keys: p a person, b a bot, z a Tesla, Z a big one, B the pump, K a drum, s themself, e nobody
+const WHOLE={[BALL]:6,[COMBO]:6,[DIS]:CHARGE,[DUMP]:DRAIN,[STRIKE]:ROD,[BANG]:TRAFO,[LASSO]:WHIP,[BURST]:'Explosion'}; // these count for the weapon they belong to
+const cause=w=>{w=WHOLE[w]??w;return typeof w==='string'?w:SHOT[w]?.n||'?'},breed=(id,o)=>isZ(id)?'zZBK'[(o?.m??4)-4]||'z':isBot(id)?'b':'p';
+let why='?',stats=null,fight=null; // what the next damage comes from, what this page has counted, and the wave or match as a whole
+const count=(t,k,...v)=>{const a=t[k]??=v.map(()=>0);v.forEach((n,i)=>a[i]+=n)};
+function lost(o,id,d,by){ // what is left after a shield, before it is taken off
+  if(!stats||LAB||!by&&isZ(id))return;count(stats.dmg,(!by?'e':by===id?'s':breed(by,who(by)))+' '+cause(why)+' '+breed(id,o),Math.min(d,o.hp),1,d>=o.hp?1:0)}
+function fell(id,by){if(LAB)return;const k=breed(id);if(fight&&(k==='p'||k==='b'))fight.downs[k==='p'?0:1]++;if(stats){if(id===myId)stats.downs++;if(by===myId&&id!==myId)stats.kills[isZ(id)?1:0]++}}
+function fired(id,w){if(stats&&!isZ(id))count(stats.shots,breed(id)+' '+cause(w),1)}
+const second=()=>{if(stats)count(stats.alts,cause(me.w),1)}; // right click, if it did something
+function swapped(id,w,old){if(!stats)return;count(stats.got,breed(id)+' '+cause(w),1);if(old!==undefined&&!basic(old))count(stats.gone,breed(id)+' '+cause(old),1)}
+function statStep(dt){
+  if(LAB)return;const v=G.v,n=COOP?v.n:0,key=round+' '+n,calm=!!winner||COOP&&(v.t>0||!n);
+  if(fight?.sec&&(fight.key!==key||calm))sendFight(calm);
+  if(stats?.sec&&(stats.key!==key||calm))sendStats();
+  if(!stats?.sec){stats??={dmg:{},shots:{},alts:{},got:{},gone:{},held:{},lay:{},kills:[0,0],downs:0,sec:0,people:0,bots:0};stats.key=key;stats.n=n} // what is picked up before a wave counts for that wave
+  if(!fight?.sec)fight={key,n,sec:0,tick:0,boss:0,downs:[0,0],people:0,bots:0};
+  if(calm)return;
+  stats.sec+=dt;fight.sec+=dt;if(me.al)count(stats.held,cause(me.w),dt);
+  if((fight.tick+=dt)<.5)return;const k=fight.tick;fight.tick=0; // twice a second is enough for the rest
+  if(host)for(const i of ITEMS)if(i.k>=0&&!basic(i.w)&&i.back<=now()&&unlocked(i))count(stats.lay,TYPES[i.k].n+': '+cause(i.w),k); // waiting to be taken
+  if(COOP&&theBoss())fight.boss=1;
+  const all=[...F].filter(([i])=>!isZ(i)),b=all.filter(([,o])=>o.bot).length;for(const t of [stats,fight]){t.people=Math.max(t.people,all.length-b+1);t.bots=Math.max(t.bots,b)}
+}
+const tidy=t=>Object.fromEntries(Object.entries(t).map(([k,a])=>[k,a.map(Math.round)]));
+function report(e){try{room?.log?.(e)}catch(x){console.error(x)}}
+function sendStats(){ // what one page saw: of a wave, or of a match
+  const t=stats;stats=null;if(!t||t.sec<3)return;
+  report({k:'part',mode:MODE,rd:parseInt(t.key),n:t.n,sec:Math.round(t.sec),people:t.people,bots:t.bots,host:host?1:0,m:mod(me).n,kills:t.kills,downs:t.downs,dmg:tidy(t.dmg),shots:tidy(t.shots),alts:tidy(t.alts),got:tidy(t.got),gone:tidy(t.gone),held:tidy(t.held),lay:tidy(t.lay)})}
+function sendFight(over){ // from one page for everybody
+  const f=fight;fight=null;if(!host||!over||f.sec<3)return;const q={mode:MODE,rd:parseInt(f.key),sec:Math.round(f.sec),people:f.people,bots:f.bots,downs:f.downs};
+  if(COOP){const B=theBoss()?.[1];report({k:'wave',n:f.n,...q,end:G.w===1?'overrun':'cleared',...(f.boss?{left:B?Math.ceil(B.hp/B.hp0*100):0}:{})})}
+  else report({k:'match',...q,end:TEAM?TN[G.w]||'':'',score:G.s.map(Math.floor),rows:[[myId,me],...F].map(([id,o])=>[breed(id),mod(o).n,o.k,TEAM?team(o):0]).sort((a,b)=>b[2]-a[2]).slice(0,20)})}
+addEventListener('pagehide',()=>{if(on)sendStats()});
+
 // ---------- vote for the next game: the page that runs the bots counts, a tie is settled at random ----------
 const VOTE=20,LIST=Object.keys(MODES).filter(m=>m!=='lab');let chosen=-1,bossPick=-1,moveAt=0;
 const tally=()=>{const n=LIST.map(()=>0);for(const o of [me,...F.values()])if(!o.bot&&o.vote>0&&(o===me||o.rd===round))n[o.vote-1]++;return n};
@@ -2673,24 +2717,24 @@ function step(dt){
   if(me.jumped){snd(180,260,.09,'triangle',.08);me.jumped=0}
   const g=GUNS[me.w],A=ALT[me.w],alt=(held('zoom')||touchAlt)&&!winner,main=(trig||held('fire')||touchFire)&&!winner,own=alt&&!!A.rate,pull=main||own;
   aim=alt&&A.zoom?aim+dt:0;
-  const fire=a=>{me.side*=-1;trigger(me,myId,a);me.kick=Math.min(1,me.kick+(g.kick||.35));flash.t=.04};
+  const fire=(a,alt)=>{if(alt)second();me.side*=-1;trigger(me,myId,a);me.kick=Math.min(1,me.kick+(g.kick||.35));flash.t=.04};
   if(g.spin){const go=pull&&!(g.once&&me.cool>0);if(g.once&&go&&!me.spin)snd(160,900,g.spin,'sawtooth',.07);me.spin=clamp(me.spin+(go?dt:g.once?-3*dt:-dt),0,g.spin)}
-  if(A.det&&alt&&!me.altWas||me.w===EARTH&&me.soon>now()&&me.cool<=0&&!winner)setOff();me.altWas=alt;
+  if(A.det&&alt&&!me.altWas||me.w===EARTH&&me.soon>now()&&me.cool<=0&&!winner){const n=me.sid;setOff();if(me.sid!==n)second()}me.altWas=alt;
   {const was=me.lase,f0=me.focus||0;me.lase=!!A.lase&&alt;me.focus=me.lase&&me.cool<=0?Math.min(FOCUS,f0+dt):0;if(me.lase&&!was)snd(600,1500,.16,'sine',.1);if(f0<FOCUS&&me.focus>=FOCUS)snd(1800,1800,.07,'sine',.1)} // the laser is on: power builds up, and everybody sees it
   if(A.lasso){const T=who(me.snare);if(me.snare&&!(T?.al&&T.leash?.held&&T.leash.by===myId)){me.snare='';me.cool=Math.max(me.cool,.5)} // hold to keep them on the cable, let go to drop them, fire to hurl them
     if(me.snare){if(main&&!me.mainWas)letGo(myId,3);else if(!alt||T.leash.t<=0)letGo(myId,2)}
-    else if(alt&&me.cool<=0&&!winner&&!projs.some(p=>p.w===LASSO&&p.by===myId))fire({w:LASSO})}
+    else if(alt&&me.cool<=0&&!winner&&!projs.some(p=>p.w===LASSO&&p.by===myId))fire({w:LASSO},1)}
   me.mainWas=main;
   if(me.lunge>0){ // right click with the taser: leap forward and stab whoever is reached
-    const d=dir(me.yaw,0);me.lunge-=dt;if(me.lunge<=0||[...F].some(([i,q])=>{const x=q.x-me.x,z=q.z-me.z,l=Math.hypot(x,z);return q.al&&!ally(i,myId)&&l<1.9&&Math.abs(q.y-me.y)<1.6&&x*d[0]+z*d[2]>l*.75})){me.lunge=0;fire({});me.cool=1.5}
+    const d=dir(me.yaw,0);me.lunge-=dt;if(me.lunge<=0||[...F].some(([i,q])=>{const x=q.x-me.x,z=q.z-me.z,l=Math.hypot(x,z);return q.al&&!ally(i,myId)&&l<1.9&&Math.abs(q.y-me.y)<1.6&&x*d[0]+z*d[2]>l*.75})){me.lunge=0;fire({},1);me.cool=1.5}
   }else if(A.lunge&&alt){if(me.cool<=0&&!(me.halt>now())){const d=dir(me.yaw,0);me.lunge=.24;me.cool=1.5;me.vx=d[0]*15;me.vz=d[2]*15;me.vy=Math.max(me.vy,2.6);me.ground=false;snd(300,900,.2,'triangle',.12)}
   }else if(A.load&&(alt||loaded)){ // hold to load up to three, let go to fire them together
     if(winner)loaded=0;
     else if(alt){if(loaded<Math.min(3,me.ammo[me.w])&&me.cool<=0&&(loadT+=dt)>(loaded?A.load:.15)){loadT=0;loaded++;if(!sample('load',.55,null,.9+loaded*.1))snd(300+loaded*160,420+loaded*160,.1,'square',.09)}}
-    else{const n=loaded;loaded=loadT=0;drumOf(me).t+=n>1?6.2832:0;for(let i=0;i<n;i++)fire({dy:(i-(n-1)/2)*.07,dp:n===3&&i===1?.05:0});me.cool=g.rate*(1+(n-1)*.35)}
-  }else if(A.ball&&alt){if(me.cool<=0&&me.ammo[me.w]>=BALLCOST)fire({w:BALL,cost:BALLCOST})}
-  else if(own&&A.fan){if(me.cool<=0&&me.ammo[me.w]>=A.fan)for(let i=0;i<A.fan;i++)fire({dy:(i-(A.fan-1)/2)*.085,rate:A.rate})}
-  else if(pull&&!me.snare&&me.cool<=0&&me.ammo[me.w]>=(own&&A.cost||1)&&(!g.spin||me.spin>=g.spin)){fire(own?A:alt&&A.zoom?{sp:A.sp,focus:me.focus/FOCUS}:{});if(g.once)me.spin=0}
+    else{const n=loaded;loaded=loadT=0;drumOf(me).t+=n>1?6.2832:0;for(let i=0;i<n;i++)fire({dy:(i-(n-1)/2)*.07,dp:n===3&&i===1?.05:0},1);me.cool=g.rate*(1+(n-1)*.35)}
+  }else if(A.ball&&alt){if(me.cool<=0&&me.ammo[me.w]>=BALLCOST)fire({w:BALL,cost:BALLCOST},1)}
+  else if(own&&A.fan){if(me.cool<=0&&me.ammo[me.w]>=A.fan)for(let i=0;i<A.fan;i++)fire({dy:(i-(A.fan-1)/2)*.085,rate:A.rate},1)}
+  else if(pull&&!me.snare&&me.cool<=0&&me.ammo[me.w]>=(own&&A.cost||1)&&(!g.spin||me.spin>=g.spin)){fire(own?A:alt&&A.zoom?{sp:A.sp,focus:me.focus/FOCUS}:{},own||alt&&!!A.zoom);if(g.once)me.spin=0}
   if(me.ammo[me.w]<=0&&!(me.w===TRAFO?me.keep&&usable(TRAFO)||me.cool>.4:A.det&&projs.some(p=>p.w===me.w&&p.by===myId&&p.t>0&&!p.open))){const q=me.prevW;if(GUNS[me.w].solo&&me.own[q]&&me.ammo[q]>0)pick(q);else best()} // keep it in hand while there is something out there to use
   grab(me,myId);
 }
@@ -2906,7 +2950,7 @@ function frame(){
   if(on){
     if(!room&&!host&&t>claimAt)lead();
     for(const o of F.values())if(!o.bot||!host){const k=1-Math.exp(-18*dt),lag=Math.min(.18,t-o.at);o.x+=(o.tx+o.vx*lag-o.x)*k;o.y+=(o.ty-o.y)*k;o.z+=(o.tz+o.vz*lag-o.z)*k;o.yaw=wrap(o.yaw+wrap(o.tyaw-o.yaw)*k)}
-    checkName();rules();step(dt);if(host){LAB?labStep(dt):hostStep(dt);if(TEAM||COOP)matchStep(dt)}if(TEAM||COOP)matchNews();
+    checkName();rules();step(dt);if(host){LAB?labStep(dt):hostStep(dt);if(TEAM||COOP)matchStep(dt)}if(TEAM||COOP)matchNews();statStep(dt);
     if((sendT-=dt)<=0){sendT=.066;send()}
   }
   stepProjs(dt);draw(t,dt);hud(dt);
@@ -2922,13 +2966,13 @@ function play(){
   $('menu').hidden=true;$('hud').hidden=false;document.activeElement?.blur?.();grabMouse();
 }
 function start(side){ // side: the team to stay in when a vote changed the map
-  clear();idle();
+  clear();idle();stats=fight=null;
   Object.assign(me,{k:0,by:'',s:[],p:[],h:[],vote:0});chosen=bossPick=-1;H.s=[];H.p=[];round=ahead?ahead.rd:online||!globalThis.openArena?1:0;winner='';G=newMatch();seenG=null;note.t=-99;host=false;lastBoss=lastG=hostSid=hostPid=null;on=true;claimAt=LAB?0:now()+(room?1.2:0);meter={hit:0,sum:0,t0:0,t:-99};
   readPeers();if(TEAM){const n=[0,0];for(const o of F.values())if(!o.bot)n[team(o)]++;me.c=TC[me.t>=0?me.t:side>=0?side:n[0]===n[1]?Math.random()*2|0:n[0]<n[1]?0:1]}
   else me.c=me.col;
   checkName();me.name=freeName(me.name);spawnMe();
 }
-function quit(){closeChat();on=false;closePause();deathScreen();host=false;clear();idle();send();document.exitPointerLock?.();$('menu').hidden=false;$('hud').hidden=true}
+function quit(){sendStats();stats=fight=null;closeChat();on=false;closePause();deathScreen();host=false;clear();idle();send();document.exitPointerLock?.();$('menu').hidden=false;$('hud').hidden=true}
 $('name').value=me.name;$('name').addEventListener('input',e=>save('name',e.target.value));$('quit').addEventListener('click',quit);
 const mt=()=>$('mute').textContent=muted?'Sound off':'Sound on';mt();$('mute').addEventListener('click',()=>{muted=!muted;save('mute',muted?'1':'0');mt();$('mute').blur()});
 function choices(id,list,cur,make,fn){const bs=list.map((v,i)=>{const b=document.createElement('button');b.id=id+i;make(b,v,i);b.setAttribute('aria-pressed',String(cur===i));b.addEventListener('click',()=>{fn(v,i);bs.forEach((q,j)=>q.setAttribute('aria-pressed',String(i===j)))});$(id).append(b);return b})}

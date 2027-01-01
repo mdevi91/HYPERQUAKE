@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Hyperquake on a server of your own: serves the game and passes the players' states on, in place of Firebase.
    python3 server.py [port] [address to listen on]
-Needs nothing but Python 3.8. Serves only the files listed below, keeps no players on disk, and logs no addresses.
-   A new version of the game comes in through POST /deploy, signed with the key that belongs to deploy.pub (see deploy.py)."""
-import asyncio, base64, gzip, hashlib, io, json, math, os, re, shutil, signal, struct, sys, tarfile, time, zlib
+Needs nothing but Python 3.8. Serves only the files listed below, and logs no addresses.
+   A new version of the game comes in through POST /deploy, signed with the key that belongs to deploy.pub (see deploy.py).
+   What the pages count for balancing goes into a file, without names, and out through GET /stats, signed too (see stats.py)."""
+import asyncio, base64, gzip, hashlib, io, json, math, os, re, secrets, shutil, signal, struct, sys, tarfile, time, zlib
 from urllib.parse import urlsplit
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8420
@@ -86,18 +87,29 @@ def last_upload():
         return 0
 
 
-def allowed(h):
-    """Checks the signature before the first byte of the package is read. Returns its size, checksum and time."""
-    size, sha, at = h.get('content-length', ''), h.get('x-sha256', ''), h.get('x-time', '')
-    if not STATE or not re.match(r'\d{1,8}\Z', size) or not re.match(r'[0-9a-f]{64}\Z', sha) or not re.match(r'\d{1,12}\Z', at):
+def check(h, text):
+    """Is this request signed with the key, and signed just now? text: what the signature has to say, {} is the time."""
+    at = h.get('x-time', '')
+    if not STATE or not re.match(r'\d{1,12}\Z', at):
         raise Refused('incomplete')
     try:
         signature = base64.b64decode(h.get('x-signature', ''), validate=True)
     except ValueError:
         raise Refused('not signed')
-    if not signed(('hyperquake %s %s' % (at, sha)).encode(), signature):
+    if not signed(text.format(at).encode(), signature):
         raise Refused('not signed with the right key')
-    if abs(time.time() - int(at)) > MAX_AGE or int(at) <= last_upload():   # nobody can send an old package again
+    if abs(time.time() - int(at)) > MAX_AGE:
+        raise Refused('too old, or sent before')
+    return at
+
+
+def allowed(h):
+    """Checks the signature before the first byte of the package is read. Returns its size, checksum and time."""
+    size, sha = h.get('content-length', ''), h.get('x-sha256', '')
+    if not re.match(r'\d{1,8}\Z', size) or not re.match(r'[0-9a-f]{64}\Z', sha):
+        raise Refused('incomplete')
+    at = check(h, 'hyperquake {} ' + sha)
+    if int(at) <= last_upload():   # nobody can send an old package again
         raise Refused('too old, or sent before')
     if not 0 < int(size) <= MAX_UPLOAD:
         raise Refused('too big')
@@ -167,6 +179,53 @@ async def deploy(r, w, h):
         return await answer(w, 500, data=b'could not be stored\n')
     await answer(w, 200, data=(VERSION + '\n').encode())
 
+
+# ---------- statistics for balancing: what the pages counted, one line of JSON each. No names, no addresses, no room codes ----------
+# Each line is packed by itself and added to the end. Such files can be read as one, so nothing has to be unpacked or packed again here.
+MAX_ENTRY, MAX_STATS = 16 * 1024, 2 * 1024 * 1024   # characters in one entry, bytes in the file. When it is full it becomes the old one, and the one before goes: 4 MB at most
+ENTRIES, EVERY = 20, 5                               # so many at once from one page, then one in so many seconds
+tags = {}                                            # room -> a random word, which tells which entries belong to one game
+
+
+def keep(link, entry):
+    t = time.monotonic()
+    link.notes, link.noted = min(ENTRIES, link.notes + (t - link.noted) / EVERY), t
+    if not STATE or not isinstance(entry, dict) or link.notes < 1:
+        return
+    link.notes -= 1
+    try:
+        line = pack({'t': int(time.time()), 'v': link.room.split(' ')[1], 'r': tags[link.room], 'p': link.tag, 'e': entry}) + '\n'
+        if len(line) > MAX_ENTRY:
+            return
+        path = os.path.join(STATE, 'stats')
+        if os.path.exists(path) and os.path.getsize(path) >= MAX_STATS:
+            os.replace(path, path + '.old')
+        with open(path, 'ab') as f:
+            f.write(gzip.compress(line.encode(), 6))
+    except (OSError, ValueError, RecursionError) as e:
+        log('could not store statistics: %s' % e)
+
+
+def kept():
+    out = b''
+    for f in ('stats.old', 'stats'):
+        try:
+            with open(os.path.join(STATE, f), 'rb') as h:
+                out += h.read()
+        except OSError:
+            pass
+    return out
+
+
+async def statistics(w, h):
+    try:
+        check(h, 'hyperquake stats {}')
+    except Refused as e:
+        log('refused to hand out statistics: %s' % e)
+        return await answer(w, 403, data=(str(e) + '\n').encode())
+    await answer(w, 200, 'application/gzip', kept(), 'Cache-Control: no-store\r\n')
+
+
 # ---------- rooms: the same limits as database.rules.json ----------
 rooms = {}   # room -> {player id: Player}
 OK_ROOM, OK_ID, OK_VERSION = re.compile(r'[a-z0-9]{1,12}\Z'), re.compile(r'p-[a-z0-9]{1,20}-[a-z0-9]{1,10}\Z'), re.compile(r'[a-z0-9_]{0,12}\Z', re.I)
@@ -215,6 +274,7 @@ def leave(link):
         log('%s left, %d in room %s' % (p.name(), len(room), name))
     if not room and rooms.get(name) is room:
         del rooms[name]
+        del tags[name]
 
 
 def hear(link, text):
@@ -238,11 +298,14 @@ def hear(link, text):
         if r not in rooms and len(rooms) >= MAX_ROOMS or len(rooms.get(r, {})) >= MAX_PLAYERS:
             return link.close(1013)
         room = rooms.setdefault(r, {})
-        link.send(pack({'all': {j: p.data for j, p in room.items() if p.data}}))
+        tags.setdefault(r, secrets.token_hex(4))
+        link.send(pack({'all': {j: p.data for j, p in room.items() if p.data}, 'log': 1 if STATE else 0}))
         link.room, link.id, room[i] = r, i, Player(link, key)
         if v != VERSION:   # the page was opened before an update
             link.send(pack({'new': VERSION}))
         return
+    if 'log' in m and link.room:
+        return keep(link, m['log'])
     diff = m.get('set')
     if not link.room or not isinstance(diff, dict):
         return link.close(1008)
@@ -274,6 +337,7 @@ class Link:
         self.r, self.w, self.address = reader, writer, address
         self.room = self.id = None
         self.closed = False
+        self.tag, self.notes, self.noted = secrets.token_hex(4), ENTRIES, time.monotonic()
         self.left, self.fill = [MESSAGES * 3, BYTES * 3], time.monotonic()
 
     def frame(self, op, data):
@@ -387,6 +451,8 @@ async def visit(r, w):
             return await deploy(r, w, h)
         if method not in ('GET', 'HEAD'):
             return await answer(w, 405)
+        if method == 'GET' and url == '/stats':
+            return await statistics(w, h)
         if h.get('upgrade', '').lower() != 'websocket':
             if url not in FILES:
                 return await answer(w, 404)
