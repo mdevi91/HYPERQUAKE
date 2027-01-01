@@ -3,7 +3,7 @@ type: Reference
 title: Code map
 description: "What is where in public/index.html, and the traps in it."
 tags: [code, structure]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T14:14:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:45:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
 ---
@@ -54,6 +54,7 @@ What a map can have besides boxes, items and starting places:
 | `look` | The map is drawn by `scenery()`. Its bots also know how to keep away from edges |
 | `land` | Rectangles of ground, everything else is water. `deep`: there is no water but a drop, this far down it is over |
 | `pads` | Jump pads `[x, z, to x, height there, to z]`. The flight always fits, whoever jumps. Its shape follows from the flight: one that mostly throws up is round, one that throws far is long, with arrows that run the way one will fly. The long one needs 1.6 m in front of its centre and 1.4 m behind it |
+| `bays`, `loads`, `arrows` | What is painted on asphalt: rows of parking bays `[x, z, how many, green for charging, lying across]`, each 3 m wide and 6 m deep, yellow places for lorries and vans `[x, z, width, depth]`, arrows `[x, z, angle]`. The other half of the map gets the same |
 | `grav` | Gravity, 22 if nothing is said |
 | `ice` | Where nobody can brake |
 | `train`, `live` | Trains and floors that go live in turns, both by the clock: [Network](network.md). `live.isles` are the low bases (`isle`) in a yard that bots flee to |
@@ -64,6 +65,7 @@ What is special about the boxes:
 
 - **Bots know only what stands on the ground.** A box whose bottom is above 0 floats, and they walk below it as if it were not there. That makes a tunnel simple: a gap with a floating roof. But nothing may stand on that roof, or bots run against it, and things that lie on it need `true` at the end so that they leave them alone.
 - **Bots think in squares of one metre.** A passage needs at least one whole square without a wall in it, a step is at most half a metre, and a jump pad must not lie in front of a door.
+- **Cars stand in the middle of a bay**, so a car of 2 m starts half a metre beside the line. The factory paints its own streets and bays in `bolzano()`, from `ROADS`. A car on a street at an angle is a `slant` that is drawn turned, and a row of `unseen` squares to bump into. `tests/maps.mjs` finds what is out of place.
 - `trailer()` and `house()` build the truck and the building that can be walked through. `lamps` hang under roofs, and `dens` are the tight places that bots with a weapon for close range look for.
 - Shots and people go past the edge of `land`. Whatever lies there has to ask `MAP.wet`.
 - **A lamp gives no light in the shadow of the sun.** That is how Three.js adds up light here. Rooms with lamps of their own are made of `inn` and `innW` in `scenery()`, which know no shadows.

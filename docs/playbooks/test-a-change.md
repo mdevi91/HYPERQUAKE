@@ -3,7 +3,7 @@ type: Playbook
 title: Test a change
 description: "The checks there are, how to try something in the real game, and how to see it."
 tags: [tests]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T11:30:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:45:00Z" }
 sources:
   - { id: play, resource: "../../tests/play.mjs", title: "The test that plays every mode" }
 ---
@@ -17,6 +17,7 @@ Nobody reviews the code, so a change is done when it has been tried in the real 
 | `python3 tests/check.py` | Documents, doubled names, secrets, whether the scripts can be read | A second |
 | `python3 tests/server_test.py` | The server, and what happens when somebody misuses it | Seconds |
 | `node tests/play.mjs` | Plays every map by itself: errors, broken positions, damage that does not add up | A minute |
+| `node tests/maps.mjs` | Whether everything on the maps stands where it belongs: cars inside their lines, nothing inside something else, no tree on the road, no sign half in a wall or over an edge. `dm,alp` behind it for only these | Ten seconds |
 | `node tests/speed.mjs dm,zom` | How long a picture takes on these maps, and whether the graphics chip gets programs in the middle of a fight | Ten seconds a map |
 
 The browser tests need Node 22 and Chrome. They run on a server of their own on this computer and never touch Firebase or the server on the internet.
