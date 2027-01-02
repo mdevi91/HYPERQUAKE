@@ -392,7 +392,7 @@ const ALT=[{rate:.13,sp:.06,roll:1},{rate:.065,sp:.08,roll:1},{zoom:55,sp:.009},
  {zoom:30},{det:1},{rate:.9,down:1},{rate:.65,fan:5},{zoom:24,sp:0,lase:1},{rate:1.6,white:1},{det:1},{lasso:1},{det:1},{det:1},{rate:1,sp:.004,cost:15,fast:1},{det:1},{rate:1,drop:1},{det:1},{det:1},{det:1},{zoom:30},{det:1},{det:1},{det:1},{det:1},{det:1}];
 // ---------- room and mode: the part after # picks the room. The mode belongs to the room: whoever plays there decides it, then votes do ----------
 const hash=()=>{const h=location.hash,m=/^#(tdm|dom|ctf)(?:-([a-z0-9]{1,9}))?$/.exec(h);return m?[m[1],m[2]||'']:['dm',/^#[a-z0-9]{1,12}$/.test(h)?h.slice(1):'']}; // links like #ctf-code are from an older version
-const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w15').slice(-12);let MODE,KIND,TEAM,COOP,LAB,RACE; // w14: pages with other weapons or maps must not meet in one room, so count this up whenever GUNS, MAPS or the messages change
+const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w15').slice(-12);let MODE,KIND,TEAM,COOP,LAB,RACE; // the number: pages with other weapons or maps must not meet in one room, so count this up whenever GUNS, MAPS or the messages change
 const RUSHED=n=>'run to one, press {use} to plug in and stay within reach of the cable. What flows is what the weaker of the two can do: an HYC400 gives up to 400 kW, but every car takes something else, and less and less the fuller it gets. The display over it says how much you would get. At 80% it is done. Every hit takes the power away for a moment, you cannot shoot while you charge, and a car takes only one plug, so the others keep your back free. First team to '+n+' kWh wins.';
 const MODES={
  dm:{n:'Deathmatch',map:'Parking lot',goal:15,how:'Everyone for themselves. First to 15 frags wins.'},
