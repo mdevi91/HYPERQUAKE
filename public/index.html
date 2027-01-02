@@ -1065,6 +1065,9 @@ function layTraffic(){
   const M=MAP.traffic,L=M.lanes.flatMap(q=>q.mid?[q]:[q,{...q,at:-q.at,stops:q.stops.map(v=>-v)}]);M.cars=[];
   L.forEach((q,n)=>{const legs=q.back?1:q.stops.length-1;for(let i=0;i<legs;i++)for(let r=0;r<(q.row||1);r++){const kind=Array.isArray(q.kind)?q.kind[(i*3+r+n)%q.kind.length]:q.kind||'car',[w,l,h]=RIDES[kind],y=q.y||0;
     M.cars.push({q,n,i,r,legs,kind,l,w,dir:Math.sign(q.stops[1]-q.stops[0]),look:(i*5+r*3+n*2)%7,on:false,dx:0,dz:0,v:0,box:[0,y,0,q.x?l:w,y+h,q.x?w:l,'ride']})}})}
+// What the lights of a town show, 2 green, 1 orange, 0 red: for the streets along z (0) or along x (1). Everybody who waited has passed the line at .46 of the
+// drive and brakes for the next light from .7 on, so orange comes between the two, and red when they start to slow down
+const lampAt=(i,T)=>{const M=MAP.traffic,f=(T+i*M.every/2)%M.every/M.go;return f<.5?2:f<.75?1:0};
 function rideAt(c,T){ // where the nose of this one is at the second T, or undefined while its place in the row is empty
   const M=MAP.traffic,q=c.q,every=q.every||M.every,t=(T+(q.late||0))/every,now_=Math.floor(t),f=(t-now_)*every,n=c.legs;
   if(q.back){const k=now_&1,a=q.stops[k],b=q.stops[1-k];return a+(b-a)*glide(f,q.go||M.go)+c.l/2}
@@ -2210,7 +2213,7 @@ function downtown(paint,stone,glow,far,fronts){ // the town goes on behind the m
   // the lights: two sets of lamps, one for each direction, and every one of them is a single mesh
   const M3=()=>['#ff3b2a','#ffb21f','#2fe06a'].map(c=>{const m=new THREE.MeshBasicMaterial({vertexColors:true});return{c,m,k:baker(m,false)}}),sets=[M3(),M3()];
   for(const x of [-10,10])for(const z of [-10,10])for(const [a,b,ns,f] of [[-4.5,-4.7,1,-1],[4.5,4.7,1,1],[-4.7,4.5,0,-1],[4.7,-4.5,0,1]]){const X=x+a,Z=z+b;B(paint,.13,3.9,.13,X,1.95,Z,'#39424a');const g=(w,h,d,u,y,v,c,k=paint)=>ns?B(k,w,h,d,X+u,y,Z+v*f,c):B(k,d,h,w,X+v*f,y,Z+u,c);g(.42,1.2,.3,0,3.5,.14,'#1b2024');sets[ns?0:1].forEach(({k},i)=>g(.24,.24,.05,0,3.87-i*.36,.31,'#ffffff',k))}
-  for(const S of sets)for(const q of S)q.k.done();movers.push(()=>{for(const i of [0,1]){const M=MAP.traffic,f=(wall()+i*M.every/2)%M.every,st=f<5.2?2:f<6.6?1:0;sets[i].forEach((q,j)=>q.m.color.set(j===st?q.c:'#242a2e'))}})}
+  for(const S of sets)for(const q of S)q.k.done();movers.push(()=>{for(const i of [0,1]){const st=lampAt(i,wall());sets[i].forEach((q,j)=>q.m.color.set(j===st?q.c:'#242a2e'))}})}
 function roadSign(w,h,x,y,z,ry,col,lines){ // a sign with writing. lines: [text, size, from above]
   const k=document.createElement('canvas'),U=90;k.width=Math.round(w*U);k.height=Math.round(h*U);const g=k.getContext('2d');g.fillStyle=col;g.fillRect(0,0,k.width,k.height);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(8,8,k.width-16,k.height-16);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';for(const [t,px,v,c] of lines){g.fillStyle=c||'#fff';if(t==='↓'){const X=k.width/2,Y=k.height/2;g.fillRect(X-7,Y-30,14,34);g.beginPath();g.moveTo(X-26,Y);g.lineTo(X+26,Y);g.lineTo(X,Y+32);g.fill();continue}if(t==='✕'){g.save();g.translate(k.width/2,k.height/2);g.rotate(Math.PI/4);g.fillRect(-34,-7,68,14);g.fillRect(-7,-34,14,68);g.restore();continue}g.font='700 '+px+'px Roboto,sans-serif';g.fillText(t,k.width/2,v*k.height,k.width-40)}
   const t=new THREE.CanvasTexture(k);t.anisotropy=4;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m}
