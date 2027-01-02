@@ -51,7 +51,7 @@ These are the wishes and verdicts of the people who play the game.[^players] The
 
 # What is shown
 
-Information is part of the thing itself rather than one more bar on the screen: the price on the petrol pump is its health, the screen of the update gun shows its risk, the laptop shows its commands. The crosshair gets small and grey when what one aims at is out of reach for the weapon in the hand.[^players] A jump pad shows by its shape what it does, as in UberStrike: a round one throws up, a long one with arrows throws far, and the arrows point to where one will land.[^players]
+Information is part of the thing itself rather than one more bar on the screen: the price on the petrol pump is its health, the screen of the update gun shows its risk, the laptop shows its commands. The crosshair gets small and grey when what one aims at is out of reach for the weapon in the hand.[^players] A jump pad shows by its shape what it does, as in UberStrike: a round one throws up, a long one with arrows throws far, and the arrows point to where one will land.[^players] It has to lead somewhere the stairs do not, or it makes no sense.[^players]
 
 [^players]: What the players asked for and said after trying it
 [^curves]: How the real cars charge, and how large their batteries are

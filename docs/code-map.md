@@ -55,6 +55,7 @@ What a map can have besides boxes, items and starting places:
 |---|---|
 | `look` | The map is drawn by `scenery()`. Its bots also know how to keep away from edges |
 | `land` | Rectangles of ground, everything else is water. `deep`: there is no water but a drop, this far down it is over |
+| `cam`, `tour` | The picture in the menu. `cam` is `[x, z, y]`, how far out and how high the camera goes round the map: below the roof, if there is one. Where rock or walls would be in the way, `tour` is a closed line of points `[x, y, z]` it flies along instead |
 | `pads` | Jump pads `[x, z, to x, height there, to z]`. The flight always fits, whoever jumps. Its shape follows from the flight: one that mostly throws up is round, one that throws far is long, with arrows that run the way one will fly. The long one needs 1.6 m in front of its centre and 1.4 m behind it |
 | `floors`, `storeys` | Only for a map with floors above each other: how many heights one square can have at most, and the heights of the floors for the minimap. There an item, a spawn and a place in `dens` name the height of their floor, a pad that of the floor it lies on, and bots know all floors. `air` of an item is that height, `true` still means that bots cannot get there |
 | `bays`, `loads`, `arrows` | What is painted on asphalt: rows of parking bays `[x, z, how many, green for charging, lying across]`, each 3 m wide and 6 m deep, yellow places for lorries and vans `[x, z, width, depth]`, arrows `[x, z, angle]`. The other half of the map gets the same |
@@ -73,7 +74,7 @@ What is special about the boxes:
 
 - **Bots know only what stands on the ground.** A box whose bottom is above 0 floats, and they walk below it as if it were not there. That makes a tunnel simple: a gap with a floating roof. But nothing may stand on that roof, or bots run against it, and things that lie on it need `true` at the end so that they leave them alone.
 - **Bots think in squares of one metre.** A passage needs at least one whole square without a wall in it, a step is at most half a metre, and a jump pad must not lie in front of a door.
-- **Cars stand in the middle of a bay**, so a car of 2 m starts half a metre beside the line. The factory paints its own streets and bays in `bolzano()`, from `ROADS`. A car on a street at an angle is a `slant` that is drawn turned, and a row of `unseen` squares to bump into. `tests/maps.mjs` finds what is out of place.
+- **Cars stand in the middle of a bay**, so a car of 2 m starts half a metre beside the line. The factory paints its own streets and bays in `bolzano()`, from `ROADS`. A car on a street at an angle is a `slant` that is drawn turned, and a row of `unseen` squares to bump into. `unseen` steps also follow the round lining of the tunnel site, or people get their heads behind it: a wall drawn as a single sheet can only be seen from one side, so close its ends and let nobody get behind it. `tests/maps.mjs` finds what is out of place.
 - In a rush hour every box of the kind `ecar` is a car to charge (`STALLS`). They stand in bays, with a charger next to them, and become as large as their model is.
 - `slope()` is a ramp for cars, 14 m long and 3.5 m high.
 - `look.decks` paints bays and arrows on upper floors, `look.arches` puts arches between the pillars of a gallery, `look.roofs` joins the boxes of one house under one roof.

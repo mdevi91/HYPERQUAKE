@@ -40,6 +40,9 @@ try {
         for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])for(const q of [.23,.31,.42,.5,.57,.66,.74])for(const e of [.06,.2,.35,.5,.65,.8,.94]){const x=dx?dx>0?b[0]-.5:b[0]+b[3]+.5:b[0]+b[3]*e,z=dz?dz>0?b[2]-.5:b[2]+b[5]+.5:b[2]+b[5]*e,y=lo+h*q;
           if(Math.abs(x)>SX||Math.abs(z)>SZ||BOX.some(c=>c!==b&&x>c[0]-.5*Math.abs(dx)&&x<c[0]+c[3]+.5*Math.abs(dx)&&z>c[2]-.5*Math.abs(dz)&&z<c[2]+c[5]+.5*Math.abs(dz)&&y>base(c)&&y<c[4]))continue;n++;if(look(x,y,z,dx,dz,.5+Math.min((dx?b[3]:b[5])/2+.05,1.5)))seen++}
         if(n>2&&!seen)L.push(name(b)+', '+no(lo)+' m up, is solid but cannot be seen')}
+      // the picture in the menu: its camera stays below a roof, and out of everything solid
+      {const c=new THREE.PerspectiveCamera,was=camera;camera=c;let bad=0,high=0;for(let i=0;i<200;i++){fly(i*1.1);const {x,y,z}=c.position;if(y>ROOF)high++;else if(BOX.some(b=>b[6]!=='unseen'&&x>b[0]-.1&&x<b[0]+b[3]+.1&&z>b[2]-.1&&z<b[2]+b[5]+.1&&y>b[1]-.1&&y<b[4]+.1))bad++}camera=was;
+        if(high)L.push('the menu shows the roof from above, '+Math.round(high/2)+' % of the time');if(bad>10)L.push('the camera of the menu is inside something, '+Math.round(bad/2)+' % of the time')}
       // the generators and the cars to charge: room to walk up to them
       for(const f of FLAGS)for(const b of BOX)if(base(b)<f.y+2&&b[4]>f.y+.06&&gap(b,f.x,f.z)<1.5)L.push('the generator at '+[f.x,f.z].map(no)+' is inside '+name(b));
       // ground to see but not to stand on: a picture straight down from ankle height, compared with MAP.wet
