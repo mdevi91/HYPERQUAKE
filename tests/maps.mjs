@@ -1,4 +1,4 @@
-// Does everything stand where it belongs? Cars inside their bays, nothing inside something else, no trees on the road, no sign half in a wall, nothing solid that cannot be seen, room around every generator,
+// Does everything stand where it belongs? Cars inside their bays, nothing inside something else, no trees on the road, no sign half in a wall, nothing solid that cannot be seen, room around every generator, jump pads that reach their target,
 // and ground wherever the picture shows some.
 //   node tests/maps.mjs            every map
 //   node tests/maps.mjs dm,alp     only these
@@ -78,6 +78,9 @@ try {
             if(y>up+.1||wood.some(b=>Math.hypot(b[0]+b[3]/2-X,b[2]+b[5]/2-Z)<4.6))continue;const q=bad[Math.floor(X/4)+','+f+','+Math.floor(Z/4)]??=[0,X,f,Z,y];q[0]++}}
         R3.setRenderTarget(null);scene.overrideMaterial=null;scene.background=back;scene.traverse(o=>{o.frustumCulled=o.was});off.forEach(o=>o.visible=true);to.dispose();
         for(const [n,X,f,Z,y] of Object.values(bad))if(n>=14)L.push('a head gets into something '+no(y)+' m up at '+no(X)+','+no(Z)+', seen from '+no(f)+' m')}
+      // whoever steps on a jump pad and does not steer lands where it aims, or a step beside that
+      for(const p of PADS){const o={bot:true,name:'b',c:1,m:1,al:1,inv:9,hp:100,x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:0,ground:true,yaw:0,pitch:0};move(o,1/60,0,0,false);for(let t=0;t<6&&!(t>.3&&o.ground);t+=1/60)move(o,1/60,0,0,false);
+        if(o.y<p.h-1.2||Math.hypot(o.x-p.tx,o.z-p.tz)>2.6)L.push('the jump pad at '+no(p.x)+','+no(p.z)+' does not reach '+no(p.tx)+','+no(p.tz)+' but lands at '+no(o.x)+','+no(o.y)+','+no(o.z))}
       // the town: nothing that grows or gives light on the carriageway
       if(MAP.town){const from=(x,z,[a,b],[c,d])=>{const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));return Math.hypot(x-a-u*t,z-b-v*t)};
         for(const b of BOX)if(b[6]==='tree'||b[6]==='lamp')for(const [p,w] of ROADS)for(let i=1;i<p.length;i++)if(from(b[0]+b[3]/2,b[2]+b[5]/2,p[i-1],p[i])<w/2+(b[6]==='tree'?1:0)){L.push(name(b)+' stands on the road');break}}
