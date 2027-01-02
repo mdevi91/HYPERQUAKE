@@ -19,16 +19,16 @@ const TESTS = {
   async rush({ A, B, a, b, put, points, same }) { // b charges a car, a is in the way
     const mine = `G.c.find(e=>e.who==='${B}')`, car = async () => { await till(a, 'G.c.length>0'); return JSON.parse(await a.hq('JSON.stringify({i:G.c[0].i,...STALLS[G.c[0].i]})')); }, z = await car();
     await till(b, `G.c.some(e=>e.i===${z.i})`); await put(b, z.x + z.w + .5, z.y, z.z); await b.hq('press(bind.use);0');
-    check('rush', 'the key plugs you in', await till(b, `me.plug&&!!${mine}`)); check('rush', 'the power rises', await till(b, `${mine}?.v>.8`));
+    check('rush', 'the key plugs you in', await till(b, `me.plug&&!!${mine}`)); check('rush', 'the power rises', await till(b, `${mine}?.v>.8`)); check('rush', 'and is what the weaker of the two can do', await b.hq(`flow(me,${mine})<=Math.min(mod(me).kw,curve(STALLS[${z.i}].car,${mine}.q))+1e-6&&flow({m:3},${mine})===curve(STALLS[${z.i}].car,${mine}.q)`));
     await put(a, z.x - z.w - .5, z.y, z.z); await a.hq('press(bind.use);0');
     check('rush', 'a car takes one plug only', !await a.hq('!!me.plug') && await a.hq(`G.c.find(e=>e.i===${z.i}).who==='${B}'`));
     await b.hq('hurtMe(5,"' + A + '");0'); check('rush', 'a hit takes the power away', await till(b, `${mine}?.v<.1`), 'power ' + await b.hq(`${mine}?.v`));
     check('rush', 'and it comes back', await till(b, `${mine}?.v>.5`));
     await b.hq('touchFire=true;0'); check('rush', 'who shoots is no longer plugged in', await till(b, '!me.plug')); await b.hq('touchFire=false;0');
     check('rush', 'and the car is free again', await till(a, `G.c.every(e=>!e.who)`));
-    await b.hq('press(bind.use);0'); await till(a, `${mine}?.v>.2`); await a.hq(`{const e=${mine};e.q=Math.max(e.q,.93)}0`);
+    await b.hq('press(bind.use);0'); await till(a, `${mine}?.v>.2`); await a.hq(`{const e=${mine};e.q=Math.max(e.q,.74)}0`);
     check('rush', 'a full car is done', await till(b, `!G.c.some(e=>e.i===${z.i})&&!me.plug`)); await a.sleep(300);
-    const p = await points(b, B), kwh = +await a.hq('G.s[team(who("' + B + '"))]'); check('rush', 'points for the power and for the full car', Math.abs(p - kwh / 3 - 10) < 2, p + ' points, ' + Math.round(kwh) + ' kWh');
+    const p = await points(b, B), kwh = +await a.hq('G.s[team(who("' + B + '"))]'); check('rush', 'points for the power and for the full car', Math.abs(p - kwh / 4 - 10) < 2, p + ' points, ' + Math.round(kwh) + ' kWh');
     await same();
     const y = await car(); await till(b, `G.c.some(e=>e.i===${y.i})`); await put(b, y.x + y.w + .5, y.y, y.z); await b.hq('press(bind.use);0'); await till(a, `!!${mine}`);
     const was = await points(a, A); await b.hq('me.hp=1;hurtMe(5,"' + A + '");0'); check('rush', 'a frag at a car', await till(a, `pointsOf("${A}",me)===${was + 15}`), was + ' -> ' + await points(a, A));
@@ -37,10 +37,11 @@ const TESTS = {
   },
   async race({ A, B, a, b, put, same }) { // every frag is the next weapon, on both pages
     const L = JSON.parse(await a.hq('JSON.stringify(versions())')), n = L.length; check('race', 'both pages have the same versions', L.join() === (JSON.parse(await b.hq('JSON.stringify(versions())'))).join(), n + ' versions');
-    const has = (p, v) => p.hq(`me.w===${L[v]}&&me.own.every((o,w)=>o===(w===${L[v]}||w===TASER))`), frag = async with_ => { await put(b, 3, 0, 20); await b.hq(`me.hp=1;why=${with_};hurtMe(50,"${A}");0`); };
-    check('race', 'it begins with the first', await has(a, 0) && await has(b, 0));
+    const has = (p, v) => p.hq(`me.w===${L[v]}&&me.own.every((o,w)=>o===(w===${L[v]}))`), frag = async with_ => { await put(b, 3, 0, 20); await b.hq(`me.hp=1;why=${with_};hurtMe(50,"${A}");0`); };
+    check('race', 'never two of one type behind each other', await a.hq('versions().every((w,i,L)=>!i||typeOf(w)!==typeOf(L[i-1]))'));
+    check('race', 'it begins with the first, and with nothing else', await has(a, 0) && await has(b, 0));
     await frag(L[0]); check('race', 'a frag brings the next weapon', await till(a, 'me.k===1') && await till(a, `me.w===${L[1]}`) && await has(a, 1)); check('race', 'and the other page sees it', await till(b, `F.get('${A}').w===${L[1]}`));
-    await b.hq('me.k=3;0'); await till(b, `me.w===${L[3]}`); await frag(9); check('race', 'the taser sets back by one', await b.hq('me.k') === 2 && await till(a, 'me.k===2') && await till(a, `F.get('${B}').k===2`));
+    await b.hq('me.k=3;0'); await till(b, `me.w===${L[3]}`); await frag('WHIP'); check('race', 'a melee weapon sets back by one', await b.hq('me.k') === 2 && await till(a, 'me.k===2') && await till(a, `F.get('${B}').k===2`));
     await same(); await a.hq(`me.k=${n - 1};0`); await till(a, `me.w===${L[n - 1]}`); await frag(L[n - 1]); check('race', 'the last one wins', await till(a, "winner==='You win'") && await till(b, "/ wins$/.test(winner)"), await b.hq('winner'));
   },
   async ctf({ B, b, put, points, same }) {

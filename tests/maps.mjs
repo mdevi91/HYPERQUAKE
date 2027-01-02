@@ -1,4 +1,4 @@
-// Does everything stand where it belongs? Cars inside their bays, nothing inside something else, no trees on the road, no sign half in a wall,
+// Does everything stand where it belongs? Cars inside their bays, nothing inside something else, no trees on the road, no sign half in a wall, room around every generator,
 // and ground wherever the picture shows some.
 //   node tests/maps.mjs            every map
 //   node tests/maps.mjs dm,alp     only these
@@ -28,7 +28,10 @@ try {
       const round=[...ITEMS.map(i=>[i.k>=0?'the sign of '+KINDS[i.k]:'the pack '+i.t,i.x,i.y||0,i.z,i.k>=0?1.05:.35]),...PADS.map(p=>['the jump pad',p.x,p.y||0,p.z,1.1])];
       round.forEach((d,i)=>{const at=d[0]+' at '+[d[1],d[3]].map(no);for(const b of BOX)if(base(b)<d[2]+.6&&b[4]>d[2]+.06&&gap(b,d[1],d[3])<d[4]-.06)L.push(at+' is half inside '+name(b));
         if(!LAB)for(const e of round.slice(i+1))if(Math.abs(e[2]-d[2])<1&&Math.hypot(e[1]-d[1],e[3]-d[3])<(d[4]+e[4])*.95)L.push(at+' overlaps '+e[0]);
+        if(d[2]>.1)for(let a=0;a<6.28;a+=.4)if(topUnder(d[1]+Math.cos(a)*(d[4]-.15),d[3]+Math.sin(a)*(d[4]-.15),d[2]+.3)<d[2]-.06){L.push(at+' hangs over the edge of what it stands on');break}
         if(MAP.land&&!MAP.floors&&d[4]!==1.1)for(let a=0;a<6.28;a+=.4)if(MAP.wet(d[1]+Math.cos(a)*(d[4]-.1),d[3]+Math.sin(a)*(d[4]-.1),0)){L.push(at+' hangs over the edge');break}});
+      // the generators and the cars to charge: room to walk up to them
+      for(const f of FLAGS)for(const b of BOX)if(base(b)<f.y+2&&b[4]>f.y+.06&&gap(b,f.x,f.z)<1.5)L.push('the generator at '+[f.x,f.z].map(no)+' is inside '+name(b));
       // ground to see but not to stand on: a picture straight down from ankle height, compared with MAP.wet
       if(MAP.land){const U=2,w=SX*2*U,h=SZ*2*U,c=new THREE.OrthographicCamera(-SX,SX,SZ,-SZ,0,20);c.position.set(0,.22,0);c.up.set(0,0,-1);c.lookAt(0,-1,0);c.updateMatrixWorld();scene.updateMatrixWorld(true);
         const show=new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:'varying float y;void main(){vec4 p=modelMatrix*vec4(position,1.);y=p.y;gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:'varying float y;void main(){gl_FragColor=vec4(y>-.5?1.:0.,0.,1.,1.);}'}),to=new THREE.WebGLRenderTarget(w,h),off=[],back=scene.background;
