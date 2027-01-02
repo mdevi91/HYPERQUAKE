@@ -1,4 +1,4 @@
-// Does everything stand where it belongs? Cars inside their bays, nothing inside something else, no trees on the road, no sign half in a wall, room around every generator,
+// Does everything stand where it belongs? Cars inside their bays, nothing inside something else, no trees on the road, no sign half in a wall, nothing solid that cannot be seen, room around every generator,
 // and ground wherever the picture shows some.
 //   node tests/maps.mjs            every map
 //   node tests/maps.mjs dm,alp     only these
@@ -30,6 +30,16 @@ try {
         if(!LAB)for(const e of round.slice(i+1))if(Math.abs(e[2]-d[2])<1&&Math.hypot(e[1]-d[1],e[3]-d[3])<(d[4]+e[4])*.95)L.push(at+' overlaps '+e[0]);
         if(d[2]>.1)for(let a=0;a<6.28;a+=.4)if(topUnder(d[1]+Math.cos(a)*(d[4]-.15),d[3]+Math.sin(a)*(d[4]-.15),d[2]+.3)<d[2]-.06){L.push(at+' hangs over the edge of what it stands on');break}
         if(MAP.land&&!MAP.floors&&d[4]!==1.1)for(let a=0;a<6.28;a+=.4)if(MAP.wet(d[1]+Math.cos(a)*(d[4]-.1),d[3]+Math.sin(a)*(d[4]-.1),0)){L.push(at+' hangs over the edge');break}});
+      // everything solid can be seen: looked at from half a metre away, from all four sides, at 49 points each, so that the bars of a mast are hit too. If every look goes through, nobody can see it. What is lower than a metre is left out: a girder is mostly air
+      const V=new THREE.Vector3,at=new Map;scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible||o.material.colorWrite===false)return;const p=o.geometry.attributes.position,ix=o.geometry.index,n=ix?ix.count:p.count;
+        for(let i=0;i+2<n;i+=3){const t=[];for(let j=0;j<3;j++){V.fromBufferAttribute(p,ix?ix.getX(i+j):i+j).applyMatrix4(o.matrixWorld);t.push(V.x,V.y,V.z)}const a=Math.min(t[0],t[3],t[6]),b=Math.max(t[0],t[3],t[6]),c=Math.min(t[2],t[5],t[8]),d=Math.max(t[2],t[5],t[8]);if(b-a>SX*2||d-c>SZ*2)continue;
+          for(let i=Math.floor(a/2);i<=Math.floor(b/2);i++)for(let j=Math.floor(c/2);j<=Math.floor(d/2);j++){const k=i+' '+j;at.has(k)?at.get(k).push(t):at.set(k,[t])}}});
+      const look=(x,y,z,dx,dz,far)=>{for(let s=0;s<=far+1;s+=1)for(const t of at.get(Math.floor((x+dx*Math.min(s,far))/2)+' '+Math.floor((z+dz*Math.min(s,far))/2))||[]){const e=[t[3]-t[0],t[4]-t[1],t[5]-t[2]],f=[t[6]-t[0],t[7]-t[1],t[8]-t[2]],P=[-dz*f[1],dz*f[0]-dx*f[2],dx*f[1]],D=e[0]*P[0]+e[1]*P[1]+e[2]*P[2];if(Math.abs(D)<1e-9)continue;
+        const q=[x-t[0],y-t[1],z-t[2]],u=(q[0]*P[0]+q[1]*P[1]+q[2]*P[2])/D;if(u<0||u>1)continue;const Q=[q[1]*e[2]-q[2]*e[1],q[2]*e[0]-q[0]*e[2],q[0]*e[1]-q[1]*e[0]],v=(dx*Q[0]+dz*Q[2])/D;if(v<0||u+v>1)continue;const d=(f[0]*Q[0]+f[1]*Q[1]+f[2]*Q[2])/D;if(d>0&&d<=far)return true}return false};
+      for(const b of BOX){if(b[6]==='ride'||b[6]==='unseen')continue;let n=0,seen=0;const lo=base(b),h=b[4]-lo;if(h<1)continue;
+        for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])for(const q of [.23,.31,.42,.5,.57,.66,.74])for(const e of [.06,.2,.35,.5,.65,.8,.94]){const x=dx?dx>0?b[0]-.5:b[0]+b[3]+.5:b[0]+b[3]*e,z=dz?dz>0?b[2]-.5:b[2]+b[5]+.5:b[2]+b[5]*e,y=lo+h*q;
+          if(Math.abs(x)>SX||Math.abs(z)>SZ||BOX.some(c=>c!==b&&x>c[0]-.5*Math.abs(dx)&&x<c[0]+c[3]+.5*Math.abs(dx)&&z>c[2]-.5*Math.abs(dz)&&z<c[2]+c[5]+.5*Math.abs(dz)&&y>base(c)&&y<c[4]))continue;n++;if(look(x,y,z,dx,dz,.5+Math.min((dx?b[3]:b[5])/2+.05,1.5)))seen++}
+        if(n>2&&!seen)L.push(name(b)+', '+no(lo)+' m up, is solid but cannot be seen')}
       // the generators and the cars to charge: room to walk up to them
       for(const f of FLAGS)for(const b of BOX)if(base(b)<f.y+2&&b[4]>f.y+.06&&gap(b,f.x,f.z)<1.5)L.push('the generator at '+[f.x,f.z].map(no)+' is inside '+name(b));
       // ground to see but not to stand on: a picture straight down from ankle height, compared with MAP.wet
