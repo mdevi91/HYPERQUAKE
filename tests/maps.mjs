@@ -45,6 +45,10 @@ try {
         if(high)L.push('the menu shows the roof from above, '+Math.round(high/2)+' % of the time');if(bad>10)L.push('the camera of the menu is inside something, '+Math.round(bad/2)+' % of the time')}
       // the generators and the cars to charge: room to walk up to them
       for(const f of FLAGS)for(const b of BOX)if(base(b)<f.y+2&&b[4]>f.y+.06&&gap(b,f.x,f.z)<1.5)L.push('the generator at '+[f.x,f.z].map(no)+' is inside '+name(b));
+      // whoever starts stands on something and in nothing, and from there every weapon and pack can be walked to, which is what the bots do
+      const stand=s=>MAP.floors?topUnder(s[0]+.5,s[1]+.5,s[2],R):topAt(s[0]+.5,s[1]+.5); // as place() does it
+      for(const s of SPAWNS){const x=s[0]+.5,z=s[1]+.5,b=overlap(x,stand(s)+.02,z);if(b)L.push('the start at '+[x,z].map(no)+' is inside '+name(b))}
+      for(const i of ITEMS){if(i.air)continue;const d=route(i.x,i.z,HT,i.y||0),s=SPAWNS.filter(s=>d[spot(s[0]+.5,s[1]+.5,stand(s))]>=9999);if(s.length)L.push('no way for bots from '+s.length+' of '+SPAWNS.length+' starts to '+(i.k>=0?'the sign of '+KINDS[i.k]:'the pack '+i.t)+' at '+[i.x,i.y||0,i.z].map(no))}
       // ground to see but not to stand on: a picture straight down from ankle height, compared with MAP.wet
       if(MAP.land){const U=2,w=SX*2*U,h=SZ*2*U,c=new THREE.OrthographicCamera(-SX,SX,SZ,-SZ,0,20);c.position.set(0,.22,0);c.up.set(0,0,-1);c.lookAt(0,-1,0);c.updateMatrixWorld();scene.updateMatrixWorld(true);
         const show=new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:'varying float y;void main(){vec4 p=modelMatrix*vec4(position,1.);y=p.y;gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:'varying float y;void main(){gl_FragColor=vec4(y>-.5?1.:0.,0.,1.,1.);}'}),to=new THREE.WebGLRenderTarget(w,h),off=[],back=scene.background;

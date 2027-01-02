@@ -3,7 +3,7 @@ type: Reference
 title: Code map
 description: "What is where in public/index.html, and the traps in it."
 tags: [code, structure]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T08:07:29Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T09:47:01Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
 ---
@@ -64,7 +64,8 @@ What a map can have besides boxes, items and starting places:
 | `perch` | Capture the generator only: places `[x, y, z]` on the red tower that bots with a rifle climb to for a while. The blue ones are turned |
 | `train`, `live` | Trains and floors that go live in turns, both by the clock: [Network](network.md). A train with `cars` is a pack of that many racing cars. |
 | `belts` | A production line, by the clock as well: belts, the parts on them, the presses above. `BELT` holds all the times and sizes. The parts and the presses are ordinary boxes that `runBelts()` moves, so shots, people and bots need no rules of their own for them. What lies on a belt needs a fixed `plate` below it |
-| `traffic` | Cars that drive, by the clock as well: `every` how many seconds they drive on to the next of the `stops` of their lane, for `go` seconds. A lane is `{x: along x, at, stops: where the front stands, late, row: how many at once, full: how many places are taken, kind}`, and the other half of the map gets it turned unless it says `mid`. `back`: one car to and fro, `y` metres up. `rideAt()` says where a car is, `lampAt()` what the traffic lights of a town show, `runTraffic()` moves its box, `inTraffic()` carries who stands on it and pushes the others aside. They hurt nobody. Between a lane and a wall leave at least a metre, or nobody fits in there |
+| `traffic` | Cars that drive, by the clock as well: `every` how many seconds they drive on to the next of the `stops` of their lane, for `go` seconds. A lane is `{x: along x, at, stops: where the front stands, late, row: how many at once, full: how many places are taken, kind}`, and the other half of the map gets it turned unless it says `mid`. `back`: one car to and fro, `y` metres up, or along a slope with `hill`, which says how high it is at each place. `sight`: how far beyond the edge the cars are drawn. A `gondel` and a `tram` are made of several boxes (`PARTS`), so that one can step in and ride along. `rideAt()` says where a car is, `lampAt()` what the traffic lights of a town show, `runTraffic()` moves its box, `inTraffic()` carries who stands on it and pushes the others aside. They hurt nobody. Between a lane and a wall leave at least a metre, or nobody fits in there |
+| `look.at: 'pass'` | The mountain passes, drawn by `passes()` and `ALPINE`. `of` says which one: the colour of the rock and what its signs say. `sides` is what rises behind the edge (`rock` or `alm`), `cliff` how high the rock is, `roads` and `road` what is painted on the ground, `bends` the hairpins outside, `portals` the tunnels the cars come from, `lake` the height of a lake behind, `larch` every how many trees one is a larch. The terraces come from `alms()`, ramps from `climb()`, stairs from `flight()`, roofs from `gable()`, rocks from `boul()`, trees from `fir()` |
 | `pond` | Where the water is shallow and makes slower |
 | `fleet` | Rush hour only: which of `CARS` stands in which place, in the order of the boxes `ecar`. 6 is the lorry, which needs a box of 9 by 3 m |
 | `ways` | Different ways for the bots of a team, so that they do not all take the shortest one. Each place in it, like a car to charge (`zones`) or a generator (`flags`), names its height where there are floors |

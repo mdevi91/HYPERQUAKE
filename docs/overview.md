@@ -3,7 +3,7 @@ type: Reference
 title: Overview
 description: "What Hyperquake is, its modes, where it runs, and which branch is for what."
 tags: [game, modes, hosting]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T08:07:29Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T09:47:01Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
 ---
@@ -39,31 +39,37 @@ The key is what the code, the messages and the statistics call a map. The first 
 | `high` | Deathmatch | Skyscraper | Three floors and the roof of a tower above each other, around an open shaft, with two landing pads next door |
 | `hydro` | Deathmatch | Hydro plant | One old hall, a gallery along both walls, two deep basins |
 | `fab` | Deathmatch | Charger factory | Four belts carry people and unfinished chargers along. Every six seconds they stop and the presses come down |
+| `sella` | Deathmatch | Stone City | Huge boulders below the Sella Pass with narrow gaps and caves between them, and a lift to stand in that runs above them and lets people out on the highest rock |
 | `tdm` | Team deathmatch | Garage | Indoors, on two levels |
 | `alp` | Team deathmatch | Via degli Artigiani | Around the factory, the largest map |
 | `junk` | Deathmatch | Junkyard | Piles of pressed cars to climb, a bus to walk through, and a crane that carries a wreck from pile to pile: a bridge that moves |
 | `rail` | Team deathmatch | Railway station | Trains come through every 26 seconds and stop for nobody |
 | `span` | Team deathmatch | Sky bridge | A red and a blue tower with three floors and a roof each. Three ways lead across, one above the other: a glass tunnel, a bridge, and the roof over its middle |
 | `port` | Team deathmatch | Container port | At night between containers, ways on top of them and through them |
+| `mendel` | Team deathmatch | Mendola | A ridge with hotels, and a team at the bottom of each side. Each side has a funicular with two cars, one going up while the other comes down, beside it a long stair and terraces with vines |
 | `dom` | Dominion | Charging park | A building in the middle that can be walked through |
 | `boat` | Dominion | Car ferry | Two quays and a ship full of cars |
 | `park` | Dominion | Parking tower | Three levels above each other, with drive-up ramps. One car stands on the roof |
 | `pit` | Dominion | Race track | Racing cars come through every 16 seconds, on both sides of the cars to charge |
 | `drive` | Dominion | Drive-in | A burger restaurant with two queues of cars around it. One car to charge stands on its roof |
+| `sattel` | Dominion | Staller Sattel | A road with one lane up to a mountain lake. Uphill and downhill take turns every 20 seconds, and one can ride on the roofs |
 | `rush` | Rush hour | Charging hub | A park on the motorway with 22 cars, solar roofs to walk on |
 | `old` | Rush hour | Old town | A square with a fountain, narrow streets, galleries above arcades |
 | `city` | Rush hour | City grid | Four crossings with traffic lights and cars that keep to them, bridges from roof to roof |
 | `toll` | Rush hour | Toll station | Six lanes of cars and lorries queue for the booths of Bolzano Sud, with a canopy above to walk on |
 | `mebo` | Rush hour | MeBo | The expressway from Merano to Bolzano in a jam that stops and goes, between apple orchards |
+| `gard` | Rush hour | Gardena Pass | A road up a meadow in three steps, with the cars to charge on gravel between rocks and hay huts |
 | `ctf` | Capture the generator | Facing worlds | Two towers in space |
 | `snow` | Capture the generator | Mountain pass | Two forts, a frozen lake nobody can brake on |
 | `tube` | Capture the generator | Tunnel site | Indoors: two tubes on the ground, a gallery above, a drilling rig where they meet |
 | `cspan` | Capture the generator | Sky bridge | The same place as `span`, with a generator high up in each tower |
 | `garden` | Capture the generator | City park | Tall hedges on one side, a playground on the other, a bandstand in a shallow pond between them |
+| `stel` | Capture the generator | Stelvio | Hairpins on both sides of a summit with a hotel and souvenirs. The road is the long way up, steep stairs in the walls are the short one |
 | `zom` | Zombies | Autogrill | A motorway service area |
 | `hut` | Zombies | Mountain hut | A snow storm at night, the Teslas are seen late |
 | `shop` | Zombies | Car showroom | Large windows and two wide gates: one sees them coming, from everywhere |
 | `kino` | Zombies | Drive-in cinema | A snack bar between two screens, and parked cars that hide what walks between them |
+| `resch` | Zombies | Reschensee | The church tower in the frozen lake. The Teslas come over the ice, old tank barriers give cover |
 | `lab` | Weapon test | End of line | The test hall |
 
 # Where it runs
