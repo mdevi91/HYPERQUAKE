@@ -15,6 +15,10 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
 const freePort = () => new Promise(r => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
 const ended = p => new Promise(r => p.exitCode !== null || p.signalCode ? r() : p.once('exit', r));
 
+// Whatever this process has started goes with it, also when a script breaks off: a browser that stays behind draws on and slows down every test after it
+const started = new Set(); process.on('exit', () => { for (const p of started) p.kill(); });
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
+
 /** The game with a way in for tests, on a server of its own. */
 export async function serve() {
   const dir = mkdtempSync(join(tmpdir(), 'hyperquake-')), state = join(dir, 'state'), port = await freePort();
@@ -25,7 +29,7 @@ export async function serve() {
   const end = page.lastIndexOf('}\n</script>');
   if (end < 0 || page.includes('firebasejs')) throw new Error('the page is not built the way this test expects');
   writeFileSync(join(dir, 'index.html'), page.slice(0, end) + 'globalThis.hq=c=>eval(c);\n' + page.slice(end));
-  const p = spawn('python3', ['-I', join(dir, 'server.py'), port, '127.0.0.1'], { env: { ...process.env, STATE_DIRECTORY: state }, stdio: 'ignore' });
+  const p = spawn('python3', ['-I', join(dir, 'server.py'), port, '127.0.0.1'], { env: { ...process.env, STATE_DIRECTORY: state }, stdio: 'ignore' }); started.add(p);
   const url = `http://127.0.0.1:${port}/`;
   for (let i = 0; i < 50 && !(await fetch(url).catch(() => 0)); i++) await sleep(100);
   return { url, state, stop: async () => { p.kill(); await ended(p); rmSync(dir, { recursive: true, force: true }); } };
@@ -42,7 +46,7 @@ export async function open(url, { width = 1280, height = 720, gpu = false } = {}
   const drawn = gpu ? [...(process.platform === 'linux' ? ['--use-angle=gl-egl'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const dir = mkdtempSync(join(tmpdir(), 'hyperquake-chrome-'));
   const p = spawn(chrome(), ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', ...drawn, '--mute-audio', `--window-size=${width},${height}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  let bye = () => p.kill();
+  let bye = () => p.kill(); started.add(p);
   const close = async () => {
     bye(); await ended(p);
     for (let i = 0; i < 20; i++) try { return rmSync(dir, { recursive: true, force: true }); } catch { await sleep(150); } // its helpers write a little longer

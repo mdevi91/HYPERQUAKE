@@ -3408,7 +3408,7 @@ function nightNews(){ // what changed in the night, on every page
   shift={r:G.r,s,n,q}}
 function nightEnds(){
   const s=G.s[0],q=G.v.left,key='night'+skill,old=+load(key,99)||99,h=G.s[1];if(!G.w){if(h<old)save(key,h);return'All '+q+' cars are full at '+clock0()+(h<old&&old<99?'. Your fastest night!':'')}
-  return(h>=SHIFT.hours?'The sun is up':'The lights went out at '+clock0())+', '+s+' of '+q+' cars are full'}
+  return(h>=SHIFT.hours?'The sun is up':'The lights went out at '+clock0())+', only '+s+' of '+q+' cars are full'}
 function nightHud(){
   const L=[clock0(),G.s[0]+' of '+G.v.left+' cars'];set('mid',L.join(),()=>$('mid').replaceChildren(...L.map(s=>{const e=document.createElement('span');e.textContent=s;return e})));set('low',true,v=>$('note').classList.toggle('low',v));carHud()}
 let morning=null,lampPool=null,sips=[]; // the sky that comes up at the end, and the cables from a car into a Tesla
@@ -5155,7 +5155,7 @@ function watching(){
   else if(L.some(([i])=>i===watch.id))watch.gone=0;else if(now()-(watch.gone||=now())>1.2)step2(1); // a moment to see how they fell
   const bar=!!watch&&!picking&&!paused;set('watch',bar,v=>$('watch').hidden=!v);set('watchH',!!watch,v=>$('hud').classList.toggle('watching',v));if(!bar)return;
   const back=canReturn(),s=Math.max(1,Math.ceil(G.v.t));set('watchB',back,v=>$('watch').className=v?'back':'');
-  text('watchWho',back?tanking()?'It is refuelling':'Wave cleared':'Watching '+nameOf(watch.id));text('watchTill',back?(touchy?'Tap':'Click')+' to come back, '+s+' s left':G.v.n===BOSSAT?'You come back when the pump refuels':'You can come back when the wave is cleared');
+  text('watchWho',back?NIGHT?'You can come back':tanking()?'It is refuelling':'Wave cleared':'Watching '+nameOf(watch.id));text('watchTill',back?(touchy?'Tap':'Click')+' to come back, '+s+' s left':NIGHT?'You can come back with the next full car or the next full hour':G.v.n===BOSSAT?'You come back when the pump refuels':'You can come back when the wave is cleared');
   text('watchKeys',touchy?(L.length>1&&!back?'Tap for the next one, drag to look around':'Drag to look around'):!locked?'Click to look around':(L.length<2?'':back?'Right click: another one, ':'Click: next one, right click: the one before, ')+keyName(bind.jump)+': change charger')}
 function watchCam(dt){
   const w=watch,o=F.get(w.id);if(o?.al){w.o=o;w.y=o.y;const p=[o.x,o.y+eyeOf(o)+.2,o.z],k=!w.p||Math.hypot(...p.map((v,i)=>v-w.p[i]))>5?1:Math.min(1,dt*12);w.p=w.p?w.p.map((v,i)=>v+(p[i]-v)*k):p;
@@ -5166,7 +5166,7 @@ function deathScreen(){ // pick another charger, then click to come back
   watching();const show=on&&!me.al&&!winner&&!paused&&now()-me.dieAt>.5&&(watch?picking:mayReturn()||now()-me.dieAt>1.5);set('back2',!!watch,v=>$('back2').hidden=!v);
   if(show!==fallen){fallen=show;$('dead').hidden=!show;if(show){idle();showPick();if(document.pointerLockElement)document.exitPointerLock()}}
   if(!show)return;const ok=canReturn();
-  set('back',ok,v=>{$('respawn').disabled=!v});text('respawn',ok?'Respawn':mayReturn()?'Wait…':NIGHT?'You return with the next full car':G.v.n===BOSSAT?'You return when it refuels':'You can return after this wave');
+  set('back',ok,v=>{$('respawn').disabled=!v});text('respawn',ok?'Respawn':mayReturn()?'Wait…':NIGHT?'You can return with the next full car or hour':G.v.n===BOSSAT?'You return when it refuels':'You can return after this wave');
   text('deadBy',me.by===myId?'You blew yourself up':me.by?nameOf(me.by)+' fragged you':now()-(me.wet??-99)<60&&me.wet>=me.dieAt-.1?me.end[1]:'You are down');
 }
 function useModel(i){me.m=i;me.m0=undefined;save('model',i);showPick()}

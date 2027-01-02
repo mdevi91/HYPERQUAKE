@@ -82,17 +82,19 @@ const todo = Object.keys(TESTS).filter(m => process.argv.length < 3 || process.a
   let [a, b] = await Promise.all([0, 1].map(() => open(srv.url + '#pts' + mode, { width: 480, height: 270 })));
   try {
     for (const p of [a, b]) await p.hq('muted=true;chooseBots(1,1);R3.render=()=>{};0');
-    await a.hq(`switchTo('${mode}');start(-1);0`); await a.sleep(1000); await b.hq('start(-1);0');
-    for (let i = 0; i < 200 && !await a.hq('host'); i++) { if (await b.hq('host')) [a, b] = [b, a]; await a.sleep(100); } // a is the page that runs the match, and that can be either
+    await a.hq(`switchTo('${mode}');start(-1);0`); check(mode, 'the menu of the other one shows this game', await till(b, `MODE==='${mode}'&&ahead!==null`)); await b.hq('start(-1);0'); // two who start at the same moment agree on one of their two maps
+    // a is the page that runs the match, and that can be either: one that stalls while it loads hands the match over. So wait until one of them has run it for a second
+    let settled = 0;
+    for (let i = 0; i < 200 && settled < 10; i++) { const [x, y] = [await a.hq('host'), await b.hq('host')]; if (y && !x) [a, b] = [b, a]; settled = x && !y ? settled + 1 : 0; await a.sleep(100); }
     const A = await a.hq('myId'), B = await b.hq('myId');
-    check(mode, 'they see each other', await till(a, `F.has('${B}')`) && await till(b, `F.has('${A}')`) && await a.hq('host'));
+    check(mode, 'one of them runs the match', settled === 10); check(mode, 'they see each other', await till(a, `F.has('${B}')`) && await till(b, `F.has('${A}')`));
     const points = async (p, id) => +await p.hq(`pointsOf('${id}',who('${id}'))`);
     const put = (p, x, y, z) => p.hq(`if(!me.al)spawnMe();Object.assign(me,{x:${x},y:${y},z:${z},vx:0,vy:0,vz:0,al:1,inv:0,ground:true});0`);
     const same = async () => { let x = ''; for (let i = 0; i < 40; i++) { x = [await points(a, A), await points(b, A), await points(a, B), await points(b, B)].join(' '); const v = x.split(' '); if (v[0] === v[1] && v[2] === v[3]) return check(mode, 'both pages show the same', true, x); await a.sleep(100); } check(mode, 'both pages show the same', false, x); };
     await TESTS[mode]({ A, B, a, b, put, points, same });
     check(mode, 'the table has them', (mode === 'race' ? /Version/ : mode === 'night' ? /Night shift/ : /Points/).test(await b.hq('scoresOn=true;hud(0);$("score").textContent')));
     for (const p of [a, b]) check(mode, 'no errors', !p.errors.length, p.errors.slice(0, 2).join(' ').slice(0, 300));
-  } catch (e) { check(mode, 'ran through', false, e.message.slice(0, 300)); } finally { await a.close(); await b.close(); }
+  } catch (e) { check(mode, 'ran through', false, e.stack.slice(0, 300)); } finally { await a.close(); await b.close(); }
 };
 await Promise.all([0, 1, 2].map(async () => { for (let m; (m = todo.shift());) await run(m); }));
 await srv.stop();
