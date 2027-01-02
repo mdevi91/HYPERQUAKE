@@ -3,7 +3,7 @@ type: Reference
 title: Overview
 description: "What Hyperquake is, its modes, where it runs, and which branch is for what."
 tags: [game, modes, hosting]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T11:00:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T16:00:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
 ---
@@ -23,11 +23,12 @@ The whole project is written with AI agents. Nobody reviews the code by hand, so
 | Capture the generator | Teams steal each other's generator |
 | Firmware race | Everybody for themselves with one weapon at a time, in an order that is new in every round and the same for everybody: every frag brings the next one |
 | Zombies | Everybody together against waves of walking Teslas: [Zombies](zombies.md) |
+| Night shift | Everybody together keeps a charging park running from ten in the evening until the sun comes up, while Teslas hunt the people and suck the cars dry: [Night shift](night-shift.md) |
 | Weapon test | Alone in the test hall, every weapon at hand, nobody shoots back |
 
 # Maps
 
-The key is what the code, the messages and the statistics call a map. The first map of a mode has the key of the mode. The firmware race runs on every map of the deathmatch: `race` is the parking lot, and the others have an `r` in front of their key, such as `rsece`.
+The key is what the code, the messages and the statistics call a map. The first map of a mode has the key of the mode. The firmware race runs on every map of the deathmatch: `race` is the parking lot, and the others have an `r` in front of their key, such as `rsece`. In the same way the night shift runs on every map of Plug & Charge: `night` is the charging hub, and the others have an `n` in front of their key, such as `nold`.
 
 | Key | Mode | Map | What is special about it |
 |---|---|---|---|

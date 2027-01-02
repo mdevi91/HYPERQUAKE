@@ -4,11 +4,11 @@
 //   node tests/maps.mjs dm,alp     only these
 import { open, serve } from './browser.mjs';
 
-const server = await serve(), page = await open(server.url + '#test', { width: 320, height: 200 });
+const server = await serve(), pages = await Promise.all([0, 1, 2].map(i => open(server.url + '#test' + i, { width: 320, height: 200 }))); // three at once
 let bad = 0;
 try {
-  const maps = process.argv[2]?.split(',') ?? JSON.parse(await page.hq('JSON.stringify(Object.keys(MAPS).filter((k,i,L)=>L.findIndex(q=>MAPS[q]===MAPS[k])===i))'));
-  for (const m of maps) {
+  const maps = process.argv[2]?.split(',') ?? JSON.parse(await pages[0].hq('JSON.stringify(Object.keys(MAPS).filter((k,i,L)=>L.findIndex(q=>MAPS[q]===MAPS[k])===i&&MODES[k].as!=="night"))'));
+  await Promise.all(pages.map(async page => { for (let m; (m = maps.shift());) {
     const found = JSON.parse(await page.hq(`(()=>{
       globalThis.RENDER??=R3.render.bind(R3);R3.render=()=>{};muted=true;if(MODE!=='${m}')switchTo('${m}');fill=0;
       const no=v=>+v.toFixed(2),name=b=>(b[6]||'box')+' at '+[b[0],b[2]].map(no),base=b=>b[7]??b[1],L=[];
@@ -84,8 +84,8 @@ try {
       return JSON.stringify([...new Set(L)])})()`));
     console.log(m.padEnd(6) + (found.length ? found.length + ' things out of place\n   ' + found.join('\n   ') : 'ok'));
     bad += found.length;
-  }
-  for (const e of page.errors) { bad++; console.log('ERROR ' + e.slice(0, 300)); }
-} finally { await page.close(); await server.stop(); }
+  } }));
+  for (const e of pages.flatMap(p => p.errors)) { bad++; console.log('ERROR ' + e.slice(0, 300)); }
+} finally { for (const p of pages) await p.close(); await server.stop(); }
 console.log(bad ? bad + ' PROBLEMS' : 'All good');
 process.exit(bad ? 1 : 0);

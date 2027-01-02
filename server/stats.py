@@ -22,7 +22,10 @@ MODES = {'dm': 'Deathmatch', 'tdm': 'Team deathmatch, garage', 'dom': 'Dominion'
          'gard': 'Plug & Charge, Gardena Pass', 'stel': 'Capture the generator, Stelvio', 'sattel': 'Dominion, Staller Sattel', 'resch': 'Zombies, Reschensee', 'sella': 'Deathmatch, Stone City', 'mendel': 'Team deathmatch, Mendola'}
 RACES = {'race': 'dm', **{'r' + m: m for m in ('sece', 'rack', 'pyr', 'sub', 'high', 'hydro', 'fab', 'junk', 'sella')}}    # the firmware race runs on the maps of the deathmatch
 MODES.update({r: MODES[m].replace('Deathmatch', 'Firmware race') for r, m in RACES.items()})
-ZOMBIES = ('zom', 'prags', 'shop', 'kino', 'resch')
+NIGHTS = {'night': 'rush', **{'n' + m: m for m in ('old', 'city', 'toll', 'mebo', 'gard')}}    # the night shift runs on the maps of plug & charge
+MODES.update({n: MODES[m].replace('Plug & Charge', 'Night shift') for n, m in NIGHTS.items()})
+ZOMBIES = ('zom', 'prags', 'shop', 'kino', 'resch', *NIGHTS)    # everybody together against Teslas
+LEVELS = ('Easy', 'Normal', 'Hard', 'Expert')
 WHO = {'z': 'Tesla', 'Z': 'big Tesla', 'B': 'the pump', 'K': 'drum', 'b': 'bot', 'p': 'person', 's': 'themself', 'e': 'nobody'}
 
 
@@ -141,7 +144,7 @@ def weapons(parts, title, prey):
          'In hand, lies there: minutes:seconds. Lies there: until somebody takes it. Right click: how often it did something; some of these are shots too. Damage that comes later, from a virus or a trap, counts although the weapon is no longer in the hand.')
 
 
-def waves(L):
+def waves(L, title='Waves', word='Wave'):
     by = collections.defaultdict(list)
     for l in L:
         by[int(num(l['e'].get('n'), 99))].append(l['e'])
@@ -160,7 +163,7 @@ def waves(L):
                 marks.append('easier than the one before')
             before = downs
         rows.append(['%d%s' % (n, ', boss' if any('left' in e for e in q) else ''), len(q), '%.1f' % (people / len(q)), clock(sec / len(q)), '%.2f' % downs, share(lost, len(q)), ', '.join(marks) or ('' if len(q) >= 5 else '(few data)')])
-    show('Waves', ['Wave', 'Played', 'Players', 'Length', 'Downs each', 'Lost', ''], rows, 'Players includes bots. Downs each: how often one player went down in that wave.')
+    show(title, [word, 'Played', 'Players', 'Length', 'Downs each', 'Lost', ''], rows, 'Players includes bots. Downs each: how often one player went down in that wave.')
     left = [(num(e.get('left'), 100), num(e.get('sec'), 1e5), e.get('end')) for q in by.values() for e in q if 'left' in e]
     if left:
         won = [s for _, s, end in left if end != 'overrun']
@@ -218,7 +221,11 @@ def main():
     zom = [l for l in parts if l['e'].get('mode') in ZOMBIES]
     pvp = [l for l in parts if l['e'].get('mode') not in ZOMBIES]
     free = [l for l in pvp if l['e'].get('mode') not in RACES]    # in a race nobody chooses a weapon, so it says nothing about which one people like
-    waves(kinds['wave'])
+    for lv in range(len(LEVELS)):
+        W = [l for l in kinds['wave'] if num(l['e'].get('lv', 1), 3) == lv]
+        waves([l for l in W if l['e'].get('mode') not in NIGHTS], 'Waves, ' + LEVELS[lv])
+        waves([l for l in W if l['e'].get('mode') in NIGHTS], 'Night shift, ' + LEVELS[lv], 'Hour')
+        nights([l['e'] for l in W if l['e'].get('mode') in NIGHTS and num(l['e'].get('of'), 999)], LEVELS[lv])
     weapons(zom, 'Weapons against Zombies', 'zZB')
     weapons(free, 'Weapons against each other', 'pb')
     dangers(zom, 'What hurts people in Zombies')
@@ -231,6 +238,18 @@ def main():
         M[clean(l['e'].get('mode'))].append(l['e'])
     show('Matches', ['Mode', 'Played', 'Length', 'People', 'Won by'], [[MODES.get(m, m), len(q), clock(sum(num(e.get('sec'), 1e5) for e in q) / len(q)), '%.1f' % (sum(num(e.get('people'), 64) for e in q) / len(q)),
          ', '.join('%s %d' % (k or '-', n) for k, n in collections.Counter(winner(e) for e in q).most_common())] for m, q in M.items()])
+
+
+def nights(L, level):
+    """How far each night shift came: its last hour says so."""
+    last = {}
+    for e in sorted(L, key=lambda e: num(e.get('n'), 99)):
+        last[(clean(e.get('mode')), num(e.get('rd')))] = e
+    by = collections.defaultdict(list)
+    for (m, _), e in last.items():
+        by[m].append(e)
+    show('How the nights ended, ' + level, ['Map', 'Nights', 'Won', 'Cars full', 'Last hour'], [[MODES.get(m, m), len(q), share(sum(num(e.get('cars'), 999) >= num(e.get('of'), 999) for e in q), len(q)),
+         '%.0f %%' % (100 * sum(num(e.get('cars'), 999) / max(1, num(e.get('of'), 999)) for e in q) / len(q)), '%.1f' % (sum(num(e.get('n'), 99) for e in q) / len(q))] for m, q in by.items()])
 
 
 def results(parts):

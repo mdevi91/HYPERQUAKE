@@ -3,7 +3,7 @@
 //   node tests/play.mjs zom dm     only these. "hidden" is no mode: there the page that runs the bots stands still for a while, as a hidden tab does
 import { open, serve } from './browser.mjs';
 
-const ALL = ['dm', 'tdm', 'dom', 'rush', 'race', 'ctf', 'alp', 'zom', 'rack', 'sub', 'high', 'hydro', 'rail', 'port', 'span', 'fab', 'park', 'pit', 'tube', 'cspan', 'shop', 'kino', 'old', 'city', 'toll', 'mebo', 'drive', 'junk', 'garden', 'gard', 'stel', 'sattel', 'resch', 'sella', 'mendel', 'fort', 'pyr', 'prags', 'sece', 'laas', 'hidden'], MINUTES = 3, AT_ONCE = 3;
+const ALL = ['dm', 'tdm', 'dom', 'rush', 'race', 'ctf', 'alp', 'zom', 'rack', 'sub', 'high', 'hydro', 'rail', 'port', 'span', 'fab', 'park', 'pit', 'tube', 'cspan', 'shop', 'kino', 'old', 'city', 'toll', 'mebo', 'drive', 'junk', 'garden', 'gard', 'stel', 'sattel', 'resch', 'sella', 'mendel', 'fort', 'pyr', 'prags', 'sece', 'laas', 'night', 'nold', 'ncity', 'ntoll', 'nmebo', 'ngard', 'hidden'], MINUTES = 3, AT_ONCE = 3;
 const modes = process.argv.slice(2).filter(m => ALL.includes(m));
 const todo = modes.length ? modes : ALL;
 
@@ -16,7 +16,7 @@ const prepare = mode => `(()=>{
   const b=hurtBot,m=hurtMe,w=drown;
   hurtBot=(o,id,d,by)=>book(o,id,by,()=>b(o,id,d,by));hurtMe=(d,by)=>book(me,myId,by,()=>m(d,by));drown=(o,id)=>book(o,id,1,()=>w(o,id));
   if(MODE!=='${mode}')switchTo('${mode}');start(0);next(round+1);lead();
-  T.step=()=>{const dt=1/60;T.pass(dt*1000);readPeers();if(!COOP)rules();
+  T.step=()=>{const dt=1/60;T.pass(dt*1000);readPeers();if(!COOP||NIGHT)rules();
     if(me.al)botStep(me,myId,dt);else{me.inv=0;if(!COOP&&now()-me.dieAt>2)spawnMe()}
     hostStep(dt);if(TEAM||COOP){matchStep(dt);matchNews()}statStep(dt);stepProjs(dt);
     for(const [id,o] of [[myId,me],...F])for(const k of ['x','y','z','hp','vx','vy','vz'])if(o[k]!==undefined&&!Number.isFinite(o[k])&&T.broken.length<5)T.broken.push(id+' '+k)};

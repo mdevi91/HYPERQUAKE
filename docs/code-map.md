@@ -3,7 +3,7 @@ type: Reference
 title: Code map
 description: "What is where in public/index.html, and the traps in it."
 tags: [code, structure]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T14:00:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T16:00:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
 ---
@@ -25,6 +25,7 @@ sources:
 | firmware race | `versions()` draws `VERSIONS` weapons and their order for the round, `NOT_HERE` are those that do not fit, `install()` takes everything else out of the hand |
 | plug & charge | `rushStep()` empties and fills cars, `SOCKET` has the times and distances, `CARS` the battery and the charging curve of every model, `flow()` what goes through a cable right now, `display()` the board above a car |
 | zombies | `waveStep()`, `zombieStep()`, `level()` |
+| night shift | `nightStep()` runs the night, `SHIFT` has its numbers, `thiefStep()` is a Tesla that goes for a car, `streetTo()` the way to a person on any floor, `nightGoal()` what the bots do, `drawNight()` the sunrise and the cables into the Teslas: [Night shift](night-shift.md) |
 | the final boss | The last petrol pump and its drums |
 | shooting | `trigger()` fires, `shot()` shows and decides. `rangeOf()` is how far a weapon reaches, `outOfReach()` turns the crosshair grey. After it a part for every weapon with effects of its own |
 | pickups | What lies where, `roll()`, and from which wave on |
@@ -47,7 +48,7 @@ sources:
 
 # Maps
 
-`MODES` holds every map under its own key, `MAPS` its boxes. `MODE` is the key of the map, `KIND` is the mode whose rules count (`as` in `MODES`), so ask for `KIND` when it is about rules. [Overview](overview.md) lists them all.
+`MODES` holds every map under its own key, `MAPS` its boxes. `MODE` is the key of the map, `KIND` is the mode whose rules count (`as` in `MODES`), so ask for `KIND` when it is about rules. `COOP` is true where everybody plays together against Teslas, `NIGHT` only in the night shift, `HOOKS` wherever there are cars to plug into. [Overview](overview.md) lists them all.
 
 What a map can have besides boxes, items and starting places:
 
@@ -67,7 +68,7 @@ What a map can have besides boxes, items and starting places:
 | `traffic` | Cars that drive, by the clock as well: `every` how many seconds they drive on to the next of the `stops` of their lane, for `go` seconds. A lane is `{x: along x, at, stops: where the front stands, late, row: how many at once, full: how many places are taken, kind}`, and the other half of the map gets it turned unless it says `mid`. `back`: one car to and fro, `y` metres up, or along a slope with `hill`, which says how high it is at each place. `sight`: how far beyond the edge the cars are drawn. A `gondel` and a `tram` are made of several boxes (`PARTS`), so that one can step in and ride along. A `hook` and a `last` hang from a crane (`CRANE`). `rideAt()` says where a car is, `lampAt()` what the traffic lights of a town show, `runTraffic()` moves its box, `inTraffic()` carries who stands on it and pushes the others aside. They hurt nobody. Between a lane and a wall leave at least a metre, or nobody fits in there |
 | `look.at: 'pass'` | The mountain passes, drawn by `passes()` and `ALPINE`. `of` says which one: the colour of the rock and what its signs say. `sides` is what rises behind the edge: `rock`, `alm`, `clay`, `saw` (steps of a quarry), `see` (the lake goes on) or `none` (an open drop). `cliff` is how high the rock is, `low` how much deeper everything far away lies, `shore` where the land of a map with a `pond` begins, `roads` and `road` what is painted on the ground, `bends` the hairpins outside, `portals` the tunnels the cars come from, `lake` the height of a lake behind, `larch` every how many trees one is a larch. The terraces come from `alms()`, ramps from `climb()`, stairs from `flight()`, roofs from `gable()`, rocks from `boul()`, trees from `fir()`. Where two boxes of one kind touch, `joints()` leaves out the dark line between them |
 | `pond` | Where the water is shallow and makes slower |
-| `fleet` | Plug & Charge only: which of `CARS` stands in which place, in the order of the boxes `ecar`. 6 is the lorry, which needs a box of 9 by 3 m |
+| `fleet` | Plug & Charge and the night shift: which of `CARS` stands in which place, in the order of the boxes `ecar`. 6 is the lorry, which needs a box of 9 by 3 m |
 | `ways` | Different ways for the bots of a team, so that they do not all take the shortest one. Each place in it, like a car to charge (`zones`) or a generator (`flags`), names its height where there are floors |
 | `high`, `foot`, `door`, `posts` | Only for Zombies: above which height somebody is on the roof, where the stairs up begin, a door, and the windows and doors to guard. It also needs a box `top` as the roof and boxes `pump`, where the final boss comes out |
 

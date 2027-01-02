@@ -50,6 +50,24 @@ const TESTS = {
     await put(b, ...home); check('ctf', 'brings it home', await till(b, `G.s[${t}]===1`)); check('ctf', 'points for that', await till(b, `pointsOf(myId,me)===60`), await points(b, B));
     await same();
   },
+  async night({ A, B, a, b, put, points, same }) { // b charges, a falls and comes back, both are plugged into the last car
+    await a.hq('spawnZombie=()=>{};0'); const car = async i => { await till(a, 'G.c.length>0'); return JSON.parse(await a.hq(`{const e=G.c[${i}],z=STALLS[e.i],p=bySide(z);JSON.stringify({i:e.i,x:p.x,y:p.y,z:p.z})}`)); };
+    check('night', 'both see the same night', await till(b, 'G.v.n===1&&G.v.left>3') && await a.hq('G.v.left') === await b.hq('G.v.left'), 'cars ' + await a.hq('G.v.left'));
+    const z = await car(0); await till(b, `G.c.some(e=>e.i===${z.i})`); await put(b, z.x, z.y, z.z); await b.hq('press(bind.use);0');
+    check('night', 'the key plugs you in', await till(b, `me.plug&&G.c.some(e=>e.who==='${B}'&&e.v>.3)`));
+    await a.hq('me.inv=0;hurtMe(1e4,"bot10");0'); await b.sleep(2600); check('night', 'who falls stays down', !await a.hq('me.al') && await b.hq(`!F.get('${A}').al`)); check('night', 'and the night goes on', await a.hq('!winner'));
+    await a.hq(`{const e=G.c.find(e=>e.i===${z.i});e.q=.77}0`); check('night', 'a full car counts, on both pages', await till(b, 'G.s[0]===1') && await a.hq('G.s[0]===1')); check('night', 'and brings the fallen back', await till(a, '!!me.al', 5) && await till(b, `!!F.get('${A}').al`, 5));
+    check('night', 'points for the power and for the full car', await points(b, B) > 10, await points(b, B)); await same();
+    await till(a, 'G.c.length>0'); const y = await car(0); // a thief at the next car
+    await a.hq(`{const e=G.c.find(e=>e.i===${y.i});e.q=.5;F.set('bot10',{bot:true,name:'',c:4,m:4,x:${y.x},y:${y.y},z:${y.z},vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:60,hp0:60,al:1,w:0,k:0,ds:0,by:'',inv:0,cool:99,ground:true,rd:round,mal:0,malT:0,pace:.8,thief:true})}0`);
+    check('night', 'a thief takes power out of a car', await till(a, `G.c.find(e=>e.i===${y.i})?.q<.47`)); check('night', 'and the other page sees it at work', await till(b, `suckedBy(G.c.find(e=>e.i===${y.i})).length===1`));
+    await a.hq(`G.c.find(e=>e.i===${y.i}).q=.004;0`); check('night', 'an empty car is lost, and the thief has grown', await till(b, `F.get('bot10')?.m===5&&!G.c.some(e=>e.i===${y.i})`)); await a.hq("drop('bot10');0");
+    await a.hq('G.s[0]=G.v.left-1;G.c=[];G.next=0;0'); await till(b, 'lastCar()&&G.c.length===1'); const l = await car(0), w = JSON.parse(await a.hq(`JSON.stringify(STALLS[${l.i}])`));
+    await put(b, l.x, l.y, l.z); await b.hq('press(bind.use);0'); await till(a, `G.c[0]?.who==='${B}'&&G.c[0].v>.9`); const alone = await a.hq('G.c[0].q'); await a.sleep(1000); const one = await a.hq('G.c[0].q') - alone;
+    await put(a, l.x, l.y, l.z); await a.hq('press(bind.use);0'); check('night', 'the last car takes a second plug', await till(a, '!!me.plug&&helps(myId,G.c[0])') && await till(b, `helps('${A}',G.c[0])`)); const two0 = await a.hq('G.c[0].q'); await a.sleep(1000); const two = await a.hq('G.c[0].q') - two0;
+    check('night', 'and fills faster', two > one * 1.4, one.toFixed(4) + ' -> ' + two.toFixed(4) + ' a second'); await a.hq('G.c[0].q=.795;0');
+    check('night', 'then the night is won, on both pages', await till(a, "/^All /.test(winner)") && await till(b, "/^All /.test(winner)"), await b.hq('winner'));
+  },
   async zom({ A, B, a, b, points, same }) { // a small and a big Tesla, each hurt by both
     await a.hq('G.v.n=6;G.v.t=0;G.v.left=0;G.v.in=99;for(const i of [10,11]){F.set("bot"+i,{bot:true,name:"",c:4,m:i===10?4:5,x:9,y:0,z:-26,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:i===10?100:500,hp0:100,al:1,w:0,k:0,ds:0,by:"",inv:0,cool:99,ground:true,rd:round,mal:1,malT:99,pace:0})}0');
     const unit = +await a.hq('(42+level(6)*11)/10');
@@ -72,7 +90,7 @@ const todo = Object.keys(TESTS).filter(m => process.argv.length < 3 || process.a
     const put = (p, x, y, z) => p.hq(`if(!me.al)spawnMe();Object.assign(me,{x:${x},y:${y},z:${z},vx:0,vy:0,vz:0,al:1,inv:0,ground:true});0`);
     const same = async () => { let x = ''; for (let i = 0; i < 40; i++) { x = [await points(a, A), await points(b, A), await points(a, B), await points(b, B)].join(' '); const v = x.split(' '); if (v[0] === v[1] && v[2] === v[3]) return check(mode, 'both pages show the same', true, x); await a.sleep(100); } check(mode, 'both pages show the same', false, x); };
     await TESTS[mode]({ A, B, a, b, put, points, same });
-    check(mode, 'the table has them', (mode === 'race' ? /Version/ : /Points/).test(await b.hq('scoresOn=true;hud(0);$("score").textContent')));
+    check(mode, 'the table has them', (mode === 'race' ? /Version/ : mode === 'night' ? /Night shift/ : /Points/).test(await b.hq('scoresOn=true;hud(0);$("score").textContent')));
     for (const p of [a, b]) check(mode, 'no errors', !p.errors.length, p.errors.slice(0, 2).join(' ').slice(0, 300));
   } catch (e) { check(mode, 'ran through', false, e.message.slice(0, 300)); } finally { await a.close(); await b.close(); }
 };

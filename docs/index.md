@@ -14,6 +14,7 @@ description: How the browser game Hyperquake is built, what its players want fro
 
 * [Weapons](weapons.md) - Every weapon by type, its trick, and where the game keeps what belongs to it.
 * [Zombies](zombies.md) - Waves, Teslas, the final boss, and what the players said about how hard it is.
+* [Night shift](night-shift.md) - The other mode in which everybody plays together: how a night runs, what makes it hard, and how far bots get.
 * [Network](network.md) - Who decides what when several pages play together, and the limits of a message.
 * [Server](server.md) - The server of our own: what it does, what it stores, and how to get at it.
 

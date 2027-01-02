@@ -393,7 +393,7 @@ const ALT=[{rate:.13,sp:.06,roll:1},{rate:.065,sp:.08,roll:1},{zoom:55,sp:.009},
  {zoom:30},{det:1},{rate:.9,down:1},{rate:.65,fan:5},{zoom:24,sp:0,lase:1},{rate:1.6,white:1},{det:1},{lasso:1},{det:1},{det:1},{rate:1,sp:.004,cost:15,fast:1},{det:1},{rate:1,drop:1},{det:1},{det:1},{det:1},{zoom:30},{det:1},{det:1},{det:1},{det:1},{det:1}];
 // ---------- room and mode: the part after # picks the room. The mode belongs to the room: whoever plays there decides it, then votes do ----------
 const hash=()=>{const h=location.hash,m=/^#(tdm|dom|ctf)(?:-([a-z0-9]{1,9}))?$/.exec(h);return m?[m[1],m[2]||'']:['dm',/^#[a-z0-9]{1,12}$/.test(h)?h.slice(1):'']}; // links like #ctf-code are from an older version
-const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w18').slice(-12);let MODE,KIND,TEAM,COOP,LAB,RACE; // the number: pages with other weapons or maps must not meet in one room, so count this up whenever GUNS, MAPS or the messages change
+const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w18').slice(-12);let MODE,KIND,TEAM,COOP,LAB,RACE,NIGHT,HOOKS; // the number: pages with other weapons or maps must not meet in one room, so count this up whenever GUNS, MAPS or the messages change
 const RUSHED=n=>'run to one, press {use} to plug in and stay within reach of the cable. What flows is what the weaker of the two can do: an HYC400 gives up to 400 kW, but every car takes something else, and less and less the fuller it gets. The display over it says how much you would get. At 80% it is done. Every hit takes the power away for a moment, you cannot shoot while you charge, and a car takes only one plug, so the others keep your back free. First team to '+n+' kWh wins.';
 const MODES={
  dm:{n:'Deathmatch',map:'Parking lot',goal:15,how:'Everyone for themselves. First to 15 frags wins.'},
@@ -1233,7 +1233,7 @@ function stalls(){ // the cars of plug & charge. MAP.fleet says which one of CAR
     if(C.size){const long=b[3]>b[5],[w,l,t]=C.size;b[3]=long?l:w;b[5]=long?w:l;b[0]=x-b[3]/2;b[2]=z-b[5]/2;b[4]=b[1]+t}
     return{x,y:b[1],z,w:b[3]/2,d:b[5]/2,h:b[4]-b[1],car}})}
 function setMode(m){
-  MODE=m;KIND=MODES[m].as||m;COOP=KIND==='zom';LAB=m==='lab';RACE=KIND==='race';TEAM=['tdm','dom','ctf','rush'].includes(KIND); // MODE: which map. KIND: whose rules
+  MODE=m;KIND=MODES[m].as||m;NIGHT=KIND==='night';COOP=KIND==='zom'||NIGHT;HOOKS=NIGHT||KIND==='rush';LAB=m==='lab';RACE=KIND==='race';TEAM=['tdm','dom','ctf','rush'].includes(KIND); // MODE: which map. KIND: whose rules. HOOKS: there are cars to plug into
   MAP=MAPS[m]();SX=S=MAP.sx;SZ=MAP.sz;CEIL=MAP.ceil;ROOF=MAP.roof||1e9;ZONES=MAP.zones||[];FLAGS=MAP.flags||[];
   BOX=allBoxes(MAP);LIDS=BOX.filter(b=>SHADE[b[6]]).map(([x,y,z,w,,d,k])=>{const [r,h]=SHADE[k];return[x+w/2-r,z+d/2-r,r*2,r*2,y+h]});STALLS=stalls();setGrid();const solo=!!MAP.solo; // solo: a real place, nothing is mirrored
   PADS=MAP.pads.flatMap(([x,z,tx,h,tz=z,from])=>solo?[[x,z,tx,h,tz,from]]:[[x,z,tx,h,tz,from],[-x,-z,-tx,h,-tz,from]]).map(([x,z,tx,h,tz,from])=>{const y=from?topUnder(x,z,from):topAt(x,z,.1),up=h-y,vy=Math.sqrt(2*GRAV*(Math.max(0,up)+1.1)),t=(vy+Math.sqrt(vy*vy-2*GRAV*up))/GRAV;const v=Math.hypot(tx-x,tz-z)/t;return{x,y,z,tx,tz,h,vx:(tx-x)/t,vz:(tz-z)/t,vy,dx:(tx-x)/t/v,dz:(tz-z)/t/v,long:v>vy*.69}});
@@ -1305,6 +1305,9 @@ function inTraffic(o,DT){
     else{o[l]=(long?z:x)+side*(V+.001);if(overlap(o.x,o.y,o.z)){o[l]=was;o[a]=clamp(end,-lim,lim)}}
     const h=overlap(o.x,o.y,o.z);if(h&&!overlap(o.x,b[4],o.z)){o.y=b[4];o.vy=0}}} // between the car and a wall: up onto its roof
 // A firmware race runs on every map of the deathmatch
+const AFTER_DARK={rush:'in the full charging park',old:'in the lanes of the old town',city:'between the crossings of the city',toll:'at the toll station, while the lorries still queue',mebo:'on the jammed expressway',gard:'high up between the rocks'}; // the night shift works on the maps of plug & charge
+for(const k in AFTER_DARK){const key=k==='rush'?'night':'n'+k;MAPS[key]=()=>{const M=MAPS[k]();return{...M,look:{...M.look,sky:'late',late:true}}};
+  MODES[key]={n:'Night shift',...(k==='rush'?{}:{as:'night'}),map:MODES[k].map,goal:18,how:'Everyone together '+AFTER_DARK[k]+', from ten in the evening until the sun comes up. Cars that flash want power: press {use} to plug in and stay close. You cannot shoot meanwhile, so cover each other. Some Teslas hunt you, others suck the cars dry and grow. The fallen come back with every full car and every full hour. The last car takes as many plugs as you bring.'}}
 for(const k of Object.keys(MODES))if((MODES[k].as||k)==='dm'){const key=k==='dm'?'race':'r'+k;MAPS[key]=MAPS[k];MODES[key]={n:'Firmware race',...(k==='dm'?{}:{as:'race'}),map:MODES[k].map,how:'Everyone for themselves, with one weapon at a time and nothing else. Every frag installs the next version of your firmware, and that is the next weapon. The order is the same for everyone and new in every round. Ammo never runs out. A frag with a melee weapon also sets the other one back by one version. Whoever gets a frag with the last version wins.'}}
 setMode(FIRST);
 
@@ -1993,7 +1996,7 @@ function garage(B,smooth,paint){ // walls, beams and lamps of the underground le
   for(let i=-2;i<3;i++)for(let j=-2;j<2;j++)lamp.put(new THREE.BoxGeometry(4,.1,.35),i*11,ROOF-.12,j*12+6);
   lamp.done();beam.done();
 }
-function dome(stops){const k=document.createElement('canvas');k.width=16;k.height=256;const g=k.getContext('2d'),G=g.createLinearGradient(0,0,0,256);for(const [a,c] of stops)G.addColorStop(a,c);g.fillStyle=G;g.fillRect(0,0,16,256);scene.add(new THREE.Mesh(new THREE.SphereGeometry(300,24,16),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(k),side:THREE.BackSide,fog:false})))}
+function dome(stops,clear){const k=document.createElement('canvas');k.width=16;k.height=256;const g=k.getContext('2d'),G=g.createLinearGradient(0,0,0,256);for(const [a,c] of stops)G.addColorStop(a,c);g.fillStyle=G;g.fillRect(0,0,16,256);const m=new THREE.Mesh(new THREE.SphereGeometry(300,24,16),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(k),side:THREE.BackSide,fog:false,transparent:!!clear,opacity:clear?0:1,depthWrite:false}));if(clear){m.scale.setScalar(.98);m.visible=false;m.renderOrder=-1}else m.renderOrder=-2;scene.add(m);return m}
 function street(){ // everything on the ground: concrete, cars, walls, town and sky
   if(ROOF<99){sun.position.set(6,70,10);sun.intensity=.5;sun.color.set('#ffffff')}else if(MODE==='dom'){sun.color.set('#ffc890')}
   const smooth=baker(M('#ffffff',{map:concrete('#a8a7a1','#83817b','#bdbcb6')})),paint=baker(M('#ffffff',{vertexColors:true})),sign=baker(M('#ffffff',{map:signTex()})),far=baker(M('#ffffff',{vertexColors:true}),false);
@@ -2039,6 +2042,8 @@ function street(){ // everything on the ground: concrete, cars, walls, town and 
 // sky: colours from the top of the sky to below the horizon. fog: colour, where it begins and ends. sun: colour, strength, from where. air: light from above, from below, strength
 const SKIES={
  hub:{sky:[[0,'#2f73c0'],[.3,'#78b2e2'],[.46,'#cfe3ee'],[.51,'#f4ead2'],[.53,'#a9b7a0'],[1,'#7f8d78']],fog:['#d5e3ea',90,330],sun:['#fff2d6',.85,[-48,64,34]],air:['#e4f0fa','#7e8480',.74]},
+ late:{sky:[[0,'#050914'],[.3,'#0d1730'],[.46,'#22335a'],[.51,'#3a4a70'],[.535,'#18202e'],[1,'#0c1119']],fog:['#1a2740',46,210],sun:['#b9ccff',.5,[-44,62,-30]],air:['#a9bdec','#55525a',.74]}, // and what it turns into before the sun comes up
+ early:{sky:[[0,'#4a7fc0'],[.3,'#9cb8d8'],[.43,'#f0c8a0'],[.5,'#ffb765'],[.53,'#b59a80'],[1,'#6f6c62']],fog:['#dcb795',80,330],sun:['#ffcf96',.95,[-62,30,-24]],air:['#dfe4f2','#857a6c',.78]},
  dusk:{sky:[[0,'#1d2850'],[.3,'#46497c'],[.44,'#a5657f'],[.505,'#f4a878'],[.53,'#54485c'],[1,'#2a2836']],fog:['#705a70',45,210],sun:['#ffb890',.62,[-50,44,26]],air:['#c3c8f0','#75656c',.82]},
  night:{sky:[[0,'#060a18'],[.35,'#101a35'],[.48,'#2a3a60'],[.52,'#435072'],[.54,'#1a2332'],[1,'#0e141c']],fog:['#1f2c47',36,150],sun:['#bccfff',.55,[-40,62,-26]],air:['#b3c4ee','#65605a',.86]},
  tube:{sun:['#ffe7c4',.5,[7,60,10]],air:['#e6e9ee','#8b7e70',.84]},
@@ -2419,7 +2424,7 @@ function scenery(){
       for(const s of [-1,1])for(const z of [-31,-4,24]){cyl(.14,.2,15,s*26.5,7.5,z*s,'#59636b',8);B(glow,1.8,.5,1.2,s*26,15,z*s,'#fff3cf');const c=new THREE.Mesh(new THREE.ConeGeometry(7,15,20,1,true),new THREE.MeshBasicMaterial({color:'#ffeebb',transparent:true,opacity:.028,depthWrite:false,side:THREE.DoubleSide,fog:false}));c.position.set(s*24,7.6,z*s);scene.add(c)}for(let i=0;i<90;i++){const a=rnd(0,6.283);B(glow,rnd(.5,1.4),rnd(.5,1.2),.6,Math.cos(a)*rnd(170,220),rnd(1,16),Math.sin(a)*rnd(170,220),i%3?'#ffd98a':'#cfe4ff')}}
     if(at==='city'){skyline(far,L.sky);for(const [x,z,w,d,y] of L.rims){for(const e of [0,1]){B(paint,w,.3,.06,x+w/2,y-.15,z+(e?d-.03:.03),'#ffc81f');B(paint,.06,.3,d,x+(e?w-.03:.03),y-.15,z+d/2,'#ffc81f')}} // the rims of the shafts
       if(L.teams)for(const e of [-1,1])for(const z of [-6.8,6.8]){cyl(.07,.09,6,e*27,13.5,z,'#d9dee2',8);const g=new THREE.PlaneGeometry(3.4,2,10,1),m=new THREE.Mesh(g,M(own(e),{side:THREE.DoubleSide})),P=g.attributes.position;m.position.set(e*27-e*1.75,15.4,z);scene.add(m);movers.push(t=>{for(let i=0;i<P.count;i++){const u=(P.getX(i)*-e+1.7)/3.4;P.setZ(i,Math.sin(t*4-u*5+z)*.28*u)}P.needsUpdate=true})}}
-    if(K.sky)dome(K.sky);
+    if(K.sky)dome(K.sky);if(L.late){morning=dome(SKIES.early.sky,true);nightLights(B,glow)}
     if(at==='hills'||at==='town'||at==='park'||at==='hub'||at==='old'||L.hills)for(let i=0;i<26;i++){const a=i/26*6.283+rnd(-.08,.08),h=rnd(28,72),d=rnd(180,240),R=rnd(30,56);for(const [q,c] of [[1,i%2?'#7f8ba3':'#8f94a8'],[.3,'#f6f9fc']]){const t=new THREE.Mesh(new THREE.ConeGeometry(R*q,h*q,5),new THREE.MeshBasicMaterial({color:at==='hills'&&q<1?'#e9c9b4':c,fog:false}));t.position.set(Math.cos(a)*d,h-h*q/2-5+(q<1?.4:0),Math.sin(a)*d);scene.add(t)}}}
   if(MAP.train){railway(paint,stone,glow);if(at==='town')for(const s of [-1,1]){B(paint,7,1.5,.12,s*-14,3.9+.2,s*-7.6,'#1d5fa8');LIDS.push([s*-14-3.5,s*-7.6-.1,7,.2,3.35]);const k=document.createElement('canvas');k.width=512;k.height=110;const g=k.getContext('2d');g.fillStyle='#1d5fa8';g.fillRect(0,0,512,110);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(7,7,498,96);g.fillStyle='#fff';g.font='700 60px Roboto,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Bolzano / Bozen',256,58);const m=new THREE.Mesh(new THREE.PlaneGeometry(6.8,1.44),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(k)}));m.position.set(s*-14,4.1,s*-7.5);if(s<0)m.rotation.y=Math.PI;scene.add(m);for(const u of [-1,1])B(paint,.12,4,.12,s*-14+u*3,2.9,s*-7.6,'#4a5157')}for(const [z] of MAP.train.lines)B(paint,SX*2+120,.05,.05,0,5.9,z,'#2b3136')}
   if(at==='shop'||at==='kino'){const q=at==='kino',t=BOX.find(b=>b[6]==='top');for(const x of [-7,0,7]){const l=new THREE.PointLight(q?'#ffcf9a':'#f2f6ff',q?.75:.7,14,1.2);l.position.set(x,3.3,0);scene.add(l)}
@@ -3047,7 +3052,7 @@ function hurtMe(d,by){
 }
 function hurtBot(o,id,d,by){if(by&&isZ(by)&&isZ(id)&&by!==id){const q=F.get(by);if(q?.turned>now()&&q.turnBy){by=q.turnBy;why=LAPTOP}} // it counts for whoever has taken that Tesla over
   if(COOP&&by&&isZ(by))d*=teslas().bite;if(o.m===PUMP&&o.mal===1)d*=SHUT;
-  if(!o.al||o.inv>0||winner||ally(by,id))return;d=soak(o,d);if(!(d>0))return;if(LAB)measure(o,Math.min(d,o.hp),by);lost(o,id,d,by);if(COOP&&isZ(id))teslaPoints(o,d,by);o.hp-=d;if(by!==id)o.mad=by;
+  if(!o.al||o.inv>0||winner||ally(by,id))return;d=soak(o,d);if(!(d>0))return;if(LAB)measure(o,Math.min(d,o.hp),by);lost(o,id,d,by);if(COOP&&isZ(id)){teslaPoints(o,d,by);if(o.mal===4&&d>=o.hp)earn(by,WORTH.saved,16)}o.hp-=d;if(by!==id)o.mad=by;
   if(o.hp<=0){o.hp=0;o.al=0;o.dieAt=now();o.ds++;o.by=by;if(by===id)o.k--;setBack(o,id,by);died(id,o,by)}
 }
 
@@ -3070,8 +3075,8 @@ const CARS=[
  {n:'BMW iX3',kwh:108.7,kw:[390,399,406,387,354,232,196,167,124],size:[1.88,4.4,1.58],col:'#2b5f9e',look:'suv'},
  {n:'eActros 600',kwh:621,kw:[800,950,1000,1000,1000,850,650,480,350],col:'#e9ecee',look:'lorry'}];
 const curve=(c,q)=>{const L=CARS[c].kw,k=clamp(q*10,0,L.length-1.001),i=k|0;return L[i]+(L[i+1]-L[i])*(k-i)},flow=(o,e)=>Math.min(mod(o).kw||50,curve(STALLS[e.i].car,e.q)); // what the car takes at this charge. And what flows at most between it and this charger: what the weaker of the two can do
-const WORTH={frag:10,self:-5,near:5,carrier:10,half:10,take:10,home:50,back:15,tesla:10,big:1.2,pump:.7,wave:20,boss:50,kwh:1/4,full:10}; // half: charging a car from empty to full, or emptying one of the others. tesla: one of average health. big and pump: how much more or less the same damage brings there
-const FOR=['','Frag','Frag at a car','Generator carrier stopped','Charging','Generator taken','Generator home','Generator saved','Tesla','Big Tesla','Petrol pump','Wave survived','Petrol pump beaten','Your own fault','Mate covered','Car is full'];
+const WORTH={frag:10,self:-5,near:5,carrier:10,half:10,take:10,home:50,back:15,tesla:10,big:1.2,pump:.7,wave:20,boss:50,kwh:1/4,full:10,saved:5}; // half: charging a car from empty to full, or emptying one of the others. tesla: one of average health. big and pump: how much more or less the same damage brings there
+const FOR=['','Frag','Frag at a car','Generator carrier stopped','Charging','Generator taken','Generator home','Generator saved','Tesla','Big Tesla','Petrol pump','Wave survived','Petrol pump beaten','Your own fault','Mate covered','Car is full','Car saved'];
 const book=id=>id.slice(0,8),pointed=()=>TEAM||COOP,whole=n=>Math.floor(n+1e-6),pointsOf=(id,o)=>pointed()?whole(G.p[book(id)]?.[0]||0):o.k;
 function earn(id,n,why){if(!host||!id||camp(id)||G.r!==round||G.w>=0)return;const q=G.p[book(id)]??=[0,0];q[0]=Math.max(0,q[0]+n);q[1]=why}
 function fragPoints(id,o,by){ // somebody fell
@@ -3100,7 +3105,7 @@ const floorAt=(x,y,z)=>{let t=0;for(const b of boxesAt(x,z))if(x>b[0]&&x<b[0]+b[
 const near=(o,p,r)=>Math.hypot(o.x-p.x,o.z-p.z)<r&&Math.abs(o.y-p.y)<2.2,plugged=o=>ZONES.find(z=>near(o,z,ZR));
 function matchStep(dt){ // only on the page that runs the match
   if(G.r!==round)G=newMatch();if(G.w>=0||winner)return;
-  if(COOP)return waveStep(dt);
+  if(NIGHT)return nightStep(dt);if(COOP)return waveStep(dt);
   const all=[...F,[myId,me]].filter(([,o])=>o.al);if(STALLS.length&&KIND==='rush')rushStep(dt,all);
   G.z.forEach((z,i)=>{
     const n=[0,0];for(const [,o] of all)if(near(o,ZONES[i],ZR))n[team(o)]++;
@@ -3127,26 +3132,28 @@ function matchStep(dt){ // only on the page that runs the match
 // G.c are the cars that want to be charged right now: i which one of STALLS, q how full (0 to 1), who is plugged in, v how much of the power flows that both of them can do: see flow(). Whoever is plugged in says so themself (o.plug), the page that runs the match finds the car to it
 const SOCKET={grab:1.7,reach:2.9,pace:1/18,pause:.8,next:2.2,done:.8}; // from how close to plug in, how long the cable is, kWh per second for every kW, seconds without any power after a hit, until the next car comes, and at what charge a car is done: the last fifth would take as long as all the rest
 const toCar=(o,z)=>Math.abs(o.y-z.y)>2?99:Math.hypot(Math.max(0,Math.abs(o.x-z.x)-z.w),Math.max(0,Math.abs(o.z-z.z)-z.d)); // metres to the car, not to its middle
-const emptyNear=(o,l=SOCKET.grab)=>G.c.filter(e=>toCar(o,STALLS[e.i])<l).sort((a,b)=>toCar(o,STALLS[a.i])-toCar(o,STALLS[b.i]))[0],feeding=id=>G.c.find(e=>e.who===id);
+const emptyNear=(o,l=SOCKET.grab)=>G.c.filter(e=>toCar(o,STALLS[e.i])<l).sort((a,b)=>toCar(o,STALLS[a.i])-toCar(o,STALLS[b.i]))[0],helps=(id,e)=>{const o=who(id);return lastCar()&&!!o?.al&&!!o.plug&&e.who!==id&&toCar(o,STALLS[e.i])<SOCKET.reach+.6},feeding=id=>G.c.find(e=>e.who===id)||G.c.find(e=>e.who&&helps(id,e)); // the last car of a night takes as many plugs as there are
+const inflow=e=>{const o=who(e.who),L=lastCar()?[...F,[myId,me]].filter(([id])=>helps(id,e)):[];return L.length?Math.min(curve(STALLS[e.i].car,e.q),L.reduce((n,[,q])=>n+flow(q,e),flow(o,e))):flow(o,e)}; // all plugs in this car together
 function rushStep(dt,all){
-  const T=now(),c=G.c,H=STALLS.length/2,want=clamp(2+((F.size+1)>>2),2,5);
+  const T=now(),c=G.c,H=STALLS.length/2,left=G.v.left-G.s[0],want=NIGHT?Math.min(clamp(1+Math.ceil(standing().length/2),2,4),Math.max(1,left-1)):clamp(2+((F.size+1)>>2),2,5);
   for(const e of c){const z=STALLS[e.i];
     if(e.who){const o=who(e.who);if(!o?.al||!o.plug||toCar(o,z)>SOCKET.reach+.6){e.who='';e.v=0}}
     if(!e.who){const q=all.filter(([id,o])=>o.plug&&toCar(o,z)<SOCKET.reach&&!feeding(id)).sort((a,b)=>toCar(a[1],z)-toCar(b[1],z))[0];if(q){e.who=q[0];e.v=0;e.hp=q[1].hp;e.rest=0}}
     const o=e.who&&who(e.who);if(!o)continue;
-    if(o.hp<(e.hp??o.hp)-.5){e.v=0;e.rest=SOCKET.pause}e.hp=o.hp;if((e.rest=(e.rest||0)-dt)>0)continue;
-    e.v=Math.min(1,e.v+dt/mod(o).ramp);const C=CARS[z.car].kwh,k=Math.min(e.v*flow(o,e)*SOCKET.pace*dt,(SOCKET.done-e.q)*C);e.q+=k/C;G.s[team(o)]+=k;earn(e.who,k*WORTH.kwh,4);
-    if(e.q>SOCKET.done-1e-4){e.q=SOCKET.done;e.full=true;earn(e.who,WORTH.full,15)}}
-  if(c.some(e=>e.full)){G.was=[...c.filter(e=>e.full).map(e=>e.i),...(G.was||[])].slice(0,Math.max(2,H-2));G.c=c.filter(e=>!e.full);G.next=T+SOCKET.next}
+    if(o.hp<(e.hp??o.hp)-.5){e.v*=NIGHT?.5:0;e.rest=NIGHT?.2:SOCKET.pause}e.hp=o.hp;if((e.rest=(e.rest||0)-dt)>0)continue;
+    e.v=Math.min(1,e.v+dt/mod(o).ramp);const C=CARS[z.car].kwh,L=NIGHT?all.filter(([id])=>helps(id,e)):[],k=Math.min(e.v*inflow(e)*SOCKET.pace*(NIGHT?SHIFT.pace:1)*dt,(SOCKET.done-e.q)*C);e.q+=k/C;if(!NIGHT)G.s[team(o)]+=k;for(const id of [e.who,...L.map(q=>q[0])])earn(id,k*WORTH.kwh/(L.length+1),4);
+    if(e.q>SOCKET.done-1e-4){e.q=SOCKET.done;e.full=true;if(NIGHT)G.s[0]++;for(const id of [e.who,...L.map(q=>q[0])])earn(id,WORTH.full,15)}}
+  if(c.some(e=>e.dry)){G.c=G.c.filter(e=>!e.dry);G.next=T+SHIFT.lost}
+  if(c.some(e=>e.full)){G.was=[...c.filter(e=>e.full).map(e=>e.i),...(G.was||[])].slice(0,Math.max(2,H-2));G.c=G.c.filter(e=>!e.full);G.next=T+SOCKET.next}
   if(G.c.length<want&&T>(G.next||0)){ // as many on one side as on the other, and not next to each other
-    const n=[0,0];for(const e of G.c)n[e.i<H?0:1]++;const s=n[0]<n[1]?0:n[1]<n[0]?1:Math.random()*2|0,twin=G.c.length===1&&!G.was&&G.s[0]+G.s[1]<1?(G.c[0].i+H)%(2*H):-1;
-    const L=STALLS.map((z,i)=>i).filter(i=>(i<H?0:1)===s&&!G.c.some(e=>e.i===i)&&!G.was?.includes(i)),far=i=>Math.min(26,...G.c.map(e=>Math.hypot(STALLS[i].x-STALLS[e.i].x,STALLS[i].z-STALLS[e.i].z)))+rnd(0,16);
-    if(L.length){const i=twin>=0?twin:L.map(i=>[far(i),i]).sort((a,b)=>b[0]-a[0])[0][1],q=twin>=0?G.c[0].from:CARS[STALLS[i].car].size?rnd(.05,.5):rnd(.54,.62);G.c.push({i,q,from:q,who:'',v:0})}}
+    const n=[0,0];for(const e of G.c)n[e.i<H?0:1]++;const s=n[0]<n[1]?0:n[1]<n[0]?1:Math.random()*2|0,twin=!NIGHT&&G.c.length===1&&!G.was&&G.s[0]+G.s[1]<1?(G.c[0].i+H)%(2*H):-1;
+    const most=Math.max(...STALLS.map(z=>CARS[z.car].kwh)),L=STALLS.map((z,i)=>i).filter(i=>!G.c.some(e=>e.i===i)&&(NIGHT&&left===1?CARS[STALLS[i].car].kwh===most:(i<H?0:1)===s&&!G.was?.includes(i)&&!(NIGHT&&!CARS[STALLS[i].car].size))),far=i=>Math.min(26,...G.c.map(e=>Math.hypot(STALLS[i].x-STALLS[e.i].x,STALLS[i].z-STALLS[e.i].z)))+rnd(0,16);
+    if(L.length){const i=twin>=0?twin:L.map(i=>[far(i),i]).sort((a,b)=>b[0]-a[0])[0][1],q=twin>=0?G.c[0].from:NIGHT?left===1?CARS[STALLS[i].car].size?.06:.3:rnd(.2,.45):CARS[STALLS[i].car].size?rnd(.05,.5):rnd(.54,.62);G.c.push({i,q,from:q,who:'',v:0})}}
 }
 function hookUp(){ // the key for it: in, and out again
-  if(KIND!=='rush'||!on||!me.al||winner)return;if(me.plug)return pullOut();
+  if(!HOOKS||!on||!me.al||winner)return;if(me.plug)return pullOut();
   const e=emptyNear(me);if(!e||me.stun>now()||jammed(me)){if(e)snd(240,170,.07,'square',.07);return}
-  if(e.who&&e.who!==myId){snd(240,170,.07,'square',.07);note={t:now()-2,m:ally(e.who,myId)?'A car takes only one plug: keep your mate safe':'Somebody else is plugged in here: get rid of them first'};return}
+  if(e.who&&e.who!==myId&&!lastCar()){snd(240,170,.07,'square',.07);note={t:now()-2,m:ally(e.who,myId)?'A car takes only one plug: keep your mate safe':'Somebody else is plugged in here: get rid of them first'};return}
   me.plug=1;me.plugT=now();snd(180,90,.09,'square',.16);setTimeout(()=>snd(900,1300,.09,'triangle',.14),90)}
 function pullOut(snap){if(!me.plug)return;me.plug=0;me.cool=Math.max(me.cool,.25);me.draw=.2;snd(snap?700:420,snap?160:220,.12,'square',.14)}
 function tethered(dt,main,alt){ // while you are plugged in: no shooting, and not further away than the cable is long. True as long as that lasts
@@ -3160,16 +3167,22 @@ function rushNews(){ // what changed at the cars, on every page
   const is=new Map(G.c.map(e=>[e.i,{q:e.q,who:e.who,v:e.v}]));
   if(rushed.r===G.r&&on)for(const [i,a] of rushed){const b=is.get(i),z=STALLS[i];
     if(!b&&a.q>SOCKET.done-.12){for(let k=0;k<3;k++)spray(z.x+rnd(-1,1)*z.w,z.y+1.4,z.z+rnd(-1,1)*z.d,k?'#02fd32':'#eafff0',14,5);snd(523,523,.1,'triangle',.16,z);setTimeout(()=>snd(784,784,.1,'triangle',.16,z),110);setTimeout(()=>snd(1047,1047,.22,'triangle',.16,z),220);if(a.who===myId&&me.plug){me.plug=0;me.draw=.2}}
+    else if(!b&&NIGHT&&a.q<.08){snd(300,40,.9,'sawtooth',.2,z);snd(90,50,1.2,'square',.1,z);for(let k=0;k<2;k++)spray(z.x+rnd(-1,1)*z.w,z.y+1,z.z+rnd(-1,1)*z.d,'#8d979e',10,3);note={t:now()-1,m:'A Tesla has sucked a car dry, and it has grown'};if(a.who===myId&&me.plug)pullOut(true)}
     else if(b&&a.who===myId&&b.who===myId&&a.v>.1&&b.v===0){snd(900,110,.22,'sawtooth',.14);note={t:now()-2.6,m:'Hit: the power is off for a moment'}}}
   if(rushed.r===G.r&&on)for(const i of is.keys())if(!rushed.has(i)){const z=STALLS[i];for(const d of [0,190])setTimeout(()=>{snd(392,392,.13,'square',.11,z);snd(494,494,.13,'square',.09,z)},d)} // it honks
   rushed=is;rushed.r=G.r}
+function bySide(z){ // a free place right beside this car
+  const P=[[z.w+.7,0],[-z.w-.7,0],[0,z.d+.7],[0,-z.d-.7],[z.w+.7,z.d*.6],[-z.w-.7,z.d*.6],[z.w+.7,-z.d*.6],[-z.w-.7,-z.d*.6]].map(([a,b])=>({x:z.x+a,z:z.z+b,y:z.y})).filter(p=>Math.abs(p.x)<SX-.5&&Math.abs(p.z)<SZ-.5&&!overlap(p.x,p.y+.05,p.z)&&Math.abs(HT[spot(p.x,p.z,p.y)]-z.y)<.6);
+  return P.length?P[Math.random()*P.length|0]:z}
 function plugBot(o,id){ // true while it charges
   const T=now(),e=emptyNear(o,o.plug?SOCKET.reach:SOCKET.grab),f=o.foe&&who(o.foe),d=f?.al?Math.hypot(f.x-o.x,f.z-o.z):99,hit=o.hp<(o.plugHp??o.hp)-.5;o.plugHp=o.hp;
+  if(NIGHT){const n=Math.min(99,...horde().filter(([,q])=>q.al&&q.mal!==4).map(([,q])=>Math.hypot(q.x-o.x,q.z-o.z))),free=e&&(!e.who||e.who===id||lastCar()); // with mates around they stay until a Tesla is next to them
+    if(o.plug){if(!free||n<3.6||o.hp<mod(o).hp*.35){o.plug=0;o.offT2=T+rnd(1.5,3);o.goalT=0}}else if(free&&T>(o.offT2||0)&&n>7&&!jammed(o)){o.plug=1;o.plugHp=o.hp}return!!o.plug}
   if(o.plug){if(!e||e.who&&e.who!==id||hit&&d<30&&Math.random()<.75||d<7&&Math.random()<.02){o.plug=0;o.offT2=T+(hit||d<7?rnd(1.6,3):.3);o.goalT=0}}
   else if(e&&!e.who&&T>(o.offT2||0)&&d>13&&!jammed(o)){o.plug=1;o.plugHp=o.hp}
   return!!o.plug}
 function matchNews(){ // tells the player what changed, on every page
-  if(COOP)return waveNews();if(KIND==='rush')rushNews();
+  if(HOOKS)rushNews();if(NIGHT)return nightNews();if(COOP)return waveNews();
   const v=JSON.stringify([G.r,G.s.map(Math.floor),G.z.map(z=>z.o),G.f.map(f=>[f.st,f.who])]);if(seenG?.v===v)return;
   const old=seenG,g=JSON.parse(v);seenG={v,g};if(!old||old.g[0]!==g[0]||!on)return;const mine=team(me);
   const say=(m,good)=>{note={t:now(),m};snd(good?520:330,good?880:200,.28,'triangle',.14)};
@@ -3180,7 +3193,8 @@ function matchNews(){ // tells the player what changed, on every page
     else if(a===1)say(g[1][1-i]>old.g[1][1-i]?TN[1-i]+' scores!':n+' is back',i!==mine);else say(n+' is back',i===mine)});
 }
 function objective(o,id){ // where a bot should go for its team
-  if(COOP){const w=MAP.posts[Math.random()*MAP.posts.length|0],m=Math.random()<.5?-1:1;return{x:w[0]*m,z:w[1]*m}} // a window or a door
+  const by0=(p,r)=>{const a=rnd(0,6.283);return{x:clamp(p.x+Math.cos(a)*r,1-SX,SX-1),z:clamp(p.z+Math.sin(a)*r,1-SZ,SZ-1),y:p.y}};
+  if(NIGHT)return nightGoal(o,id,by0);if(COOP){const w=MAP.posts[Math.random()*MAP.posts.length|0],m=Math.random()<.5?-1:1;return{x:w[0]*m,z:w[1]*m}} // a window or a door
   const t=team(o),i=+id.slice(3)>>1,by=(p,r)=>{const a=rnd(0,6.283);return{x:p.x+Math.cos(a)*r,z:p.z+Math.sin(a)*r,y:p.y}};
   if(KIND==='dom'){
     const want=ZONES.filter((z,n)=>G.z[n].o!==t||Math.abs(G.z[n].p)<1),L=want.length?want:ZONES;
@@ -3189,8 +3203,7 @@ function objective(o,id){ // where a bot should go for its team
     if(!G.c.length)return by(STALLS[Math.random()*STALLS.length|0],3);if(feeding(id))return{x:o.x,z:o.z,y:o.y};if(!(o.roleT>now())){o.roleT=now()+rnd(8,14);o.guard=Math.random()<.35}const guard=o.guard;
     const L=G.c.map(e=>{const z=STALLS[e.i],w=e.who;return[Math.hypot(z.x-o.x,z.z-o.z)+rnd(0,12)-Math.min(24,flow(o,e)/16)+(!w?0:ally(w,id)?guard?-22:45:guard?-14:-8),e,z]}).sort((a,b)=>a[0]-b[0])[0],[,e,z]=L;
     if(guard&&e.who&&ally(e.who,id)){const a=rnd(0,6.283),l=rnd(3.5,6);return{x:clamp(z.x+Math.cos(a)*l,1-SX,SX-1),z:clamp(z.z+Math.sin(a)*l,1-SZ,SZ-1),y:z.y}}
-    const P=[[z.w+.7,0],[-z.w-.7,0],[0,z.d+.7],[0,-z.d-.7],[z.w+.7,z.d*.6],[-z.w-.7,z.d*.6],[z.w+.7,-z.d*.6],[-z.w-.7,-z.d*.6]].map(([a,b])=>({x:z.x+a,z:z.z+b,y:z.y})).filter(p=>Math.abs(p.x)<SX-.5&&Math.abs(p.z)<SZ-.5&&!overlap(p.x,p.y+.05,p.z)&&Math.abs(HT[spot(p.x,p.z,p.y)]-z.y)<.6);
-    return P.length?P[Math.random()*P.length|0]:z}
+    return bySide(z)}
   if(KIND==='ctf'){const my=G.f[t],their=G.f[1-t];
     if(their.who===id)return my.st===2||my.st===1&&!standing().some(([j,q])=>j!==id&&team(q)===t)?my:FLAGS[t]; // alone with both generators on the way: fetch your own first
     if(MAP.perch&&my.st===0&&their.st===0&&o.own.some((v,w)=>v&&typeOf(w)===3&&o.ammo[w]>0)){if(!(o.perchT>now())){o.perchT=now()+rnd(12,20);o.perch=Math.random()<.45?1+(Math.random()*MAP.perch.length|0):0}if(o.perch){const [x,y,z]=MAP.perch[o.perch-1];return t?{x:-x,y,z:-z}:{x,y,z}}} // with a rifle in the hand: up onto the own tower for a while
@@ -3221,7 +3234,7 @@ function buildGoals(){
     flat(new THREE.RingGeometry(ZR-.25,ZR,48),m,z.x,z.y+.04,z.z);const disc=flat(new THREE.CircleGeometry(ZR-.25,48),d,z.x,z.y+.03,z.z);
     const bar=new THREE.Group,fill=box(1,.34,.1,lit('#fff'));bar.add(box(3.2,.5,.08,mats.dark),box(.12,.24,.08,mats.steel,1.66,0,0),fill);bar.position.set(z.x,z.y+2.5,z.z);scene.add(bar);
     const c=chip(z.n);c.position.set(z.x,z.y+7.6,z.z);return{m,d,disc,c,bar,fill,car:evArt.find(e=>Math.abs(e[0]-z.x)<1)[1]}});
-  if(KIND==='rush')buildRush(lit);
+  if(HOOKS)buildRush(lit);
   if(ZONES.length)plugs=Array.from({length:12},()=>{const m=box(.07,.07,1,mats.glow);m.visible=false;scene.add(m);return m});
   if(FLAGS.length)goalArt=FLAGS.map((f,t)=>{const col=COLORS[TC[t]],g=generator(col),c=chip('');c.material.color.set(col);scene.add(g);
     const a=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.5,.2,24),mats.dark);a.position.set(f.x,f.y+.1,f.z);scene.add(a);flat(new THREE.RingGeometry(1,1.25,32),lit(col),f.x,f.y+.22,f.z);return{g,c}});
@@ -3244,17 +3257,20 @@ function port(z,o){ // where the plug goes in: the side you stand at, by the fro
   const long=z.d>z.w,e=(long?z.z:z.x)<0?-1:1,u=long?o.x-z.x:o.z-z.z,v=long?o.z-z.z:o.x-z.x,W=long?z.w:z.d,L=long?z.d:z.w,q=Math.abs(v)>L&&Math.abs(u)<W?[clamp(u,-.7,.7),Math.sign(v)*L]:[Math.sign(u)*W,e*L*.62];return[z.x+q[long?0:1],z.y+.82,z.z+q[long?1:0]]}
 function drawRush(t){
   empties.forEach((q,k)=>{const e=G.c[k],z=e&&STALLS[e.i];for(const g of [q.car,q.bar,q.c])g.visible=!!z;q.plug.visible=false;q.line.forEach(m=>m.visible=false);if(!z)return;
-    const o=e.who?who(e.who):null,col=o?COLORS[o.c]:'#ffffff',blink=(t*1.6+e.i*.37)%1<.5,kw=o?e.v*flow(o,e):flow(on||me.al?me:{m:1},e),hot=Math.min(1,kw/250);
-    q.car.position.set(z.x,z.y,z.z);q.car.rotation.y=z.w>z.d?Math.PI/2:0;q.car.scale.set(Math.min(z.w,z.d),1,Math.max(z.w,z.d)/2);q.fl.visible=o?true:blink;q.fl.material.color.set(o?'#02fd32':'#ffa01f');q.un.material.color.set(o?col:'#ffa01f').multiplyScalar(o?.3+.7*hot*(.75+.25*Math.sin(t*9)):blink?1:.25);
+    const o=e.who?who(e.who):null,col=o?COLORS[o.c]:'#ffffff',blink=(t*1.6+e.i*.37)%1<.5,kw=o?e.v*inflow(e):flow(on||me.al?me:{m:1},e),hot=Math.min(1,kw/250),bad=NIGHT&&suckedBy(e).length>0;
+    q.car.position.set(z.x,z.y,z.z);q.car.rotation.y=z.w>z.d?Math.PI/2:0;q.car.scale.set(Math.min(z.w,z.d),1,Math.max(z.w,z.d)/2);q.fl.visible=bad?(t*4)%1<.5:o?true:blink;q.fl.material.color.set(bad?'#ff2a1a':o?'#02fd32':'#ffa01f');q.un.material.color.set(bad?'#ff2a1a':o?col:'#ffa01f').multiplyScalar(o?.3+.7*hot*(.75+.25*Math.sin(t*9)):blink?1:.25);
     {const d=Math.hypot(camera.position.x-z.x,camera.position.z-z.z),k=clamp(d/8.5,.34,1.15);q.bar.position.set(z.x,z.y+z.h+.2+k*.72,z.z);q.bar.rotation.y=Math.atan2(camera.position.x-z.x,camera.position.z-z.z);q.bar.scale.setScalar(k)}
-    q.say.show(CARS[z.car].n,Math.round(e.q*100),Math.round(kw),o?'#ffffff':'#ffd98a');q.rim.material.color.set(o?col:blink?'#ffffff':'#8d979e');
+    q.say.show(CARS[z.car].n,Math.round(e.q*100),Math.round(kw),o?'#ffffff':'#ffd98a');q.rim.material.color.set(bad?'#ff2a1a':o?col:blink?'#ffffff':'#8d979e');
     q.c.position.set(z.x,z.y+z.h+1.9,z.z);q.c.visible=on&&o!==me&&toCar(me,z)>3;q.c.material.color.set(col);
-    if(!o)return;const a=port(z,o),b=o===me?[o.x+Math.cos(o.yaw)*.3-Math.sin(o.yaw)*.6,camera.position.y-.42,o.z-Math.sin(o.yaw)*.3-Math.cos(o.yaw)*.6]:[o.x-Math.sin(o.yaw)*.5,o.y+1.15,o.z-Math.cos(o.yaw)*.5],n=q.line.length,l=Math.hypot(a[0]-b[0],a[2]-b[2]),sag=.25+Math.max(0,SOCKET.reach-l)*.16,at=u=>[a[0]+(b[0]-a[0])*u,Math.max(z.y+.06,a[1]+(b[1]-a[1])*u-sag*4*u*(1-u)),a[2]+(b[2]-a[2])*u];
+    if(o)hose(q,z,o,kw,t)});
+  if(NIGHT&&lastCar()&&G.c[0]){const e=G.c[0];let k=1;for(const [id,o] of [...F,[myId,me]])if(k<empties.length&&helps(id,e))hose(empties[k++],STALLS[e.i],o,e.v*flow(o,e),t)}} // the others at the last car
+function hose(q,z,o,kw,t){ // the cable from somebody into the car
+    const col=COLORS[o.c];const a=port(z,o),b=o===me?[o.x+Math.cos(o.yaw)*.3-Math.sin(o.yaw)*.6,camera.position.y-.42,o.z-Math.sin(o.yaw)*.3-Math.cos(o.yaw)*.6]:[o.x-Math.sin(o.yaw)*.5,o.y+1.15,o.z-Math.cos(o.yaw)*.5],n=q.line.length,l=Math.hypot(a[0]-b[0],a[2]-b[2]),sag=.25+Math.max(0,SOCKET.reach-l)*.16,at=u=>[a[0]+(b[0]-a[0])*u,Math.max(z.y+.06,a[1]+(b[1]-a[1])*u-sag*4*u*(1-u)),a[2]+(b[2]-a[2])*u];
     a3.set(...at(.12));q.plug.position.set(...a);q.plug.lookAt(a3);q.plug.visible=true;q.ring.material.color.set(col);
     q.line.forEach((m,i)=>{const p=at(i/n),s=at((i+1)/n);a3.set(...s);m.position.set((p[0]+s[0])/2,(p[1]+s[1])/2,(p[2]+s[2])/2);m.scale.z=Math.hypot(s[0]-p[0],s[1]-p[1],s[2]-p[2])+.02;m.lookAt(a3);m.scale.x=m.scale.y=o===me?.5:1;m.visible=true; // light runs along it into the car, the faster the more flows
-      m.material.color.set(kw>1&&((t*(1+kw/90)+i/n)%1)<.3?col:'#1b2024')})})}
+      m.material.color.set(kw>1&&((t*(1+kw/90)+i/n)%1)<.3?col:'#1b2024')})}
 function drawGoals(t){
-  if(KIND==='rush')drawRush(t);
+  if(HOOKS)drawRush(t);if(NIGHT)drawNight(t);
   ZONES.forEach((z,i)=>{const s=G.z[i],a=goalArt[i],col=s.o<0?'#ffffff':COLORS[TC[s.o]];a.m.color.set(col);a.c.material.color.set(col);a.d.color.set(s.p?COLORS[TC[s.p>0?1:0]]:'#ffffff');a.disc.scale.setScalar(Math.max(.02,Math.abs(s.p)));a.c.visible=on;
     const v=Math.max(.01,Math.abs(s.p)),by=s.p?COLORS[TC[s.p>0?1:0]]:'#ffffff';a.car.color.set(col);a.fill.material.color.set(by);a.fill.scale.x=3*v;a.fill.position.set(-1.5+1.5*v,0,.02);a.bar.rotation.y=Math.atan2(camera.position.x-z.x,camera.position.z-z.z)});
   let n=0;if(on)for(const o of [me,...F.values()]){ // a cable from every charger that is plugged in
@@ -3266,12 +3282,14 @@ function drawGoals(t){
     else{a.g.position.set(f.x,f.y+(f.st?0:.35)+Math.sin(t*2)*.05,f.z);a.g.rotation.y=t*.6}
     a.g.visible=!mine;a.c.visible=on&&!mine;a.c.position.set(a.g.position.x,a.g.position.y+(o?2.6:2),a.g.position.z)});
 }
+function carHud(){ // what the cable does, or what it could do here
+  const e=me.al&&!winner&&emptyNear(me),q=me.al&&feeding(myId);set('bUse',!!(touchy&&(e||me.plug)),v=>$('bUse').hidden=!v);text('note',now()-note.t<4?note.m:q?q.v>0?'Charging with '+Math.round(q.v*flow(me,q))+' kW, '+Math.round(q.q*100)+'%':'No power for a moment':me.plug?'Plugging in':e&&(!e.who||lastCar())?(touchy?'Tap Plug':keyName(bind.use))+' to plug in: '+CARS[STALLS[e.i].car].n+', '+Math.round(e.q*100)+'%, '+Math.round(flow(me,e))+' kW':'');}
 function goalHud(){
-  if(COOP)return waveHud();if(RACE)return raceHud();if(!TEAM)return;text('sr',String(Math.floor(G.s[0])));text('sb',String(Math.floor(G.s[1])));
+  if(NIGHT)return nightHud();if(COOP)return waveHud();if(RACE)return raceHud();if(!TEAM)return;text('sr',String(Math.floor(G.s[0])));text('sb',String(Math.floor(G.s[1])));
   const st=['home','taken','dropped'],v=KIND==='dom'?G.z.map((z,i)=>[ZONES[i].n+' '+Math.round(Math.abs(z.p)*100)+'%',z.o]):KIND==='ctf'?G.f.map((f,i)=>[st[f.st],i]):[['First to '+MODES[MODE].goal+(KIND==='rush'?' kWh':''),-1]];
   set('mid',JSON.stringify(v),()=>$('mid').replaceChildren(...v.map(([s,o])=>{const e=document.createElement('span');e.textContent=s;if(o>=0)e.style.background=COLORS[TC[o]];return e})));
   set('low',KIND==='rush',v=>$('note').classList.toggle('low',v));
-  if(KIND==='rush'){const e=me.al&&!winner&&emptyNear(me),q=me.al&&feeding(myId);set('bUse',!!(touchy&&(e||me.plug)),v=>$('bUse').hidden=!v);text('note',now()-note.t<4?note.m:q?q.v>0?'Charging with '+Math.round(q.v*flow(me,q))+' kW, '+Math.round(q.q*100)+'%':'No power for a moment':me.plug?'Plugging in':e&&!e.who?(touchy?'Tap Plug':keyName(bind.use))+' to plug in: '+CARS[STALLS[e.i].car].n+', '+Math.round(e.q*100)+'%, '+Math.round(flow(me,e))+' kW':'');return}
+  if(KIND==='rush')return carHud();
   const here=me.al&&plugged(me),mine=G.f.some(f=>f.st===1&&f.who===myId),away=FLAGS.length&&G.f[team(me)].st!==0;
   text('note',now()-note.t<4?note.m:mine?(away?'Your own generator is away. Get it back to score.':'Bring the generator to your tower'):here?(G.z[ZONES.indexOf(here)].o===team(me)?'Car '+here.n+' is charged for your team':'Charging car '+here.n):'');
 }
@@ -3279,17 +3297,22 @@ function goalHud(){
 // ---------- zombies: the page that runs the bots also runs the waves ----------
 const isZ=id=>/^bot[1-9]\d$/.test(id),WAVES=10,HORDE=18,ZAP=BALL+2,BURST=BALL+3,BEAM=BALL+4,DET=BALL+5,SWAP=BALL+6,LASSO=BALL+7,CATCH=BALL+8,DIS=BALL+9,DUMP=BALL+10,STRIKE=BALL+11,BANG=BALL+12,CRASH=BALL+13; // DET: right click on something that is already out there. SWAP: two fighters change places. CATCH: the lasso has somebody (1), lets go (2) or hurls them (3)
 const standing=()=>[...F,...(on?[[myId,me]]:[])].filter(([i,o])=>!isZ(i)&&o.al),horde=()=>[...F].filter(([i])=>isZ(i));
-const mayReturn=()=>!COOP||G.v.t>0||tanking(); // the fallen come back between waves
-let lanes={},edge=[],seenWave='';
+const mayReturn=(o=me)=>!COOP||(NIGHT?o.dieAt<backAt:G.v.t>0||tanking()); // the fallen come back between waves, in a night shift with every full car and every full hour
+let lanes={},edge=[],seenWave='',backAt=-1;
 function rim(){ // the free places along the edge of the map
-  if(!edge.length)for(let i=0;i<HT.length;i++){const x=i%N,z=i/N|0;if(HT[i]<.1&&(x<3||z<3||x>N-4||z>NZ-4))edge.push([x-SX+.5,z-SZ+.5])}return edge}
+  if(!edge.length)for(let i=0;i<HT.length;i++){const x=i%N,z=i/N|0;if(HT[i]<.1&&(x<3||z<3||x>N-4||z>NZ-4))edge.push([x-SX+.5,z-SZ+.5])}if(NIGHT&&!edge.fine){const f=route(STALLS[0].x,STALLS[0].z,HT,STALLS[0].y),L=edge.filter(([x,z])=>f[spot(x,z,0)]<9999);edge=L.length?L:edge;edge.fine=true}return edge}
 function spawnZombie(){
   let id='';for(let i=10;i<10+HORDE&&!id;i++)if(!F.has('bot'+i))id='bot'+i;if(!id)return;
-  const [x,z]=rim()[Math.random()*edge.length|0],n=level(G.v.n),big=n>=3&&Math.random()<.05+n*.012,hp=Math.round((42+n*11)*(big?5:1)*teslas().hp);
-  F.set(id,{bot:true,name:'',c:4,m:big?5:4,x,y:0,z,vx:0,vy:0,vz:0,yaw:Math.atan2(x,z),pitch:0,hp,hp0:hp,al:1,w:0,k:0,ds:0,by:'',inv:0,cool:rnd(0,1),ground:true,rd:round,mal:0,malT:0,pace:clamp(.6+n*.045+rnd(-.1,.1),.5,1.15)});
+  rim();let at=edge[Math.random()*edge.length|0];if(NIGHT){const P=standing();for(let i=0;i<12&&P.some(([,q])=>Math.hypot(q.x-at[0],q.z-at[1])<17);i++)at=edge[Math.random()*edge.length|0]} // out of the dark, not next to anybody
+  const [x,z]=at,n=level(G.v.n),big=n>=3&&Math.random()<.05+n*.012,hp=Math.round((42+n*11)*(big?5:1)*teslas().hp);
+  F.set(id,{bot:true,name:'',c:4,m:big?5:4,x,y:0,z,vx:0,vy:0,vz:0,yaw:Math.atan2(x,z),pitch:0,hp,hp0:hp,al:1,w:0,k:0,ds:0,by:'',inv:0,cool:rnd(0,1),ground:true,rd:round,mal:0,malT:0,pace:clamp(.6+n*.045+rnd(-.1,.1),.5,1.15)+(NIGHT?.2:0),thief:NIGHT&&Math.random()<SHIFT.thieves});
 }
 const covered=q=>UP!==HT&&UP[cell(q.x,q.z)]!==HT[cell(q.x,q.z)]; // under or on the roof; feet above MAP.high are upstairs
+function nextOn(o,f,H){ // the next square on this way, or nothing when they are there or cannot get on
+  if(LV>1){const c=spot(o.x,o.z,o.y,false,o.ground);let b=f[c],n=-1;for(const j of OUT[c])if(f[j]<b){b=f[j];n=j%FLAT}return n<0?null:[n%N-SX+.5,(n/N|0)-SZ+.5]}
+  const c=cell(o.x,o.z),X=c%N,Z=c/N|0;let b=f[c],n=null;if(b<9999)for(const [a,e] of D4){const u=X+a,v=Z+e,j=u+v*N;if(u<0||v<0||u>=N||v>=NZ||H[j]-H[c]>.55)continue;if(f[j]<b){b=f[j];n=[u-SX+.5,v-SZ+.5]}}return n}
 function laneTo(id,q,o){ // the way to one player as [steps, heights], shared by every zombie that comes from the same floor
+  if(NIGHT)return[streetTo(id,q),HT];
   const up=q.y>MAP.high,oUp=o.y>MAP.high&&covered(o);let H=HT,x=q.x,z=q.z,k='';
   if(up&&covered(q)){if(covered(o)&&!oUp){const s=o.x<0?-1:1;x=s*MAP.foot[0];z=s*MAP.foot[1];k='foot'+s}else{H=UP;k='roof'}} // out to the stairs, then up
   else if(oUp){H=UP;k='off';if(covered(q)){const s=o.z<0?-1:1;x=s*MAP.door[0];z=s*MAP.door[1];k+=s}} // over the edge, then in through a door
@@ -3309,18 +3332,18 @@ function leap(o,q,d,dt){ // jumps at a player: a lunge that also clears window s
 function zombieStep(o,id,dt){
   const T=now();if(!o.al){if(T-(o.dieAt||0)>1)drop(id);return}if(winner)return;
   o.cool-=dt;o.malT=(o.malT||0)-dt;o.pace??=.7;if(o.stun>T){move(o,dt,0,0,false);return}
+  if(NIGHT){if(o.thief&&(!o.mal||o.mal===4)&&!(o.turned>T)&&!o.air&&thiefStep(o,dt))return;if(o.mal===4)o.mal=0}
   if(o.mal){if(o.malT<=0){if(o.mal===3){const e=[BURST,r2(o.x),r2(o.y+1),r2(o.z),0,0,0,0];H.s.push([++H.sid,id,...e]);if(H.s.length>14)H.s.shift();shot(id,...e);if(o.al)hurtBot(o,id,1e5,'');return}o.mal=0}}
   else if(!(o.turned>T)&&Math.random()<dt*.04){const r=Math.random();o.mal=r<.55?1:r<.82?2:3;o.malT=o.mal===3?1.6:rnd(1.5,4);o.lost=rnd(-3,3)} // 1 freezes, 2 wanders off spinning, 3 overloads and blows up
-  let wx=0,wz=0;const own=o.turned>T,near=(own?horde().filter(([,q])=>q!==o&&q.al&&!(q.turned>T)):standing()).map(([i,q])=>[Math.hypot(q.x-o.x,q.z-o.z),i,q]).sort((a,b)=>a[0]-b[0])[0];
+  let wx=0,wz=0;const own=o.turned>T,near=(own?horde().filter(([,q])=>q!==o&&q.al&&!(q.turned>T)):standing()).map(([i,q])=>[Math.hypot(q.x-o.x,q.z-o.z),i,q]).sort((a,b)=>a[0]*(a[2].plug?.7:1)-b[0]*(b[2].plug?.7:1))[0];
   if(o.mal===2){o.yaw=wrap(o.yaw+7*dt);wx=Math.sin(o.lost)*.6;wz=Math.cos(o.lost)*.6}
   else if(!o.mal&&near){
-    const [d,i,q]=near,[f,H]=laneTo(i,q,o),c=cell(o.x,o.z),X=c%N,Z=c/N|0;let b=f[c],nx=q.x,nz=q.z;
-    if((d>1.5||Math.abs(q.y-o.y)>1.5)&&b<9999)for(const [a,e] of D4){const u=X+a,v=Z+e,j=u+v*N;if(u<0||v<0||u>=N||v>=NZ||H[j]-H[c]>.55)continue;if(f[j]<b){b=f[j];nx=u-SX+.5;nz=v-SZ+.5}}
+    const [d,i,q]=near,[f,H]=laneTo(i,q,o),[nx,nz]=(d>1.5||Math.abs(q.y-o.y)>1.5)&&nextOn(o,f,H)||[q.x,q.z];
     wx=nx-o.x;wz=nz-o.z;const l=Math.hypot(wx,wz)||1,stop=d<1.4&&Math.abs(q.y-o.y)<1.5?.05:1;wx*=o.pace*stop/l;wz*=o.pace*stop/l;
     for(const [k,p] of horde()){const g=Math.hypot(p.x-o.x,p.z-o.z);if(k!==id&&p.al&&g<1.1&&g>.01){wx-=(p.x-o.x)/g*.35;wz-=(p.z-o.z)/g*.35}} // do not stand in one another
     const dx=q.x-o.x,dz=q.z-o.z,face=d<5?Math.atan2(-dx,-dz):Math.atan2(-wx,-wz);o.yaw=wrap(o.yaw+clamp(wrap(face-o.yaw),-3*dt,3*dt));
-    o.beamT=(o.beamT??rnd(1,2))-dt;const zap=d<3.2&&o.cool<=0,beam=!zap&&d>=3.2&&d<40&&o.beamT<=0; // a badly aimed laser from the eyes every 1 to 2 seconds
-    if((zap||beam)&&q.al&&sees(o,q)){const keep=[o.yaw,o.pitch],cool=o.cool;o.yaw=Math.atan2(-dx,-dz);o.pitch=Math.atan2(q.y+1-(o.y+eyeOf(o)),d||1);o.ammo??=[];if(zap)trigger(o,id,{w:ZAP,sp:0,rate:o.m===5?1:1.5});else{trigger(o,id,{w:BEAM});o.cool=cool;o.beamT=rnd(1,2)}[o.yaw,o.pitch]=keep}
+    o.beamT=(o.beamT??rnd(1,2))-dt;const zap=d<3.2&&o.cool<=0,beam=!zap&&d>=3.2&&d<(NIGHT?20:40)&&o.beamT<=0; // a badly aimed laser from the eyes every 1 to 2 seconds
+    if((zap||beam)&&q.al&&sees(o,q)){const keep=[o.yaw,o.pitch],cool=o.cool;o.yaw=Math.atan2(-dx,-dz);o.pitch=Math.atan2(q.y+1-(o.y+eyeOf(o)),d||1);o.ammo??=[];if(zap)trigger(o,id,{w:ZAP,sp:0,rate:o.m===5?1:1.5});else{trigger(o,id,{w:BEAM});o.cool=cool;o.beamT=NIGHT?rnd(1.6,3):rnd(1,2)}[o.yaw,o.pitch]=keep}
   }
   if(o.air&&o.ground)o.air=false;if(!o.mal&&near)leap(o,near[2],near[0],dt);if(o.air){wx=wz=0;if(o.over!=null&&near&&(o.y>o.over+.05||o.vy<0)){const [d,,q]=near,v=o.y>o.over?Math.min(14,d/.55):0;o.vx=(q.x-o.x)/(d||1)*v;o.vz=(q.z-o.z)/(d||1)*v;o.over=null}} // no steering in the air, one push at the top of a high jump
   move(o,dt,wx,wz,false);
@@ -3339,6 +3362,69 @@ function waveStep(dt){
   else if(!horde().length){v.t=v.n===WAVES?12:10;for(const [i] of standing())earn(i,WORTH.wave,11);restock()}
 }
 const isZombie=o=>o.m>3;
+// ---------- night shift: everybody together keeps a charging park running until the sun comes up ----------
+// G.s: how many cars are full, and how many hours of the night have passed. G.v.n: which hour it is, G.v.left: how many cars the night asks for. The page that runs the bots runs all of it.
+// Every other Tesla or so is a thief: it goes for the cars and not for people. o.mal is 4 while it sucks on one, and it does not fight back meanwhile
+const SHIFT={hours:8,hour:52,first:10,pace:.6,lost:9,thieves:.45,sip:[.028,5],grow:2.5}; // hours from ten in the evening on, seconds for each, seconds until the first Tesla, how fast cars charge compared with plug & charge, seconds until another car comes for one that was sucked dry, which share are thieves,
+// what one of them takes in a second: this share of the battery, but no more than so many kWh. And how much health it has afterwards, compared with before
+const lastCar=()=>NIGHT&&G.s[0]===G.v.left-1,quota=()=>Math.max(4,Math.round(MODES[MODE].goal*many())),clock0=()=>{const m=Math.floor((22*60+G.s[1]*60)/5)*5%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+function nightStep(dt){
+  const v=G.v,P=standing();if(!v.n){Object.assign(v,{n:1,t:0,left:0,in:SHIFT.first});G.s=[0,0]}
+  if(v.n===1)v.left=Math.max(v.left,quota()); // more when others join in the first hour
+  G.s[1]=Math.min(SHIFT.hours,G.s[1]+dt/SHIFT.hour);if(G.s[0]>=v.left){G.w=0;return}if(!P.length&&G.s[1]>.05||G.s[1]>=SHIFT.hours){G.w=1;return}
+  const h=Math.min(SHIFT.hours,1+Math.floor(G.s[1]));if(h>v.n){v.n=h;restock()}
+  rushStep(dt,[...F,[myId,me]].filter(([i,o])=>o.al&&!isZ(i)));
+  const last=lastCar(),alive=horde().filter(([,o])=>o.al).length;
+  if((v.in-=dt)<=0&&alive<clamp(Math.round((3+1.4*h+(last?3:0))*many()*teslas().many),2,HORDE)){v.in=Math.max(.8,3.5-.3*h)/many()*(last?.6:1);spawnZombie()}
+}
+function streetTo(k,q){ // the way to one person, on whatever floor, for everybody who is after them
+  const T=now(),c=spot(q.x,q.z,q.y),L=lanes[k];if(L&&(L.c===c||T<L.t))return L.v;
+  const from=spot(...rim()[0],0);let f=route(q.x,q.z,HT,q.y);
+  if(f[from]===9999){const R0=streets(0);let b=99,p=null;for(let a=-4;a<5;a++)for(let e=-4;e<5;e++){const x=q.x+a,z=q.z+e,d=Math.hypot(a,e);if(d<b&&Math.abs(x)<SX-.5&&Math.abs(z)<SZ-.5&&HT[cell(x,z)]<.6&&R0[cell(x,z)]<9999){b=d;p=[x,z]}}if(p)f=route(p[0],p[1],HT,0)} // they stand on something: go next to it
+  lanes[k]={c,t:T+.4,v:f};return f}
+const streets=i=>{const k='car'+i;return(lanes[k]??={v:route(STALLS[i].x,STALLS[i].z,HT,STALLS[i].y)}).v}; // the way to a car: cars do not move
+function thiefStep(o,dt){ // true while it walks to a car or sucks on it
+  const T=now();if(T>(o.carT||0)||!G.c.some(e=>e.i===o.car)){o.carT=T+.7;o.car=G.c.map(e=>{const z=STALLS[e.i];return[Math.hypot(z.x-o.x,z.z-o.z)+12*horde().filter(([,q])=>q!==o&&q.al&&q.thief&&q.car===e.i).length-(o.car===e.i?8:0),e.i]}).sort((a,b)=>a[0]-b[0])[0]?.[1]??-1}
+  const e=G.c.find(e=>e.i===o.car);if(!e)return false;const z=STALLS[e.i],d=toCar(o,z),turn=(x,y)=>{o.yaw=wrap(o.yaw+clamp(wrap(Math.atan2(-x,-y)-o.yaw),-4*dt,4*dt))};
+  if(d<1.3){const C=CARS[z.car].kwh,k=Math.min(e.q,Math.min(SHIFT.sip[0],SHIFT.sip[1]/C)*dt);o.mal=4;turn(clamp(o.x,z.x-z.w,z.x+z.w)-o.x,clamp(o.z,z.z-z.d,z.z+z.d)-o.z);e.q-=k;move(o,dt,0,0,false);
+    if(e.q<1e-4&&!e.dry){e.dry=true;o.mal=0;o.thief=false;if(o.m===4){o.m=5;o.hp=Math.round(o.hp*SHIFT.grow);o.hp0=Math.round(o.hp0*SHIFT.grow)}} // now it is strong enough to go after people
+    return true}
+  o.mal=0;const n=nextOn(o,streets(e.i),HT)||[z.x,z.z];let wx=n[0]-o.x,wz=n[1]-o.z;const l=Math.hypot(wx,wz)||1;wx*=o.pace/l;wz*=o.pace/l;turn(wx,wz);
+  for(const [,p] of horde()){const g=Math.hypot(p.x-o.x,p.z-o.z);if(p!==o&&p.al&&g<1.1&&g>.01){wx-=(p.x-o.x)/g*.35;wz-=(p.z-o.z)/g*.35}}
+  const x=o.x,y=o.z;move(o,dt,wx,wz,false);if(Math.hypot(o.x-x,o.z-y)<dt*.5){if((o.stuck=(o.stuck||0)+dt)>1.2){o.stuck=0;o.vy=7;o.ground=false}}else o.stuck=0;return true}
+const suckedBy=e=>[...F.values()].filter(o=>o.al&&o.mal===4&&isZombie(o)&&toCar(o,STALLS[e.i])<1.9);
+function nightGoal(o,id,by){ // some bots charge, the others stay close and keep the cars free
+  const T=now(),C=G.c;if(feeding(id))return{x:o.x,z:o.z,y:o.y};
+  if(!(o.roleT>T)){o.roleT=T+rnd(7,13);const busy=C.filter(e=>e.who).length,free=C.length-busy;o.guard=!lastCar()&&busy>0&&(free<1||Math.random()<.5)}
+  if(!C.length){const q=standing().filter(([i])=>i!==id)[0];return by(q?q[1]:STALLS[Math.random()*STALLS.length|0],4)}
+  const L=C.map(e=>{const z=STALLS[e.i],n=suckedBy(e).length,near=horde().filter(([,q])=>q.al&&Math.hypot(q.x-z.x,q.z-z.z)<8).length;return[Math.hypot(z.x-o.x,z.z-o.z)+rnd(0,8)+(o.guard?(e.who?-16:0)-n*12:(e.who&&!lastCar()?60:0)+near*5),e,z]}).sort((a,b)=>a[0]-b[0])[0];
+  return o.guard||L[1].who&&!lastCar()?by(L[2],rnd(4,6.5)):bySide(L[2])}
+let shift={};
+function nightNews(){ // what changed in the night, on every page
+  const s=G.s[0],n=G.v.n,q=G.v.left;if(!on||winner||!n)return;if(shift.r!==G.r||s<shift.s||n<shift.n){shift={r:G.r,s,n,q};if(s||n>1)return;note={t:now()+2,m:'Charge '+q+' cars before the sun comes up'};snd(330,440,.6,'triangle',.14);return}
+  if(s>shift.s&&s<q){backAt=now();note={t:now()-.5,m:q-s===1?'The last one! It takes as many plugs as you bring':(q-s)+' more cars'}}
+  if(n>shift.n){backAt=now();const fresh=GUNS.filter((_,i)=>inGame(i)&&OPENS[i]===wave()).map(g=>g.n).join(', ');for(let i=0;i<Math.min(3,n);i++)setTimeout(()=>snd(392,388,1.1,'sine',.12),i*520);if(fresh)note={t:now(),m:'New: '+fresh}} // a church clock
+  shift={r:G.r,s,n,q}}
+function nightEnds(){
+  const s=G.s[0],q=G.v.left,key='night'+skill,old=+load(key,99)||99,h=G.s[1];if(!G.w){if(h<old)save(key,h);return'All '+q+' cars are full at '+clock0()+(h<old&&old<99?'. Your fastest night!':'')}
+  return(h>=SHIFT.hours?'The sun is up':'The lights went out at '+clock0())+', '+s+' of '+q+' cars are full'}
+function nightHud(){
+  const L=[clock0(),G.s[0]+' of '+G.v.left+' cars'];set('mid',L.join(),()=>$('mid').replaceChildren(...L.map(s=>{const e=document.createElement('span');e.textContent=s;return e})));set('low',true,v=>$('note').classList.toggle('low',v));carHud()}
+let morning=null,lampPool=null,sips=[]; // the sky that comes up at the end, and the cables from a car into a Tesla
+function nightLights(B,glow){ // the park is lit: a lamp on a pole at every other car, and its light on the ground
+  const pool=keep('lightPool',()=>{const k=document.createElement('canvas');k.width=k.height=128;const g=k.getContext('2d'),G=g.createRadialGradient(64,64,4,64,64,64);G.addColorStop(0,'rgba(255,226,170,.85)');G.addColorStop(.5,'rgba(255,214,150,.32)');G.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=G;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(k)}),
+    mat=lampPool=new THREE.MeshBasicMaterial({map:pool,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+  for(const z of STALLS){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);m.rotation.x=-Math.PI/2;m.position.set(z.x,z.y+.06,z.z);m.scale.set(z.w*2+5.5,z.d*2+5.5,1);scene.add(m)}}
+function drawNight(t){
+  const u=clamp((G.s[1]-5.2)/2.6,0,1),a=SKIES.late,b=SKIES.early,mix=(c,x,y)=>c.set(x).lerp(a3.c??=new THREE.Color,0).lerp(a3.c.set(y),u);
+  if(drawNight.u!==(drawNight.u=Math.round(u*200)+'/'+MODE)||morning?.fresh!==false){if(morning){morning.fresh=false;morning.visible=u>0;morning.material.opacity=u;lampPool.opacity=1-.92*u}sun.intensity=a.sun[1]+(b.sun[1]-a.sun[1])*u;mix(sun.color,a.sun[0],b.sun[0]);sky.intensity=a.air[2]+(b.air[2]-a.air[2])*u;mix(sky.color,a.air[0],b.air[0]);mix(sky.groundColor,a.air[1],b.air[1]);mix(scene.fog.color,a.fog[0],b.fog[0]);scene.fog.near=a.fog[1]+(b.fog[1]-a.fog[1])*u;scene.fog.far=a.fog[2]+(b.fog[2]-a.fog[2])*u}
+  if(!sips.length||sips[0].parent!==scene)sips=Array.from({length:48},()=>{const m=box(.085,.085,1,new THREE.MeshBasicMaterial({color:'#15181a'}));m.visible=false;scene.add(m);return m});
+  let n=0;for(const e of G.c){const z=STALLS[e.i];for(const o of suckedBy(e)){if(n>=6)break;const c=port(z,o),k=o.m===5?1.5:1,p=[o.x-Math.sin(o.yaw)*.35*k,o.y+1.15*k,o.z-Math.cos(o.yaw)*.35*k],at=i=>[c[0]+(p[0]-c[0])*i,c[1]+(p[1]-c[1])*i-.5*i*(1-i),c[2]+(p[2]-c[2])*i];
+    for(let i=0;i<8;i++){const m=sips[n*8+i],s=at(i/8),q=at((i+1)/8);a3.set(...q);m.position.set((s[0]+q[0])/2,(s[1]+q[1])/2,(s[2]+q[2])/2);m.scale.z=Math.hypot(s[0]-q[0],s[1]-q[1],s[2]-q[2])+.02;m.lookAt(a3);const w=(t*2.2-i/8+n*.3)%1;m.scale.x=m.scale.y=w<.3?1.9:1;m.visible=true;m.material.color.set(w<.3?'#ff4a2e':'#1b2024')}
+    n++;if(Math.random()<.12)spray(...c,'#ff6a4a',2,2.5);if(t>(o.gulp||0)){o.gulp=t+.42;snd(260,120,.2,'sawtooth',.13,o);snd(900,300,.12,'sine',.07,o)}}
+    if(suckedBy(e).length&&t>(e.cry||z.cry||0)){z.cry=t+.9;snd(740,740,.16,'square',.12,z);setTimeout(()=>snd(590,590,.2,'square',.12,z),190)}} // the alarm of the car
+  for(let i=n*8;i<sips.length;i++)sips[i].visible=false}
+
 // ---------- the final boss: the last petrol pump. After it the waves never end ----------
 // The page that runs the bots moves it and decides what it does (see tell()). Every page draws its petrol, its fire and its hoses, and works out itself which of its own people they hurt.
 // o.mal of the pump: 1 refuels behind its shutter, 2 takes a breath, 3 breathes fire. Of a drum: 1 it brings fuel to the pump, otherwise it is after a player
@@ -3520,8 +3606,8 @@ function zombieBody(o){ // a white supercharger stall: smooth slab with a tall h
 }
 function zombieLook(o,t){ // limping walk; faults show as sparks, shaking or a red-hot glow
   const bite=o.mal===1?.02:Math.max(0,Math.sin(t*6+o.x*3))*.15;o.jaws[0].position.y=-bite;o.jaws[1].position.y=bite;o.tongue.rotation.x=Math.sin(t*4+o.z)*.15;
-  o.arms.rotation.x=o.y>topAt(o.x,o.z)+.3&&o.y<7?.9:Math.sin(t*3+o.x)*.12;o.top.rotation.z=Math.sin(t*5+o.z)*.07;o.top.rotation.x=o.mal===1?.35:-.06;o.top.position.x=0;
-  if(o.mal){if(Math.random()<.35)spray(o.x,o.y+1.6,o.z,Math.random()<.5?'#bfe6ff':'#ffe08a',2,3);if(o.mal!==2)o.top.position.x=rnd(-.04,.04);if(o.mal===3){o.top.position.y=rnd(0,.12);spray(o.x,o.y+1.4,o.z,'#ff4a2e',2,4)}}else o.top.position.y=0;
+  o.arms.rotation.x=o.y>topAt(o.x,o.z)+.3&&o.y<7?.9:Math.sin(t*3+o.x)*.12;o.top.rotation.z=Math.sin(t*5+o.z)*.07;o.top.rotation.x=o.mal===1?.35:o.mal===4?-.3+.05*Math.sin(t*9):-.06;o.top.position.x=0;if(o.mal===4)o.arms.rotation.x=.5;
+  if(o.mal&&o.mal<4){if(Math.random()<.35)spray(o.x,o.y+1.6,o.z,Math.random()<.5?'#bfe6ff':'#ffe08a',2,3);if(o.mal!==2)o.top.position.x=rnd(-.04,.04);if(o.mal===3){o.top.position.y=rnd(0,.12);spray(o.x,o.y+1.4,o.z,'#ff4a2e',2,4)}}else o.top.position.y=0;
 }
 let traffic=[],water=null;
 function noiseTex(){const n=64,d=new Uint8Array(n*n*4);for(let i=0;i<d.length;i++)d[i]=Math.random()*256;const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
@@ -4342,7 +4428,7 @@ function newMesh(p){
 
 // ---------- pickups ----------
 const OPENS=[0,2,3,5,6,7,8,9,4,0,7,5,2,4,6,8,4,0,3,2,4,5,4,3,4,2,5,2,3,4,3,3]; // the wave from which each weapon can be found
-const wave=()=>G.v.n+(G.v.t>0?1:0),found=i=>TYPES[i.k].roll.filter(w=>inGame(w)&&(w!==TASER||inGame(WHIP)||inGame(EARTH))&&(!COOP||OPENS[w]<=wave())),unlocked=i=>i.k<0||i.only!==undefined||found(i).length>0;
+const wave=()=>G.v.n+(NIGHT||G.v.t>0?1:0),found=i=>TYPES[i.k].roll.filter(w=>inGame(w)&&(w!==TASER||inGame(WHIP)||inGame(EARTH))&&(!COOP||OPENS[w]<=wave())),unlocked=i=>i.k<0||i.only!==undefined||found(i).length>0;
 const luck=globalThis.openArena?0:Math.random()*99,dice=(a,b,c)=>{const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v)}; // the same on every page of a room. Whoever joins later gets it from the page that runs the bots
 function roll(i){if(i.only!==undefined)return;const all=TYPES[i.k].roll,L=found(i);i.w=(L.length?L:all)[dice(ITEMS.indexOf(i)+1,i.n,round+luck)*(L.length||all.length)|0]}
 const stock=i=>{i.n++;roll(i)};
@@ -4404,7 +4490,7 @@ function route(x,z,H=HT,y=0){
 }
 function botThink(o,id){
   const T=now(),S=grade(o),foes=[...F,...(on?[[myId,me]]:[])].filter(([i,q])=>i!==id&&q.al&&!ally(i,id));
-  let best=null,bd=55;for(const [i,q] of foes){const d=Math.hypot(q.x-o.x,q.z-o.z)*(i===o.mad?.6:1)*(q.lase?.5:1);if(d<bd&&sees(o,q)){bd=d;best=i}}
+  let best=null,bd=55;for(const [i,q] of foes){const d=Math.hypot(q.x-o.x,q.z-o.z)*(i===o.mad?.6:1)*(q.lase?.5:1)*(q.mal===4?.6:1);if(d<bd&&sees(o,q)){bd=d;best=i}}
   if(best!==o.foe){o.foe=best;o.react=T+rnd(...S.react)}
   const load=TEAM&&G.f.some(f=>f.who===id);if(load!==!!o.load){o.load=load;o.goalT=0}
   const chase=RACE&&o.foe&&(GUNS[versions()[version(o)]].range||99)<9&&who(o.foe); // a weapon for close range is all they have: after them
@@ -4427,12 +4513,12 @@ function botThink(o,id){
 function botStep(o,id,dt){
   const T=now(),S=grade(o);
   if(!o.al)o.lase=false;
-  if(!o.al){if(T-o.dieAt>2.5&&!winner&&mayReturn())place(o);return}if(RACE)install(o);
+  if(!o.al){if(T-o.dieAt>2.5&&!winner&&mayReturn(o))place(o);return}if(RACE)install(o);
   o.own??(kit(o),0);o.inv-=dt;o.cool-=dt;
   if(o.stun>T){o.lase=o.jetKey=false;o.focus=0;if(!o.own[o.w])o.w=0;move(o,dt,0,0,false);drown(o,id);return}
   if(jammed(o)){o.cool=Math.max(o.cool,.35);o.lase=false;o.focus=0}
   if((o.think=(o.think??0)-dt)<0){o.think=rnd(.2,.35);botThink(o,id)}
-  if(KIND==='rush'&&plugBot(o,id)){o.lase=o.jetKey=false;o.focus=0;move(o,dt,0,0,false);if(!drown(o,id))grab(o,id);return}
+  if(HOOKS&&plugBot(o,id)){o.lase=o.jetKey=false;o.focus=0;move(o,dt,0,0,false);if(!drown(o,id))grab(o,id);return}
   let wx=0,wz=0,jump=false;
   const car=MAP.traffic&&riding(o),c0=spot(o.x,o.z,car?car.box[1]:o.y,false,o.ground),g0=c0%FLAT,X=g0%N,Z=g0/N|0;let nx=X,nz=Z,n0=c0,b=o.path?.[c0]??9999;
   if(o.path){if(LV>1){for(const j of OUT[c0])if(o.path[j]<b){b=o.path[j];n0=j;nx=j%FLAT%N;nz=j%FLAT/N|0}if(!o.fly&&HT[c0]<50&&o.y-HT[c0]>(o.ground?.6:2)){nx=X;nz=Z}}else for(const [a,q] of D4){const u=X+a,v=Z+q,j=u+v*N;if(u<0||v<0||u>=N||v>=NZ||HT[j]-HT[c0]>.55)continue;if(o.path[j]<b){b=o.path[j];nx=u;nz=v;n0=j}}
@@ -4444,7 +4530,7 @@ function botStep(o,id,dt){
     const g=GUNS[o.w],dx0=f.x-o.x,dz0=f.z-o.z,d=Math.hypot(dx0,dz0)||1,far=o.w===WHIP&&d>5,lead=(g.v?d/g.v:far?d/SHOT[LASSO].v:0)*S.lead,wob=Math.sin(T*1.7+o.c*2)*S.wob,
       dx=dx0+(f.vx||0)*lead,dz=dz0+(f.vz||0)*lead,ty=f.y+(o.w===5||o.w===CANNON||o.w===ULTIMA?.3:o.w===3&&S.top===1?mod(f).top-.2:1.1)-(o.y+eyeOf(o));
     yaw=Math.atan2(-dx,-dz)+wob;pitch=Math.atan2(ty,d)+(g.g?d*g.g/2/g.v**2-(g.up||0)/g.v:0)+wob*.4;
-    if(d<(COOP?f.m===PUMP?9:3.5:13)&&(HT[c0]<1.1||MAP.look)&&(LV===1||Math.abs(f.y-o.y)<2)&&!o.load&&!(o.heal&&o.hp<mod(o).hp*S.flee)){const s=(o.str||1)*S.side,to=d>([DRAIN,BREAKER,UPDATE].some(w=>o.own[w]&&o.ammo[w]>0)?3:7)?.6:-.4;wx=-dz0/d*s+dx0/d*to;wz=dx0/d*s+dz0/d*to;if(Math.random()<dt*S.act*(o.ground?.6:0))jump=true;if(S.act>1&&o.mad&&o.hp<(o.hpWas??o.hp)-4&&Math.random()<.35)o.str=-(o.str||1);o.hpWas=o.hp}
+    if(d<(NIGHT?7:COOP?f.m===PUMP?9:3.5:13)&&(HT[c0]<1.1||MAP.look)&&(LV===1||Math.abs(f.y-o.y)<2)&&!o.load&&!(o.heal&&o.hp<mod(o).hp*S.flee)){const s=(o.str||1)*S.side,to=d>([DRAIN,BREAKER,UPDATE].some(w=>o.own[w]&&o.ammo[w]>0)?3:7)?.6:-.4;wx=-dz0/d*s+dx0/d*to;wz=dx0/d*s+dz0/d*to;if(Math.random()<dt*S.act*(o.ground?.6:0))jump=true;if(S.act>1&&o.mad&&o.hp<(o.hpWas??o.hp)-4&&Math.random()<.35)o.str=-(o.str||1);o.hpWas=o.hp}
     if(o.own[HOLE]&&o.ammo[HOLE]>0&&o.hp<mod(o).hp*.5&&d>2.5&&d<13&&T>o.react&&o.cool<=.3&&!winner&&!o.snare&&!(o.glare>.4)&&Math.abs(wrap(yaw-o.yaw))<.25){o.w=HOLE;o.pitch=0;trigger(o,id,{white:1,rate:1.2})}
     else if(T>o.react&&o.cool<=0&&o.inv<1&&!winner&&!(o.glare>.4)&&Math.abs(wrap(yaw-o.yaw))<.12&&!(g.rad>2.5&&d<(g.well?7:3))&&o.ammo[o.w]>0&&(o.w!==SNIPER||o.focus>=FOCUS)&&!(o.w===WHIP&&(o.snare||d>11))&&!(g.near&&d>g.range)&&!unplugged(f)&&!(o.volt>60&&!o.full&&(o.wary??=Math.random()<.5))){o.pitch=pitch;trigger(o,id,o.w===SNIPER?{sp:.012,focus:1}:far?{w:LASSO,rate:1.6}:{});o.focus=0;o.cool*=1+(o.w<3?.5:.25)*S.slow}
   }
@@ -4552,7 +4638,7 @@ function readPeers(){
     if(boss.peer!==lastBoss){lastBoss=boss.peer;hostSid=hostPid=null}
     if(boss.presence!==lastG){lastG=boss.presence;const g=lastG.g,seen=new Set;if(TEAM||COOP)readMatch(g.m);if(typeof g.w==='string'&&g.w.length===ITEMS.length)ITEMS.forEach((i,n)=>{const w=parseInt(g.w[n],36);if(i.k>=0&&TYPES[i.k].roll.includes(w)&&inGame(w))i.w=w});bossPick=lastG.rd===round?num(g.n,-1,LIST.length-1,-1)|0:-1;
       for(const q of arr(g.b,6)){if(!Array.isArray(q))continue;const i=num(q[0],0,5)|0,id='bot'+i;seen.add(id);let o=F.get(id);const fresh=!o;if(fresh)F.set(id,o={bot:true,name:BOTS[i],ds:0});o.c=num(q[1],0,6)|0;o.m=num(q[2],0,3,1)|0;o.rd=num(lastG.rd,0,1e6);take(id,o,q.slice(3),fresh)}
-      if(COOP)for(const q of arr(g.z,HORDE)){if(!Array.isArray(q))continue;const id='bot'+(num(q[0],10,99)|0);seen.add(id);let o=F.get(id);const fresh=!o;if(fresh)F.set(id,o={bot:true,name:'',c:4,ds:0});o.m=[5,PUMP,KEG].includes(q[1])?q[1]:4;o.mal=num(q[10],0,3)|0;if(o.m===PUMP)o.hp0=num(q[11],1,1e5);take(id,o,[q[2],q[3],q[4],0,0,0,q[5],0,q[6],q[7],0,0,q[8],q[9],0],fresh)}
+      if(COOP)for(const q of arr(g.z,HORDE)){if(!Array.isArray(q))continue;const id='bot'+(num(q[0],10,99)|0);seen.add(id);let o=F.get(id);const fresh=!o;if(fresh)F.set(id,o={bot:true,name:'',c:4,ds:0});o.m=[5,PUMP,KEG].includes(q[1])?q[1]:4;o.mal=num(q[10],0,4)|0;if(o.m===PUMP)o.hp0=num(q[11],1,1e5);take(id,o,[q[2],q[3],q[4],0,0,0,q[5],0,q[6],q[7],0,0,q[8],q[9],0],fresh)}
       hostSid=news(g.s,hostSid,14,e=>{if(isBot(e[1]))okShot(e[1],e.slice(2))});hostPid=news(g.p,hostPid,8,e=>taken(num(e[1],0,99)|0));
       for(const [id,o] of [...F])if(o.bot&&!seen.has(id))drop(id)}
   }else if(!boss&&!host&&now()>claimAt)lead();
@@ -4582,7 +4668,7 @@ const second=()=>{if(stats)count(stats.alts,cause(me.w),1)}; // right click, if 
 function swapped(id,w,old){if(!stats)return;count(stats.got,breed(id)+' '+cause(w),1);if(old!==undefined&&!basic(old))count(stats.gone,breed(id)+' '+cause(old),1)}
 function statStep(dt){
   if(LAB)return;const v=G.v,n=COOP?v.n:0,key=round+' '+n,calm=!!winner||COOP&&(v.t>0||!n);
-  if(fight?.sec&&(fight.key!==key||calm))sendFight(calm);
+  if(fight?.sec&&(fight.key!==key||calm))sendFight(calm||NIGHT);
   if(stats?.sec&&(stats.key!==key||calm))sendStats();
   if(!stats?.sec){stats??={dmg:{},shots:{},alts:{},more:{},got:{},gone:{},held:{},lay:{},kills:[0,0],downs:0,sec:0,people:0,bots:0};stats.key=key;stats.n=n} // what is picked up before a wave counts for that wave
   if(!fight?.sec)fight={key,n,sec:0,tick:0,boss:0,downs:[0,0],people:0,bots:0};
@@ -4603,7 +4689,7 @@ function sendStats(){ // what one page saw: of a wave, or of a match
   report({k:'part',mode:MODE,lv:skill,rd:parseInt(t.key),n:t.n,sec:Math.round(t.sec),people:t.people,bots:t.bots,host:host?1:0,m:mod(me).n,kills:t.kills,downs:t.downs,dmg:tidy(t.dmg),shots:tidy(t.shots),alts:tidy(t.alts),more:tidy(t.more),got:tidy(t.got),gone:tidy(t.gone),held:tidy(t.held),lay:tidy(t.lay)})}
 function sendFight(over){ // from one page for everybody
   const f=fight;fight=null;if(!host||!over||f.sec<3)return;const q={mode:MODE,lv:skill,rd:parseInt(f.key),sec:Math.round(f.sec),people:f.people,bots:f.bots,downs:f.downs};
-  if(COOP){const B=theBoss()?.[1];report({k:'wave',n:f.n,...q,end:G.w===1?'overrun':'cleared',...(f.boss?{left:B?Math.ceil(B.hp/B.hp0*100):0}:{})})}
+  if(COOP){const B=theBoss()?.[1];report({k:'wave',n:f.n,...q,end:G.w===1?'overrun':'cleared',...(NIGHT?{cars:G.s[0],of:G.v.left}:{}),...(f.boss?{left:B?Math.ceil(B.hp/B.hp0*100):0}:{})})}
   else report({k:'match',...q,end:TEAM?TN[G.w]||'':'',score:G.s.map(Math.floor),rows:[[myId,me],...F].map(([id,o])=>[breed(id),mod(o).n,o.k,TEAM?team(o):0,pointsOf(id,o)]).sort((a,b)=>b[4]-a[4]).slice(0,20)})}
 addEventListener('pagehide',()=>{if(on)sendStats()});
 
@@ -4646,11 +4732,12 @@ function next(r){round=r;winner='';me.vote=0;chosen=bossPick=-1;me.k=0;G=newMatc
 function rules(){
   if(LAB)return;
   if(ahead&&(ahead.rd>round||ahead.rd===round&&ahead.id<myId&&(LIST[ahead.m]!==MODE||ahead.w!==off))){playBy(ahead.w);goTo(LIST[ahead.m],ahead.rd);return}
-  if(!winner&&(TEAM||COOP)){if(G.r===round&&G.w>=0){winner=COOP?(G.w?fallenIn(G.v.n):'You survived'):TN[G.w]+' team wins';resetAt=now()+VOTE}}
+  if(!winner&&(TEAM||COOP)){if(G.r===round&&G.w>=0){winner=NIGHT?nightEnds():COOP?(G.w?fallenIn(G.v.n):'You survived'):TN[G.w]+' team wins';resetAt=now()+VOTE}}
   else if(!winner){const n=RACE?versions().length:FRAGS,w=me.k>=n?me:[...F.values()].find(o=>o.k>=n&&(o.rd===round||o.bot&&host));if(w){winner=w===me?'You win':w.name+' wins';resetAt=now()+VOTE}}
   else{poll();return}
   if(winner&&host)remember(); // it has just ended
-  if(COOP&&!me.al&&!winner&&(G.v.n>0&&G.v.t>0&&G.v.t<1.5||tanking()&&now()-me.dieAt>1.5))spawnMe(); // nobody misses the start of a wave
+  if(NIGHT&&canReturn())spawnMe();
+  if(COOP&&!NIGHT&&!me.al&&!winner&&(G.v.n>0&&G.v.t>0&&G.v.t<1.5||tanking()&&now()-me.dieAt>1.5))spawnMe(); // nobody misses the start of a wave
 }
 
 // ---------- controls: every action has one key or mouse button the player can change ----------
@@ -4916,7 +5003,7 @@ function hud(dt){
   if(LAB){text('frags',String(Math.round(meter.sum)));text('place',String(Math.round(meter.hit)));text('spread',String(Math.round(meter.sum/Math.max(1,meter.t-meter.t0))))}else{text('frags',String(mine));text('place',1+rest.filter(k=>k>mine).length+' of '+rows.length);text('spread',(gap>0?'+':'')+gap)}
   const show=!!winner||scoresOn||held('scores');set('scoreOn',show,v=>$('score').hidden=!v);
   if(show)set('rows',JSON.stringify([rows,G.s.map(Math.floor),pointed(),G.v.n]),()=>$('score').replaceChildren(...(TEAM?[0,1]:[-1]).map(t=>{
-    const e=(n,...k)=>{const q=document.createElement(n);q.append(...k);return q},T=e('table',e('tr',e('th',t<0?COOP?'Zombies, wave '+G.v.n:MODES[MODE].n+(RACE?', '+versions().length+' versions':', first to '+FRAGS):TN[t]+' team, '+Math.floor(G.s[t])),...(pointed()?[e('th','Frags'),e('th','Points')]:[e('th',RACE?'Version':'Frags')])));T.style.setProperty('--c',t<0?'#2f5fa8':COLORS[TC[t]]);
+    const e=(n,...k)=>{const q=document.createElement(n);q.append(...k);return q},T=e('table',e('tr',e('th',t<0?NIGHT?'Night shift, '+clock0()+', '+G.s[0]+' of '+G.v.left+' cars full':COOP?'Zombies, wave '+G.v.n:MODES[MODE].n+(RACE?', '+versions().length+' versions':', first to '+FRAGS):TN[t]+' team, '+Math.floor(G.s[t])),...(pointed()?[e('th','Frags'),e('th','Points')]:[e('th',RACE?'Version':'Frags')])));T.style.setProperty('--c',t<0?'#2f5fa8':COLORS[TC[t]]);
     for(const [n,c,k,m,mine,bot,f] of rows)if(t<0||c===TC[t]){const r=e('tr',e('td',n,e('small',MODELS[m].n+(bot?' bot':''))),...(pointed()?[e('td',String(f))]:[]),e('td',String(k)));if(mine)r.className='me';T.append(r)}
     return T})));
   text('frag',now()-fragMsg.t<2.5?fragMsg.m:'');showGain();text('gain',now()-gain.t<1.6?(gain.n>0?'+':'')+gain.n+' '+FOR[gain.w]:'');
@@ -4974,7 +5061,7 @@ function choices(id,list,cur,make,fn){const bs=list.map((v,i)=>{const b=document
 const side=()=>{if(!on)me.c=TEAM?TC[me.t<0?0:me.t]:me.col};me.t=-1;me.col=me.c;
 function showMode(){side();$('colors').hidden=TEAM;$('teams').hidden=!TEAM;$('cl').textContent=TEAM?'Your team':'Your colour';$('how').textContent=MODES[MODE].how.replace('{use}',keyName(bind.use));$('mapName').textContent=MODES[MODE].n+' on '+MODES[MODE].map;$('goal').hidden=!TEAM&&!COOP&&!RACE;$('goal').className=COOP||RACE?'coop':'';showMaps();$('invite').hidden=LAB;showBots();$('mapName').textContent=LAB?'Weapon test, end of line':$('mapName').textContent}
 choices('teams',['Auto','Red','Blue'],0,(b,v)=>b.textContent=v,(v,i)=>{me.t=i-1;side()});
-const ICON={dm:'M22 5a13 13 0 1 0 .1 0M22 1v10M22 25v10M5 18h10M29 18h10',tdm:'M13 6a4 4 0 1 0 .1 0M6 31v-9q0-6 7-6t7 6v9M31 6a4 4 0 1 0 .1 0M24 31v-9q0-6 7-6t7 6v9',dom:'M4 25v-7l6-2 5-8h14l5 8 6 2v7zM12 25a3.500 3.500 0 1 0 .1 0M32 25a3.500 3.500 0 1 0 .1 0',ctf:'M7 5h30v26H7zM25 8l-9 11h6l-3 9 9-12h-6z',rush:'M15 2v9M29 2v9M10 11h24v6q0 9-12 9t-12-9zM22 26v9',race:'M7 30h8v-7h8v-7h8V9h7M26 4l12 5-9 8',zom:'M3 18L22 4l19 14M8 15v17h28V15M18 32V21h8v11',alp:'M2 18L13 4l7 9 6-7 16 12M5 32V21h34v11zM14 32v-6h7v6',lab:'M22 4a14 14 0 1 0 .1 0M22 11a7 7 0 1 0 .1 0M22 0v7M22 29v7M4 18h7M33 18h7'};
+const ICON={dm:'M22 5a13 13 0 1 0 .1 0M22 1v10M22 25v10M5 18h10M29 18h10',tdm:'M13 6a4 4 0 1 0 .1 0M6 31v-9q0-6 7-6t7 6v9M31 6a4 4 0 1 0 .1 0M24 31v-9q0-6 7-6t7 6v9',dom:'M4 25v-7l6-2 5-8h14l5 8 6 2v7zM12 25a3.500 3.500 0 1 0 .1 0M32 25a3.500 3.500 0 1 0 .1 0',ctf:'M7 5h30v26H7zM25 8l-9 11h6l-3 9 9-12h-6z',rush:'M15 2v9M29 2v9M10 11h24v6q0 9-12 9t-12-9zM22 26v9',race:'M7 30h8v-7h8v-7h8V9h7M26 4l12 5-9 8',night:'M25 4a14 14 0 1 0 13 20A12 12 0 0 1 25 4M34 3l-5 8h6l-4 7',zom:'M3 18L22 4l19 14M8 15v17h28V15M18 32V21h8v11',alp:'M2 18L13 4l7 9 6-7 16 12M5 32V21h34v11zM14 32v-6h7v6',lab:'M22 4a14 14 0 1 0 .1 0M22 11a7 7 0 1 0 .1 0M22 0v7M22 29v7M4 18h7M33 18h7'};
 // First the mode, then one of its maps. While others play, only what they play can be chosen, and the test hall, which is always open
 const SORTS=[...Object.keys(MODES).filter(m=>!MODES[m].as&&m!=='lab'),'lab'],mapsOf=k=>[...LIST,'lab'].filter(m=>(MODES[m].as||m)===k),lastMap={};let busyWith='';
 const goToMap=m=>{if((!busyWith||m==='lab'||m===busyWith)&&m!==MODE)switchTo(m)};
@@ -5021,7 +5108,7 @@ function showRules(){ // what is on, and whether it is yours to change
   const lock=!!ahead,n=GUNS.filter((_,w)=>inGame(w)).length,put=(id,v,dis)=>{const b=$(id);b.setAttribute('aria-checked',String(v));b.disabled=lock||dis};
   GUNS.forEach((g,w)=>{put('on'+w,inGame(w),basic(w));const q=$('on'+w).parentNode;q.classList.toggle('off',!inGame(w));q.classList.toggle('basic',basic(w))});
   TYPES.forEach((t,k)=>{put('onT'+k,t.w.some(w=>!basic(w)&&inGame(w)));$('s'+k).hidden=!LAB&&!t.w.some(inGame)});
-  $('types').hidden=RACE;$('types').replaceChildren(...TYPES.map((t,k)=>{const n=t.w.some(inGame)?ITEMS.filter(i=>i.k===k).length:0,q=document.createElement('span'),s=t.n+': '+(n?n+(n>1?' places':' place')+' on this map'+(COOP?', from wave '+Math.max(1,Math.min(...t.w.filter(w=>inGame(w)&&!basic(w)).map(w=>OPENS[w]))):''):'switched off');q.append(symbol(k),String(n));q.className=n?'':'no';q.title=s;q.setAttribute('role','img');q.setAttribute('aria-label',s);return q})); // where how many of each type lie around: the maps differ in that
+  $('types').hidden=RACE;$('types').replaceChildren(...TYPES.map((t,k)=>{const n=t.w.some(inGame)?ITEMS.filter(i=>i.k===k).length:0,q=document.createElement('span'),s=t.n+': '+(n?n+(n>1?' places':' place')+' on this map'+(NIGHT?', from '+hourOf(Math.max(2,Math.min(...t.w.filter(w=>inGame(w)&&!basic(w)).map(w=>OPENS[w]))))+' on':COOP?', from wave '+Math.max(1,Math.min(...t.w.filter(w=>inGame(w)&&!basic(w)).map(w=>OPENS[w]))):''):'switched off');q.append(symbol(k),String(n));q.className=n?'':'no';q.title=s;q.setAttribute('role','img');q.setAttribute('aria-label',s);return q})); // where how many of each type lie around: the maps differ in that
   $('allOn').hidden=lock||!off;
   $('onNote').textContent=(lock?'A game is being played. Whoever started it chose the weapons: ':online?'You are the first, so you choose for everybody who joins. Switch off what you do not want in the game: ':'Switch off what you do not want in the game: ')+(off?n+' of '+GUNS.length+' weapons are on.':'all '+n+' weapons are on.')}
 $('allOn').addEventListener('click',()=>choose(0));
@@ -5055,6 +5142,7 @@ const canReturn=()=>!me.al&&!winner&&now()-me.dieAt>1.5&&mayReturn();
 let fallen=false;
 // In Zombies the fallen have to wait for the end of the wave. Until then they watch those who still stand, from behind, and look around with the mouse
 let watch=null,watched=false,picking=false; // watch: whom, and how the camera stands. watched: the camera stays where it was when it is over. picking: they are at the list of chargers
+const hourOf=n=>String((20+n)%24).padStart(2,'0')+':00'; // when the weapons of this wave appear in a night
 const mates=()=>COOP&&on&&!me.al&&!winner?standing().filter(([i])=>i!==myId).sort((a,b)=>a[0]<b[0]?-1:1):[];
 const seat=()=>watch?.p?{x:watch.p[0],y:watch.y,z:watch.p[2],yaw:camera.rotation.y}:me; // where we hear from, and the middle of the map
 function look2(id){const o=F.get(id);watch={id,o,yaw:o.yaw,pitch:-.2,hand:-9,l:4.4,y:o.y};watched=true;aim=0}
@@ -5077,7 +5165,7 @@ function deathScreen(){ // pick another charger, then click to come back
   watching();const show=on&&!me.al&&!winner&&!paused&&now()-me.dieAt>.5&&(watch?picking:mayReturn()||now()-me.dieAt>1.5);set('back2',!!watch,v=>$('back2').hidden=!v);
   if(show!==fallen){fallen=show;$('dead').hidden=!show;if(show){idle();showPick();if(document.pointerLockElement)document.exitPointerLock()}}
   if(!show)return;const ok=canReturn();
-  set('back',ok,v=>{$('respawn').disabled=!v});text('respawn',ok?'Respawn':mayReturn()?'Wait…':G.v.n===BOSSAT?'You return when it refuels':'You can return after this wave');
+  set('back',ok,v=>{$('respawn').disabled=!v});text('respawn',ok?'Respawn':mayReturn()?'Wait…':NIGHT?'You return with the next full car':G.v.n===BOSSAT?'You return when it refuels':'You can return after this wave');
   text('deadBy',me.by===myId?'You blew yourself up':me.by?nameOf(me.by)+' fragged you':now()-(me.wet??-99)<60&&me.wet>=me.dieAt-.1?me.end[1]:'You are down');
 }
 function useModel(i){me.m=i;me.m0=undefined;save('model',i);showPick()}

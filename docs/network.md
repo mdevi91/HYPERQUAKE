@@ -3,7 +3,7 @@ type: Reference
 title: Network
 description: "Who decides what when several pages play together, and the limits of a message."
 tags: [network, multiplayer]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T14:00:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T16:00:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
   - { id: server, resource: "../server/server.py", title: "The server" }
@@ -18,7 +18,7 @@ There is no game logic on a server. Every page sends the state of what it contro
 |---|---|
 | Whether a shot hit | The page of whoever fired |
 | How much health somebody loses, and what an effect does to them | The page that controls them |
-| Bots, Teslas, the boss, waves, score, everybody's points, pickups, which cars are empty in Plug & Charge and how full they are | One page, `host`. If it goes, another takes over in `lead()` |
+| Bots, Teslas, the boss, waves, the hour of the night, score, everybody's points, pickups, which cars are empty and how full they are | One page, `host`. If it goes, another takes over in `lead()` |
 | Who is plugged into a car | The page that controls them says that they are, `host` finds the car and gives it to one only |
 | Mode, and which weapons are on | The page whose game is the furthest (`ahead`), so whoever joins plays by the rules that are there |
 | How many bots there are and how good they are | Whoever started the game. `botRules()` travels with every fighter, everybody takes it over from the page that runs the bots (`playWith()`), and so it stays the same when that page leaves and another one goes on. What somebody prefers themself (`myFill`, `mySkill`) counts only for a game they start |
