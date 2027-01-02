@@ -3,7 +3,7 @@ type: Reference
 title: Zombies
 description: "Waves, Teslas, the final boss, and what the players said about how hard it is."
 tags: [zombies, waves, boss, balance]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T20:32:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T11:00:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
   - { id: players, resource: "conversations with the people who play and build the game, 30 December 2026 to 1 January 2027", title: "What the players asked for and said after trying it" }
@@ -11,7 +11,7 @@ sources:
 
 Everybody plays together against walking Teslas. The page that runs the bots also runs the waves in `waveStep()`.
 
-There are four maps: a motorway service area (`zom`), a mountain hut in a snow storm (`hut`), a car showroom (`shop`) and a drive-in cinema (`kino`). In the storm people see the Teslas late, and there are fewer windows and doors to make up for that. Four bots get to wave two to four on each of them.
+There are five maps: a motorway service area (`zom`), a car showroom (`shop`), a drive-in cinema (`kino`), the church in the frozen Reschensee (`resch`) and the boathouse on the Pragser Wildsee (`prags`). On the ice and in the shallow water the Teslas are seen from far away, and the water slows them down as well. Four bots get to wave two to four on each of them.
 
 The boss needs a way right round the house, with two metres free on each side of it. Where parked cars cut the yard in two, it stays in one half.
 

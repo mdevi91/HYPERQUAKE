@@ -14,15 +14,15 @@ from deploy import KEY, address, fetch
 
 ENOUGH = 10                            # minutes in the hand, or pickups, before a weapon gets a mark
 MODES = {'dm': 'Deathmatch', 'tdm': 'Team deathmatch, garage', 'dom': 'Dominion', 'ctf': 'Capture the generator', 'zom': 'Zombies', 'alp': 'Team deathmatch, factory',
-         'sea': 'Deathmatch, wind farm', 'rack': 'Deathmatch, data centre', 'moon': 'Deathmatch, moon base', 'sub': 'Deathmatch, substation', 'high': 'Deathmatch, skyscraper', 'hydro': 'Deathmatch, hydro plant',
-         'rail': 'Team deathmatch, station', 'port': 'Team deathmatch, port', 'span': 'Team deathmatch, sky bridge', 'boat': 'Dominion, ferry', 'snow': 'Capture the generator, mountain pass', 'hut': 'Zombies, mountain hut', 'fab': 'Deathmatch, charger factory',
-         'rush': 'Rush hour, charging hub', 'old': 'Rush hour, old town', 'park': 'Dominion, parking tower', 'pit': 'Dominion, race track', 'tube': 'Capture the generator, tunnel', 'cspan': 'Capture the generator, sky bridge',
+         'sece': 'Deathmatch, Seceda', 'rack': 'Deathmatch, data centre', 'pyr': 'Deathmatch, earth pyramids', 'sub': 'Deathmatch, substation', 'high': 'Deathmatch, skyscraper', 'hydro': 'Deathmatch, hydro plant',
+         'rail': 'Team deathmatch, station', 'port': 'Team deathmatch, port', 'span': 'Team deathmatch, sky bridge', 'laas': 'Dominion, Laas', 'fort': 'Capture the generator, Franzensfeste', 'prags': 'Zombies, Pragser Wildsee', 'fab': 'Deathmatch, charger factory',
+         'rush': 'Plug & Charge, charging hub', 'old': 'Plug & Charge, old town', 'park': 'Dominion, parking tower', 'pit': 'Dominion, race track', 'tube': 'Capture the generator, tunnel', 'cspan': 'Capture the generator, sky bridge',
          'shop': 'Zombies, showroom', 'kino': 'Zombies, drive-in cinema',
-         'city': 'Rush hour, city grid', 'toll': 'Rush hour, toll station', 'mebo': 'Rush hour, MeBo', 'drive': 'Dominion, drive-in', 'junk': 'Deathmatch, junkyard', 'garden': 'Capture the generator, city park',
-         'gard': 'Rush hour, Gardena Pass', 'stel': 'Capture the generator, Stelvio', 'sattel': 'Dominion, Staller Sattel', 'resch': 'Zombies, Reschensee', 'sella': 'Deathmatch, Stone City', 'mendel': 'Team deathmatch, Mendola'}
-RACES = {'race': 'dm', **{'r' + m: m for m in ('sea', 'rack', 'moon', 'sub', 'high', 'hydro', 'fab', 'junk', 'sella')}}    # the firmware race runs on the maps of the deathmatch
+         'city': 'Plug & Charge, city grid', 'toll': 'Plug & Charge, toll station', 'mebo': 'Plug & Charge, MeBo', 'drive': 'Dominion, drive-in', 'junk': 'Deathmatch, junkyard', 'garden': 'Capture the generator, city park',
+         'gard': 'Plug & Charge, Gardena Pass', 'stel': 'Capture the generator, Stelvio', 'sattel': 'Dominion, Staller Sattel', 'resch': 'Zombies, Reschensee', 'sella': 'Deathmatch, Stone City', 'mendel': 'Team deathmatch, Mendola'}
+RACES = {'race': 'dm', **{'r' + m: m for m in ('sece', 'rack', 'pyr', 'sub', 'high', 'hydro', 'fab', 'junk', 'sella')}}    # the firmware race runs on the maps of the deathmatch
 MODES.update({r: MODES[m].replace('Deathmatch', 'Firmware race') for r, m in RACES.items()})
-ZOMBIES = ('zom', 'hut', 'shop', 'kino', 'resch')
+ZOMBIES = ('zom', 'prags', 'shop', 'kino', 'resch')
 WHO = {'z': 'Tesla', 'Z': 'big Tesla', 'B': 'the pump', 'K': 'drum', 'b': 'bot', 'p': 'person', 's': 'themself', 'e': 'nobody'}
 
 
