@@ -9,7 +9,7 @@ const todo = modes.length ? modes : ALL;
 
 /** Runs inside the game: takes over the clock, lets a bot play for the player, and keeps books of its own about who lost how much health. */
 const prepare = mode => `(()=>{
-  muted=true;fill=4;R3.render=()=>{};snd=()=>{};sample=()=>true;
+  muted=true;chooseBots(4,1);R3.render=()=>{};snd=()=>{};sample=()=>true;
   if(!room)room={peers:()=>[],presence(){}};
   globalThis.T={log:[],lost:0,kills:0,broken:[]};room.log=e=>T.log.push(JSON.parse(JSON.stringify(e)));
   let open=0;const book=(o,id,by,f)=>{const h=o.hp,a=o.al;open++;const r=f(),d=h-o.hp;if(!--open&&d>0&&(by||!isZ(id))){T.lost+=d;if(a&&!o.al)T.kills++}return r}; // the live floor hurts from inside drown(): that counts once
@@ -50,7 +50,7 @@ async function play(url, mode) {
 async function hidden(url) {
   const page = await open(url + '#hidden'), bad = [];
   try {
-    await page.hq("muted=true;fill=4;if(MODE!=='dm')switchTo('dm');start(0);me.inv=1e9;0");
+    await page.hq("muted=true;chooseBots(4,1);if(MODE!=='dm')switchTo('dm');start(0);me.inv=1e9;0");
     await page.sleep(2500);
     const where = async () => JSON.parse(await page.hq('JSON.stringify({host,bots:[...F.values()].filter(o=>o.bot).map(o=>[o.x,o.z])})'));
     for (let i = 0; i < 50 && !(await where()).host; i++) await page.sleep(100); // a busy computer needs longer

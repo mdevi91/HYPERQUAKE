@@ -3,7 +3,7 @@ type: Playbook
 title: Test a change
 description: "The checks there are, how to try something in the real game, and how to see it."
 tags: [tests]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T11:00:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T14:00:00Z" }
 sources:
   - { id: play, resource: "../../tests/play.mjs", title: "The test that plays every mode" }
 ---
@@ -18,6 +18,7 @@ Nobody reviews the code, so a change is done when it has been tried in the real 
 | `python3 tests/server_test.py` | The server, and what happens when somebody misuses it | Seconds |
 | `node tests/play.mjs` | Plays every map by itself: errors, broken positions, damage that does not add up. The firmware race only on its first map | Four minutes |
 | `node tests/points.mjs` | Two people on two pages: whoever does something for the goal gets the points for it, and both pages show the same. Also plugging in, and the single weapon of a firmware race. `rush` behind it for only this mode | A minute |
+| `node tests/bots.mjs` | That the bots of a running game are those of whoever started it, also after they have left, and that each level of bots beats the one below it. `lock` or `level` behind it for only one of the two | A minute |
 | `node tests/maps.mjs` | Whether everything on the maps stands where it belongs: cars inside their lines, nothing inside something else, no tree on the road or grown through a rock or a roof, no sign half in a wall or over an edge, nothing solid that cannot be seen, no ceiling, lamp or beam that a head gets into, ground wherever the picture shows some, bridges that are open at both ends, nobody starts inside something, bots find a way to everything that lies around, and a picture in the menu that shows the map and not its roof. `dm,alp` behind it for only these | One minute |
 | `node tests/traffic.mjs` | Half an hour of traffic on every map that has some: no car touches another one or anything that stands there, nobody gets stuck in one or is thrown about, who steps into a cabin gets to the other end in it, and no car runs a red light or brakes at a green one | Ten seconds |
 | `node tests/speed.mjs dm,zom` | How long a picture takes on these maps, and whether the graphics chip gets programs in the middle of a fight | Ten seconds a map |
@@ -44,7 +45,7 @@ Write a script and run it with `node tests/browser.mjs script.mjs`:
 
 ```js
 export default async ({ hq, shot, sleep }) => {
-  await hq("muted=true;fill=1;start(0);me.own[RAIL]=true;me.ammo[RAIL]=10;me.w=RAIL;0");
+  await hq("muted=true;chooseBots(1,1);start(0);me.own[RAIL]=true;me.ammo[RAIL]=10;me.w=RAIL;0");
   await sleep(1500);
   await shot('/tmp/look.png');
   console.log(await hq('JSON.stringify([me.hp,F.size])'));

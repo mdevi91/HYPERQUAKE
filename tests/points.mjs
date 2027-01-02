@@ -63,7 +63,7 @@ const TESTS = {
 const todo = Object.keys(TESTS).filter(m => process.argv.length < 3 || process.argv.includes(m)), run = async mode => {
   let [a, b] = await Promise.all([0, 1].map(() => open(srv.url + '#pts' + mode, { width: 480, height: 270 })));
   try {
-    for (const p of [a, b]) await p.hq('muted=true;fill=0;R3.render=()=>{};0');
+    for (const p of [a, b]) await p.hq('muted=true;chooseBots(1,1);R3.render=()=>{};0');
     await a.hq(`switchTo('${mode}');start(-1);0`); await a.sleep(1000); await b.hq('start(-1);0');
     for (let i = 0; i < 200 && !await a.hq('host'); i++) { if (await b.hq('host')) [a, b] = [b, a]; await a.sleep(100); } // a is the page that runs the match, and that can be either
     const A = await a.hq('myId'), B = await b.hq('myId');

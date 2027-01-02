@@ -3,7 +3,7 @@ type: Guideline
 title: Design
 description: "What fits the game and what the players have turned down, in their own terms."
 tags: [design, balance, taste]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T11:00:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T14:00:00Z" }
 sources:
   - { id: players, resource: "conversations with the people who play and build the game, 30 December 2026 to 2 January 2027", title: "What the players asked for and said after trying it" }
   - { id: curves, resource: "https://www.fastnedcharging.com/en/brands-overview", title: "Charging curves of the single models at Fastned. The curve of the lorry is ours: only its 1000 kW and half an hour from 20 to 80 % are known" }
@@ -33,6 +33,7 @@ These are the wishes and verdicts of the people who play the game.[^players] The
 - **A price instead of a waiting time.** But it has to be worth paying: health for ammo is not, ammo for health is.
 - What is hard to do pays off: a melee hit, a shot that has to be charged.
 - Bots aim too well for weapons that are hard to aim. They do less damage with those, or use them less.
+- How many bots there are and how good they are belongs to the game and is locked once it runs: somebody who joins must not bring theirs along.[^players] There are four levels, from Easy to Expert. They differ in how fast bots react, how well they aim, how often they shoot and how much they move. Where everybody plays together the level is about the Teslas instead, and the bots on the side of the players stay as they are.
 - After being stunned or thrown, a target can be hit again at once.
 - Areas of effect are drawn on the ground, and there is a way out of them, such as jumping.
 

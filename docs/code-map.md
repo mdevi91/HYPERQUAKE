@@ -3,7 +3,7 @@ type: Reference
 title: Code map
 description: "What is where in public/index.html, and the traps in it."
 tags: [code, structure]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T11:00:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T14:00:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
 ---
@@ -28,7 +28,7 @@ sources:
 | the final boss | The last petrol pump and its drums |
 | shooting | `trigger()` fires, `shot()` shows and decides. `rangeOf()` is how far a weapon reaches, `outOfReach()` turns the crosshair grey. After it a part for every weapon with effects of its own |
 | pickups | What lies where, `roll()`, and from which wave on |
-| bots | `botThink()` chooses, `botStep()` acts, `route()` finds the way, also over jump pads, and over teleporters on maps with `floors` |
+| bots | `GRADES` holds the four levels as a table of numbers, `grade()` the one that counts for a bot, `teslas()` what the level means for the Teslas. `botThink()` chooses, `botStep()` acts, `route()` finds the way, also over jump pads, and over teleporters on maps with `floors` |
 | network | `send()`, `readPeers()`, `take()`, `okShot()`: [Network](network.md) |
 | names | Nobody shares one |
 | statistics for balancing | What this page counts and reports: [Server](server.md) |

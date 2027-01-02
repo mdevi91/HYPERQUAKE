@@ -44,7 +44,7 @@ h1{font:400 clamp(36px,10vw,50px)/1 Roboto,sans-serif;margin:0 0 6px;transform:s
 #models span,#modes span{display:block;font-size:14px;line-height:1.3}
 #modes button:disabled{cursor:default}
 #modes button:disabled:not([aria-pressed=true]){opacity:.4}
-#fill button,#teams button{flex:1}
+#fill button,#skill button,#teams button{flex:1}
 #keys{font-size:15px;margin:0}
 #pause{position:fixed;inset:0;overflow:auto;background:#070c18b8;padding:20px;display:flex}
 #pause>div{margin:auto;width:min(100%,520px);background:linear-gradient(#0d1730,#0a1328);border:2px solid var(--line);padding:0 24px 20px}
@@ -209,6 +209,7 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 #modes svg{width:34px;height:28px;stroke:#fff}#modes [aria-pressed=true] svg{stroke:var(--gold)}
 #modes b,#models b,#picks b,#vote b{font:500 18px/1.25 Roboto,sans-serif}#modes span,#models span,#picks span,#vote span{color:#ffffffb3;font-size:14px}
 #modes button:last-child:nth-child(odd){grid-column:auto}
+#bots{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:center;margin:0 0 14px}#bots .lab,#bots .row{margin:0}#bots .row{flex-wrap:nowrap;gap:6px}#menu #bots button{min-height:36px;padding:0 4px;font-size:15px}#bots button:disabled{cursor:default}#bots button:disabled:not([aria-pressed=true]){opacity:.4}#bots [hidden]{display:none}#botNote{grid-column:1/-1}
 #pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px}
 #menu #models{grid-template-columns:1fr;gap:6px;margin:0}
 #stage{width:100%;height:100%;min-height:270px;border-radius:4px;background:#303030}
@@ -277,10 +278,10 @@ input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
       <input id="name" class="name" maxlength="14" autocomplete="off" placeholder="Player" style="margin-bottom:14px">
       <span class="lab" id="gl">Mode</span>
       <div id="modes" class="row" role="group" aria-labelledby="gl"></div>
+      <div id="bots"><span class="lab" id="fl" title="Bots fill the arena up to this many fighters">Bots up to</span><div id="fill" class="row" role="group" aria-labelledby="fl"></div>
+        <span class="lab" id="sl"></span><div id="skill" class="row" role="group" aria-labelledby="sl"></div><span id="botNote" class="lab" hidden>Chosen by whoever started this game</span></div>
       <span class="lab" id="mapl">Map</span>
       <div id="maps" class="row" role="group" aria-labelledby="mapl"></div>
-      <span class="lab" id="fl">Fill the arena with bots up to</span>
-      <div id="fill" class="row" role="group" aria-labelledby="fl"></div>
       <div id="past" hidden><span class="lab" id="pl">Recent games</span><ol id="games" aria-labelledby="pl"></ol></div>
     </div>
     <div class="page slab" id="page1" role="tabpanel" aria-labelledby="tab1" hidden>
@@ -392,7 +393,7 @@ const ALT=[{rate:.13,sp:.06,roll:1},{rate:.065,sp:.08,roll:1},{zoom:55,sp:.009},
  {zoom:30},{det:1},{rate:.9,down:1},{rate:.65,fan:5},{zoom:24,sp:0,lase:1},{rate:1.6,white:1},{det:1},{lasso:1},{det:1},{det:1},{rate:1,sp:.004,cost:15,fast:1},{det:1},{rate:1,drop:1},{det:1},{det:1},{det:1},{zoom:30},{det:1},{det:1},{det:1},{det:1},{det:1}];
 // ---------- room and mode: the part after # picks the room. The mode belongs to the room: whoever plays there decides it, then votes do ----------
 const hash=()=>{const h=location.hash,m=/^#(tdm|dom|ctf)(?:-([a-z0-9]{1,9}))?$/.exec(h);return m?[m[1],m[2]||'']:['dm',/^#[a-z0-9]{1,12}$/.test(h)?h.slice(1):'']}; // links like #ctf-code are from an older version
-const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w17').slice(-12);let MODE,KIND,TEAM,COOP,LAB,RACE; // the number: pages with other weapons or maps must not meet in one room, so count this up whenever GUNS, MAPS or the messages change
+const [FIRST,CODE]=hash(),ARENA=((CODE||'main')+'w18').slice(-12);let MODE,KIND,TEAM,COOP,LAB,RACE; // the number: pages with other weapons or maps must not meet in one room, so count this up whenever GUNS, MAPS or the messages change
 const RUSHED=n=>'run to one, press {use} to plug in and stay within reach of the cable. What flows is what the weaker of the two can do: an HYC400 gives up to 400 kW, but every car takes something else, and less and less the fuller it gets. The display over it says how much you would get. At 80% it is done. Every hit takes the power away for a moment, you cannot shoot while you charge, and a car takes only one plug, so the others keep your back free. First team to '+n+' kWh wins.';
 const MODES={
  dm:{n:'Deathmatch',map:'Parking lot',goal:15,how:'Everyone for themselves. First to 15 frags wins.'},
@@ -2942,7 +2943,19 @@ let markT=0,reachT=0,tooFar=false;const mark=()=>{markT=.12;snd(1300,1500,.05,'s
 let on=false,room=null,online=false,myId='me',host=false,claimAt=0,round=1,winner='',resetAt=0,feed=[],hostSid=null,hostPid=null,lastBoss=null,lastG=null,H={sid:0,s:[],pid:0,p:[]};
 const F=new Map; // everyone else: other players and bots
 const me={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,al:0,k:0,ds:0,by:'',w:0,prevW:0,ammo:[],own:[],cool:0,spin:0,inv:0,dieAt:0,s:[],sid:0,p:[],pid:0,h:[],hid:0,ground:false,eye:0,kick:0,red:0,side:1,name:String(load('name','')).slice(0,14),c:num(+load('color',Math.random()*6|0),0,5)|0,m:num(+load('model',2),0,3,2)|0};
-let fill=[1,2,4,6].includes(+load('fill',6))?+load('fill',6):6;
+// How many bots, and how good they are. Whoever starts a game decides, and it stays that way until everybody has left: botRules() travels with the state of every player.
+// react: seconds until they shoot at somebody they have just seen. wob: how far they aim beside it, turn: how fast they turn, both in radians. lead: how well they aim ahead. slow: how much longer they wait between two shots. top: from how many of the fitting weapons they choose.
+// act: how often they jump, dodge and use what their charger and their weapon can do besides. side: how much they move in a duel. flee: below which share of their health they rather get a health pack. hurt: what is left of their damage against people.
+// tesla: where everybody plays together it is about the Teslas instead: their health, what is left of their damage, how many there are. The bots on your side stay as they are
+const GRADES=[
+ {n:'Easy',react:[.75,1.3],wob:.1,turn:4.5,lead:.5,slow:2.4,top:5,act:.4,side:.55,flee:0,hurt:.45,tesla:{hp:.75,bite:.45,many:.85}},
+ {n:'Normal',react:[.35,.7],wob:.045,turn:7,lead:1,slow:1,top:3,act:1,side:1,flee:0,hurt:.6,tesla:{hp:1,bite:.6,many:1}},
+ {n:'Hard',react:[.2,.4],wob:.027,turn:10,lead:1,slow:.5,top:2,act:1.5,side:1,flee:.3,hurt:.7,tesla:{hp:1.25,bite:.75,many:1.1}},
+ {n:'Expert',react:[.1,.22],wob:.014,turn:14,lead:1,slow:.1,top:1,act:2,side:1,flee:.4,hurt:.8,tesla:{hp:1.55,bite:.9,many:1.2}}];
+const FILLS=[1,2,4,6];let myFill=FILLS.includes(+load('fill',6))?+load('fill',6):6,mySkill=num(+load('skill',1),0,GRADES.length-1,1)|0,fill=myFill,skill=mySkill; // what you choose when you are the first, and what is being played
+const botRules=()=>fill*10+skill,grade=o=>GRADES[COOP?1:o.lv??skill],teslas=()=>GRADES[skill].tesla;
+function playWith(v){const f=Math.floor(v/10),s=v%10;if(!FILLS.includes(f)||!GRADES[s]||v===botRules())return;fill=f;skill=s;showBots()}
+function chooseBots(f,s){if(ahead)return;myFill=f;mySkill=s;save('fill',f);save('skill',s);playWith(f*10+s)} // not while others are playing
 const isBot=id=>typeof id==='string'&&id.startsWith('bot');
 const nameOf=id=>id===myId?(me.name||'Player'):isZ(id)?F.get(id)?.m===PUMP?'The petrol pump':F.get(id)?.m===KEG?'An oil drum':'A Tesla':F.get(id)?.name||'Someone';
 // Everybody starts with the pistol and the taser, and holds one weapon of each type at most. Which other weapons there are is decided by whoever starts a game,
@@ -3027,13 +3040,13 @@ function died(id,o,by){
   if(by===myId&&on){me.k++;if(!isZ(id)&&!LAB)fragged(nameOf(id));snd(500,1000,.18,'square',.06)}else if(host&&isBot(by)){const b=F.get(by);if(b)b.k++}
 }
 function hurtMe(d,by){
-  if(!on||!me.al||me.inv>0||winner)return;if(ally(by,myId))return;if(isBot(by))d*=.6;d=soak(me,d);if(!(d>0))return;
+  if(!on||!me.al||me.inv>0||winner)return;if(ally(by,myId))return;if(isBot(by))d*=isZ(by)?teslas().bite:GRADES[skill].hurt;d=soak(me,d);if(!(d>0))return;
   if(LAB){me.hp=Math.max(1,me.hp-d);me.red=Math.min(1,me.red+d/45);me.hurtT=now();snd(200,90,.12,'triangle',.2);return} // you feel your own rockets, but they cannot kill you
   lost(me,myId,d,by);me.hp-=d;me.red=Math.min(1,me.red+d/45);snd(200,90,.12,'triangle',.2);
   if(me.hp<=0){me.hp=0;me.al=0;me.dieAt=now();me.ds++;me.by=by;if(by===myId)me.k--;setBack(me,myId,by);died(myId,me,by)}
 }
 function hurtBot(o,id,d,by){if(by&&isZ(by)&&isZ(id)&&by!==id){const q=F.get(by);if(q?.turned>now()&&q.turnBy){by=q.turnBy;why=LAPTOP}} // it counts for whoever has taken that Tesla over
-  if(COOP&&by&&isZ(by))d*=.6;if(o.m===PUMP&&o.mal===1)d*=SHUT;
+  if(COOP&&by&&isZ(by))d*=teslas().bite;if(o.m===PUMP&&o.mal===1)d*=SHUT;
   if(!o.al||o.inv>0||winner||ally(by,id))return;d=soak(o,d);if(!(d>0))return;if(LAB)measure(o,Math.min(d,o.hp),by);lost(o,id,d,by);if(COOP&&isZ(id))teslaPoints(o,d,by);o.hp-=d;if(by!==id)o.mad=by;
   if(o.hp<=0){o.hp=0;o.al=0;o.dieAt=now();o.ds++;o.by=by;if(by===id)o.k--;setBack(o,id,by);died(id,o,by)}
 }
@@ -3068,7 +3081,7 @@ function fragPoints(id,o,by){ // somebody fell
   if(G.c.some(e=>e.who&&e.who!==by&&ally(e.who,by)&&Math.hypot(o.x-STALLS[e.i].x,o.z-STALLS[e.i].z)<14))return earn(by,WORTH.frag+WORTH.near,14);
   earn(by,WORTH.frag,1)}
 function teslaPoints(o,d,by){ // everybody gets their share of what they took off it, whoever takes the last bit
-  const m=o.m;if(!by||camp(by)||m===KEG&&!(o.hp0>0))return;earn(by,Math.min(d,o.hp)/(42+level(G.v.n)*11)*WORTH.tesla*(m===5?WORTH.big:m===PUMP?WORTH.pump:1),m===5?9:m===PUMP?10:8)}
+  const m=o.m;if(!by||camp(by)||m===KEG&&!(o.hp0>0))return;earn(by,Math.min(d,o.hp)/(42+level(G.v.n)*11)/teslas().hp*WORTH.tesla*(m===5?WORTH.big:m===PUMP?WORTH.pump:1),m===5?9:m===PUMP?10:8)}
 let gain={t:-9,n:0,w:0},had=null; // what was just earned, for the player to see
 function showGain(){const q=G.p[book(myId)],n=q?whole(q[0]):0;if(!q||!pointed()||had?.r!==G.r){had={r:G.r,n};gain.t=-9;return}
   if(n===had.n)return;const d=n-had.n,T=now();had.n=n;gain=T-gain.t<1.4&&gain.w===q[1]&&gain.n*d>0?{t:T,n:gain.n+d,w:q[1]}:{t:T,n:d,w:q[1]||0}}
@@ -3272,8 +3285,8 @@ function rim(){ // the free places along the edge of the map
   if(!edge.length)for(let i=0;i<HT.length;i++){const x=i%N,z=i/N|0;if(HT[i]<.1&&(x<3||z<3||x>N-4||z>NZ-4))edge.push([x-SX+.5,z-SZ+.5])}return edge}
 function spawnZombie(){
   let id='';for(let i=10;i<10+HORDE&&!id;i++)if(!F.has('bot'+i))id='bot'+i;if(!id)return;
-  const [x,z]=rim()[Math.random()*edge.length|0],n=level(G.v.n),big=n>=3&&Math.random()<.05+n*.012;
-  F.set(id,{bot:true,name:'',c:4,m:big?5:4,x,y:0,z,vx:0,vy:0,vz:0,yaw:Math.atan2(x,z),pitch:0,hp:Math.round((42+n*11)*(big?5:1)),hp0:Math.round((42+n*11)*(big?5:1)),al:1,w:0,k:0,ds:0,by:'',inv:0,cool:rnd(0,1),ground:true,rd:round,mal:0,malT:0,pace:clamp(.6+n*.045+rnd(-.1,.1),.5,1.15)});
+  const [x,z]=rim()[Math.random()*edge.length|0],n=level(G.v.n),big=n>=3&&Math.random()<.05+n*.012,hp=Math.round((42+n*11)*(big?5:1)*teslas().hp);
+  F.set(id,{bot:true,name:'',c:4,m:big?5:4,x,y:0,z,vx:0,vy:0,vz:0,yaw:Math.atan2(x,z),pitch:0,hp,hp0:hp,al:1,w:0,k:0,ds:0,by:'',inv:0,cool:rnd(0,1),ground:true,rd:round,mal:0,malT:0,pace:clamp(.6+n*.045+rnd(-.1,.1),.5,1.15)});
 }
 const covered=q=>UP!==HT&&UP[cell(q.x,q.z)]!==HT[cell(q.x,q.z)]; // under or on the roof; feet above MAP.high are upstairs
 function laneTo(id,q,o){ // the way to one player as [steps, heights], shared by every zombie that comes from the same floor
@@ -3314,7 +3327,7 @@ function zombieStep(o,id,dt){
 }
 function waveStep(dt){
   const v=G.v,alive=horde().filter(([,o])=>o.al).length,up=standing().length;
-  if(v.t>0){v.t-=dt;if(v.t<=0){v.t=0;v.n=Math.min(99,v.n+1);v.left=v.n===BOSSAT?1:Math.round((5+2.6*level(v.n))*2.35*many());v.in=0;if(v.n>BOSSAT&&bossWave(v.n))spawnBoss()}return}
+  if(v.t>0){v.t-=dt;if(v.t<=0){v.t=0;v.n=Math.min(99,v.n+1);v.left=v.n===BOSSAT?1:Math.round((5+2.6*level(v.n))*2.35*many()*teslas().many);v.in=0;if(v.n>BOSSAT&&bossWave(v.n))spawnBoss()}return}
   if(!up){G.w=1;return}
   if(v.n===BOSSAT){ // it comes alone at first, a few Teslas join in later
     if(v.left){v.left=0;v.in=14;return spawnBoss()}const B=theBoss()?.[1];
@@ -3348,7 +3361,7 @@ function enemy(m,x,z,hp,more){const id=freeId();if(id)F.set(id,{bot:true,name:''
 function spawnBoss(){ // out of the ground in front of one of the two petrol stations
   const W=wideMap(),L=BOX.filter(b=>b[6]==='pump'),p=L[Math.random()*L.length|0],n=G.v.n;let best=0,bd=1e9;
   W.forEach((h,i)=>{if(h>.3)return;const d=Math.hypot(i%N-SX+.5-p[0],(i/N|0)-SZ+.5-(p[2]<0?p[2]+p[5]+2.5:p[2]-2.5));if(d<bd){bd=d;best=i}});
-  const hp=Math.round(TANK*Math.min(many(),many()**1.4)*(n===BOSSAT?1:.5+.05*(n-BOSSAT)/5)),id=enemy(PUMP,best%N-SX+.5,(best/N|0)-SZ+.5,hp,{inv:2.6});if(!id)return;const o=F.get(id);o.next=now()+4;o.kegNext=now()+9}
+  const hp=Math.round(TANK*teslas().hp*Math.min(many(),many()**1.4)*(n===BOSSAT?1:.5+.05*(n-BOSSAT)/5)),id=enemy(PUMP,best%N-SX+.5,(best/N|0)-SZ+.5,hp,{inv:2.6});if(!id)return;const o=F.get(id);o.next=now()+4;o.kegNext=now()+9}
 function spawnKeg(o,supply){ // from the pump, or with fuel for it from far away
   let x=o.x+rnd(-1.6,1.6),z=o.z+rnd(-1.6,1.6);
   if(supply){const far=rim().filter(([a,b])=>{const d=Math.hypot(a-o.x,b-o.z);return d>15&&d<38&&o.road[cell(a,b)]<9999});if(!far.length)return;[x,z]=far[Math.random()*far.length|0]}
@@ -4390,9 +4403,9 @@ function route(x,z,H=HT,y=0){
   return f;
 }
 function botThink(o,id){
-  const T=now(),foes=[...F,...(on?[[myId,me]]:[])].filter(([i,q])=>i!==id&&q.al&&!ally(i,id));
+  const T=now(),S=grade(o),foes=[...F,...(on?[[myId,me]]:[])].filter(([i,q])=>i!==id&&q.al&&!ally(i,id));
   let best=null,bd=55;for(const [i,q] of foes){const d=Math.hypot(q.x-o.x,q.z-o.z)*(i===o.mad?.6:1)*(q.lase?.5:1);if(d<bd&&sees(o,q)){bd=d;best=i}}
-  if(best!==o.foe){o.foe=best;o.react=T+rnd(.35,.7)}
+  if(best!==o.foe){o.foe=best;o.react=T+rnd(...S.react)}
   const load=TEAM&&G.f.some(f=>f.who===id);if(load!==!!o.load){o.load=load;o.goalT=0}
   const chase=RACE&&o.foe&&(GUNS[versions()[version(o)]].range||99)<9&&who(o.foe); // a weapon for close range is all they have: after them
   if(!o.path||T>o.goalT||spot(o.x,o.z,o.y)===o.goal||chase&&T>(o.chaseT||0)){
@@ -4400,6 +4413,7 @@ function botThink(o,id){
     const far=i=>Math.hypot(i.x-o.x,i.z-o.z)+(LV>1&&!TELE.length?Math.abs(i.y-o.y)*2:0),aim=objective(o,id),armed=o.own.some((v,w)=>v&&isFinite(GUNS[w].max)&&o.ammo[w]>0);
     if(list.length&&!load&&Math.random()<(!aim?.85:armed?.2:.6))g=list.sort((a,b)=>far(a)+rnd(0,16)-far(b)-rnd(0,16))[0];else if(aim)g=aim;else if(MAP.dens&&Math.random()<(o.own.some((v,w)=>v&&DEN.includes(w)&&o.ammo[w]>0)?.55:.15)){const [a,b,y]=MAP.dens[Math.random()*MAP.dens.length|0],q=Math.random()<.5?-1:1;g={x:a*q,z:b*q,y}}else g=foes.length?foes[Math.random()*foes.length|0][1]:{x:rnd(-8,8),z:rnd(-28,28)};
     if(MAP.ways&&aim){const L=MAP.ways[o.lane??=Math.random()*MAP.ways.length|0],s=Math.sign(g.z-o.z),w=L.filter(p=>(p[1]-o.z)*s>4&&(g.z-p[1])*s>6).sort((a,b)=>(a[1]-b[1])*s)[0];if(w)g={x:w[0],z:w[1],y:w[2]}} // one of several ways to the other side
+    o.heal=!!PACK[g?.t]; // on the way to a health pack
     const give=o.virus&&everybody().filter(([i,q])=>q!==o&&!immune(i,q,o.virus.by)).sort((a,b)=>Math.hypot(a[1].x-o.x,a[1].z-o.z)-Math.hypot(b[1].x-o.x,b[1].z-o.z))[0];if(give)g=give[1];else if(chase){g=chase;o.chaseT=T+.7} // a virus is better shared
     o.goal=spot(g.x,g.z,g.y??0);o.path=route(g.x,g.z,HT,g.y??0);o.goalT=T+(aim&&KIND==='ctf'?rnd(2,4):rnd(6,10));if(o.path[spot(o.x,o.z,o.y)]===9999)o.goalT=T+.5; // nobody gets there, somebody stands on a crate for example
     if(give)o.goalT=T+1}
@@ -4407,11 +4421,11 @@ function botThink(o,id){
   const d=o.foe?bd:20,has=w=>o.own[w]&&o.ammo[w]>0&&!barred(o,w)&&(w!==HOLE||pack())&&(w!==CHARGE||!who(o.foe)?.full)&&(w!==VIRUS||!!o.foe&&!who(o.foe)?.virus)&&(w!==ROD||!!o.foe&&!who(o.foe)?.rod&&!roofOver(who(o.foe)?.x??0,(who(o.foe)?.y??0)+2,who(o.foe)?.z??0))&&(w!==TRAFO||!!o.foe&&!bombs(id,TRAFO).length)&&(w!==LAPTOP||!!o.foe&&!who(o.foe)?.hack&&!(who(o.foe)?.hackOff>T)&&!(who(o.foe)?.sh>0))&&(w!==CABLE||!!o.foe&&!who(o.foe)?.cord&&!(who(o.foe)?.cordOff>T));
   if(o.snare||o.w===LAPTOP&&everybody().some(([,q])=>q.hack?.by===id))return; // busy swinging somebody, or connected to them
   const fit=(d>16?[SNIPER,RAIL,ROD,3,7,5,CHARGE,2,CARD,1]:d>9?[CABLE,5,VIRUS,ROD,TRAFO,7,SPLAT,CHARGE,HOLE,RAIL,6,CARD,WARP,2,STICKY,4,3,1,ULTIMA,SNIPER,SHORT,CANNON]:d>4?[...(d<GUNS[DRAIN].range-.3?[DRAIN]:[]),...(d<4.8?[BREAKER]:[]),...(d<7.5?[UPDATE]:[]),...(d<9?[LAPTOP]:[]),8,CABLE,TRAFO,VIRUS,SPLAT,5,7,CHARGE,SHORT,CARD,WARP,WHIP,HOLE,6,STICKY,2,4,ULTIMA,3,1,CANNON]:[8,DRAIN,BREAKER,SPLAT,SHORT,UPDATE,6,7,CHARGE,WHIP,2,CARD,1,3]).filter(has);
-  o.w=fit[Math.floor((o.taste??0)*Math.min(3,fit.length))]??(o.own[0]?0:o.own.findIndex((v,w)=>v&&o.ammo[w]>0)); if(d<2.3&&o.own[TASER]&&o.w!==WHIP)o.w=TASER;if(d<3&&o.own[EARTH]&&!(who(o.foe)?.live?.t>2.5))o.w=EARTH;if(d<3&&o.own[STOP]&&!(who(o.foe)?.haltOff>T))o.w=STOP; // taste: each bot has its own favourite among the best three
+  o.w=fit[Math.floor((o.taste??0)*Math.min(S.top,fit.length))]??(o.own[0]?0:o.own.findIndex((v,w)=>v&&o.ammo[w]>0)); if(d<2.3&&o.own[TASER]&&o.w!==WHIP)o.w=TASER;if(d<3&&o.own[EARTH]&&!(who(o.foe)?.live?.t>2.5))o.w=EARTH;if(d<3&&o.own[STOP]&&!(who(o.foe)?.haltOff>T))o.w=STOP; // taste: each bot has its own favourite among the best three, good ones take what fits best
   if(Math.random()<.35)o.str=Math.random()<.5?-1:1;
 }
 function botStep(o,id,dt){
-  const T=now();
+  const T=now(),S=grade(o);
   if(!o.al)o.lase=false;
   if(!o.al){if(T-o.dieAt>2.5&&!winner&&mayReturn())place(o);return}if(RACE)install(o);
   o.own??(kit(o),0);o.inv-=dt;o.cool-=dt;
@@ -4427,12 +4441,12 @@ function botStep(o,id,dt){
   const f=box?{x:box.x,y:box.y-.5,z:box.z,vx:0,vz:0,al:1}:o.foe&&(o.foe===myId?me:F.get(o.foe));let yaw=Math.atan2(-wx,-wz),pitch=0;
   o.lase=o.w===SNIPER&&!!f?.al&&T>o.react&&o.ammo[SNIPER]>0&&!winner;o.focus=o.lase&&o.cool<=0?(o.focus||0)+dt:0;
   if(f?.al){
-    const g=GUNS[o.w],dx0=f.x-o.x,dz0=f.z-o.z,d=Math.hypot(dx0,dz0)||1,far=o.w===WHIP&&d>5,lead=g.v?d/g.v:far?d/SHOT[LASSO].v:0,wob=Math.sin(T*1.7+o.c*2)*.045,
-      dx=dx0+(f.vx||0)*lead,dz=dz0+(f.vz||0)*lead,ty=f.y+(o.w===5||o.w===CANNON||o.w===ULTIMA?.3:1.1)-(o.y+eyeOf(o));
+    const g=GUNS[o.w],dx0=f.x-o.x,dz0=f.z-o.z,d=Math.hypot(dx0,dz0)||1,far=o.w===WHIP&&d>5,lead=(g.v?d/g.v:far?d/SHOT[LASSO].v:0)*S.lead,wob=Math.sin(T*1.7+o.c*2)*S.wob,
+      dx=dx0+(f.vx||0)*lead,dz=dz0+(f.vz||0)*lead,ty=f.y+(o.w===5||o.w===CANNON||o.w===ULTIMA?.3:o.w===3&&S.top===1?mod(f).top-.2:1.1)-(o.y+eyeOf(o));
     yaw=Math.atan2(-dx,-dz)+wob;pitch=Math.atan2(ty,d)+(g.g?d*g.g/2/g.v**2-(g.up||0)/g.v:0)+wob*.4;
-    if(d<(COOP?f.m===PUMP?9:3.5:13)&&(HT[c0]<1.1||MAP.look)&&(LV===1||Math.abs(f.y-o.y)<2)&&!o.load){const s=o.str||1,to=d>([DRAIN,BREAKER,UPDATE].some(w=>o.own[w]&&o.ammo[w]>0)?3:7)?.6:-.4;wx=-dz0/d*s+dx0/d*to;wz=dx0/d*s+dz0/d*to;if(Math.random()<dt*(o.ground?.6:0))jump=true}
+    if(d<(COOP?f.m===PUMP?9:3.5:13)&&(HT[c0]<1.1||MAP.look)&&(LV===1||Math.abs(f.y-o.y)<2)&&!o.load&&!(o.heal&&o.hp<mod(o).hp*S.flee)){const s=(o.str||1)*S.side,to=d>([DRAIN,BREAKER,UPDATE].some(w=>o.own[w]&&o.ammo[w]>0)?3:7)?.6:-.4;wx=-dz0/d*s+dx0/d*to;wz=dx0/d*s+dz0/d*to;if(Math.random()<dt*S.act*(o.ground?.6:0))jump=true;if(S.act>1&&o.mad&&o.hp<(o.hpWas??o.hp)-4&&Math.random()<.35)o.str=-(o.str||1);o.hpWas=o.hp}
     if(o.own[HOLE]&&o.ammo[HOLE]>0&&o.hp<mod(o).hp*.5&&d>2.5&&d<13&&T>o.react&&o.cool<=.3&&!winner&&!o.snare&&!(o.glare>.4)&&Math.abs(wrap(yaw-o.yaw))<.25){o.w=HOLE;o.pitch=0;trigger(o,id,{white:1,rate:1.2})}
-    else if(T>o.react&&o.cool<=0&&o.inv<1&&!winner&&!(o.glare>.4)&&Math.abs(wrap(yaw-o.yaw))<.12&&!(g.rad>2.5&&d<(g.well?7:3))&&o.ammo[o.w]>0&&(o.w!==SNIPER||o.focus>=FOCUS)&&!(o.w===WHIP&&(o.snare||d>11))&&!(g.near&&d>g.range)&&!unplugged(f)&&!(o.volt>60&&!o.full&&(o.wary??=Math.random()<.5))){o.pitch=pitch;trigger(o,id,o.w===SNIPER?{sp:.012,focus:1}:far?{w:LASSO,rate:1.6}:{});o.focus=0;o.cool*=o.w<3?1.5:1.25}
+    else if(T>o.react&&o.cool<=0&&o.inv<1&&!winner&&!(o.glare>.4)&&Math.abs(wrap(yaw-o.yaw))<.12&&!(g.rad>2.5&&d<(g.well?7:3))&&o.ammo[o.w]>0&&(o.w!==SNIPER||o.focus>=FOCUS)&&!(o.w===WHIP&&(o.snare||d>11))&&!(g.near&&d>g.range)&&!unplugged(f)&&!(o.volt>60&&!o.full&&(o.wary??=Math.random()<.5))){o.pitch=pitch;trigger(o,id,o.w===SNIPER?{sp:.012,focus:1}:far?{w:LASSO,rate:1.6}:{});o.focus=0;o.cool*=1+(o.w<3?.5:.25)*S.slow}
   }
   {const near=[...F,...(on?[[myId,me]]:[])].filter(([i,q])=>i!==id&&q.al&&Math.abs(q.y-o.y)<3).map(([i,q])=>[Math.hypot(q.x-o.x,q.z-o.z)||1,q,i]).sort((a,b)=>a[0]-b[0]),prey=near.find(q=>!ally(q[2],id)&&!q[1].live),hunt=o.full?.t>0||o.own[EARTH]&&!(o.selfT>T)&&!o.live&&prey?.[0]<7;
     if(o.own[EARTH]&&!o.live&&o.cool<.3&&!(o.selfT>T)&&!(o.sh>0)&&prey?.[0]<REACH-.8&&prey[1].ground&&o.hp>40&&Math.random()<dt*5){o.cool=.6;o.selfT=T+rnd(5,9);tell(id,[DET,r2(o.x),r2(o.y),r2(o.z),0,0,id,6])} // gets close enough, then sends a pulse through the ground
@@ -4443,17 +4457,17 @@ function botStep(o,id,dt){
     const fault=o.live||near.find(q=>q[1].live&&q[0]<REACH&&risky(id,q[1].live))?.[1].live;if(fault){const n=Math.ceil(fault.t),w=fault.t%1;if(o.hopN!==n){o.hopN=n;o.hop=Math.random()<.5}if(o.hop&&o.ground&&w>.18&&w<.36)jump=true} // half of the time they jump in time
     if(o.rod&&!o.fly){const q=o.rod;if(q.go===undefined){q.go=null;if(Math.random()<.65&&!roofOver(o.x,o.y+2,o.z))look:for(let l=1.5;l<11;l+=1.5)for(let i=0,a=rnd(0,6.28);i<12;i++,a+=.5236){const x=o.x+Math.cos(a)*l,z=o.z+Math.sin(a)*l;if(Math.abs(x)<SX-1&&Math.abs(z)<SZ-1&&!overlap(x,o.y+.1,z)&&roofOver(x,o.y+2,z)&&rayWorld([o.x,o.y+1,o.z],[Math.cos(a),0,Math.sin(a)],l)>l-.05){q.go=[x,z];break look}}}
       if(q.go){const l=Math.hypot(q.go[0]-o.x,q.go[1]-o.z);wx=l>.3?(q.go[0]-o.x)/l:0;wz=l>.3?(q.go[1]-o.z)/l:0}else if(q.go===null&&roofOver(o.x,o.y+2,o.z))wx=wz=0} // two out of three know that a roof helps
-    if(o.own[STOP]&&!jammed(o)&&!(o.haltOff>T)&&Math.random()<dt*2.5&&(projs.some(p=>!p.stuck&&foeOf(id,p)&&(SHOT[p.w].rad>2||p.open)&&Math.hypot(p.x-o.x,p.y-o.y-1,p.z-o.z)<HALT-1)||crates.some(p=>foeOf(id,p)&&Math.hypot(p.x-o.x,p.z-o.z)<HALT-.5)||near.filter(q=>q[0]<HALT-1&&!ally(q[2],id)).length>1&&Math.random()<.25))tell(id,[DET,r2(o.x),r2(o.y),r2(o.z),0,0,id,23]);
-    if(o.own[CARD]&&!jammed(o)&&!f&&o.hp<mod(o).hp*.6&&Math.random()<dt*.6)sell(o)
-    {const p=Math.random()<dt*2&&crates.find(p=>p.by===id&&p.arm>1&&p.hp<TOUGH*.4);if(p&&near.some(q=>!ally(q[2],id)&&Math.hypot(q[1].x-p.x,q[1].z-p.z)<3.5))tell(id,[DET,r2(p.x),r2(p.y),r2(p.z),0,1,0,25])}
-    if(o.w===SHORT&&!jammed(o)&&Math.random()<dt*1.6)pull(id);if(o.own[CABLE]&&!jammed(o)&&Math.random()<dt*.9)tieUp(id)||windIn(id);
-    if(o.bank>BANK*.6&&!jammed(o)&&near.find(q=>!ally(q[2],id))?.[0]<3.2&&Math.random()<dt*3){tell(id,[DET,r2(o.x),r2(o.y+.9),r2(o.z),0,r2(o.bank/BANK),0,17]);o.bank=0;o.cool=Math.max(o.cool,.5)}
-    if(o.own[BREAKER]&&o.ammo[BREAKER]>=PLUG&&!jammed(o)&&!(o.offT>T)&&!o.load&&(o.full?.t>0||o.live||o.poles?.length>1||o.virus?.t<OFFLINE*.7||f?.al&&o.hp<mod(o).hp*.4)&&Math.random()<dt*1.2){o.ammo[BREAKER]-=PLUG;tell(id,[DET,r2(o.x),r2(o.y),r2(o.z),0,0,id,18])}
-    if(o.own[UPDATE]&&o.w===UPDATE&&!jammed(o)&&o.virus&&Math.random()<dt*.5)tell(id,[DET,r2(o.x),r2(o.y),r2(o.z),0,0,id,19])}
+    if(o.own[STOP]&&!jammed(o)&&!(o.haltOff>T)&&Math.random()<dt*S.act*2.5&&(projs.some(p=>!p.stuck&&foeOf(id,p)&&(SHOT[p.w].rad>2||p.open)&&Math.hypot(p.x-o.x,p.y-o.y-1,p.z-o.z)<HALT-1)||crates.some(p=>foeOf(id,p)&&Math.hypot(p.x-o.x,p.z-o.z)<HALT-.5)||near.filter(q=>q[0]<HALT-1&&!ally(q[2],id)).length>1&&Math.random()<.25))tell(id,[DET,r2(o.x),r2(o.y),r2(o.z),0,0,id,23]);
+    if(o.own[CARD]&&!jammed(o)&&!f&&o.hp<mod(o).hp*.6&&Math.random()<dt*S.act*.6)sell(o)
+    {const p=Math.random()<dt*S.act*2&&crates.find(p=>p.by===id&&p.arm>1&&p.hp<TOUGH*.4);if(p&&near.some(q=>!ally(q[2],id)&&Math.hypot(q[1].x-p.x,q[1].z-p.z)<3.5))tell(id,[DET,r2(p.x),r2(p.y),r2(p.z),0,1,0,25])}
+    if(o.w===SHORT&&!jammed(o)&&Math.random()<dt*S.act*1.6)pull(id);if(o.own[CABLE]&&!jammed(o)&&Math.random()<dt*S.act*.9)tieUp(id)||windIn(id);
+    if(o.bank>BANK*.6&&!jammed(o)&&near.find(q=>!ally(q[2],id))?.[0]<3.2&&Math.random()<dt*S.act*3){tell(id,[DET,r2(o.x),r2(o.y+.9),r2(o.z),0,r2(o.bank/BANK),0,17]);o.bank=0;o.cool=Math.max(o.cool,.5)}
+    if(o.own[BREAKER]&&o.ammo[BREAKER]>=PLUG&&!jammed(o)&&!(o.offT>T)&&!o.load&&(o.full?.t>0||o.live||o.poles?.length>1||o.virus?.t<OFFLINE*.7||f?.al&&o.hp<mod(o).hp*.4)&&Math.random()<dt*S.act*1.2){o.ammo[BREAKER]-=PLUG;tell(id,[DET,r2(o.x),r2(o.y),r2(o.z),0,0,id,18])}
+    if(o.own[UPDATE]&&o.w===UPDATE&&!jammed(o)&&o.virus&&Math.random()<dt*S.act*.5)tell(id,[DET,r2(o.x),r2(o.y),r2(o.z),0,0,id,19])}
   if(o.glare>.4){yaw=o.yaw+(o.str||1)*1.1;pitch=0;o.lase=false}
   if(o.snare){const T=who(o.snare);if(!(T?.al&&T.leash?.held&&T.leash.by===id))o.snare='';else if(T.leash.t<HOLD-1)letGo(id,3);else{yaw=o.yaw+(o.str||1)*.9;pitch=.3;wx=wz=0}} // round once, then away with them
-  o.yaw=wrap(o.yaw+clamp(wrap(yaw-o.yaw),-7*dt,7*dt));o.pitch+=(pitch-o.pitch)*Math.min(1,dt*8);
-  if(o.fly)wx=wz=0;else if(!(o.abT>0)&&!MAP.wet?.(o.x,o.z,-12)&&(o.m!==1||!f&&!o.load)&&Math.random()<dt*(o.m===3?(f?.8:0):f?.5:.25))ability(o,wx,wz);
+  o.yaw=wrap(o.yaw+clamp(wrap(yaw-o.yaw),-S.turn*dt,S.turn*dt));o.pitch+=(pitch-o.pitch)*Math.min(1,dt*8);
+  if(o.fly)wx=wz=0;else if(!(o.abT>0)&&!MAP.wet?.(o.x,o.z,-12)&&(o.m!==1||!f&&!o.load)&&Math.random()<dt*S.act*(o.m===3?(f?.8:0):f?.5:.25))ability(o,wx,wz);
   if(o.m===2){if(o.jetKey?Math.random()<dt*2:f&&o.fuel>1&&Math.random()<dt*.35)o.jetKey=!o.jetKey;if(o.fuel<=0)o.jetKey=false}
   {const c=o.cord,P=c&&(c.to?who(c.to):c);if(P){const x=o.x-P.x,z=o.z-P.z,l=Math.hypot(x,z)||1,k=(wx*x+wz*z)/l;c.wise??=Math.random()<.65;if(c.wise&&l>c.len-.8&&k>0){wx-=x/l*k;wz-=z/l*k;jump=false}o.jetKey=false}} // two out of three do not pull at a cable that is stuck in them
   if(MAP.look){ // in the new maps they keep away from every edge, from rails when a train comes, and mostly from a floor that is about to be live
@@ -4500,7 +4514,7 @@ let tick=0,sendT=0,crew=[],ahead=null; // crew: ids of everyone else in the room
 function send(){
   if(!room)return;
   const P=o=>[r2(o.x),r2(o.y),r2(o.z),r2(o.vx),r2(o.vy),r2(o.vz),r2(wrap(o.yaw)),r2(o.pitch),Math.ceil(o.hp),o.al,o.w,o.k,o.ds,o.by,(o.sh>0?1:0)+(o.lase?2:0)+(o.plug?4:0)];
-  room.presence(on&&!LAB?{on:1,n:me.name,c:me.c,m:me.m,rd:round,q:[...P(me),me.vote||0,LIST.indexOf(MODE),off],s:me.s,p:me.p,h:me.h,t:++tick%1e6,g:host?{n:chosen,w:ITEMS.map(i=>i.k<0?'-':i.w.toString(36)).join(''),...(TEAM||COOP?{m:packMatch()}:{}),...(COOP?{z:horde().map(([id,o])=>[+id.slice(3),o.m,r2(o.x),r2(o.y),r2(o.z),r2(o.yaw),Math.ceil(o.hp),o.al,o.ds,o.by,o.mal||0,...(o.m===PUMP?[o.hp0]:[])])}:{}),s:H.s,p:H.p,b:[...F].filter(([id,o])=>o.bot&&!isZ(id)).map(([id,o])=>[+id.slice(3),o.c,o.m,...P(o)])}:null}
+  room.presence(on&&!LAB?{on:1,n:me.name,c:me.c,m:me.m,rd:round,q:[...P(me),me.vote||0,LIST.indexOf(MODE),off,botRules()],s:me.s,p:me.p,h:me.h,t:++tick%1e6,g:host?{n:chosen,w:ITEMS.map(i=>i.k<0?'-':i.w.toString(36)).join(''),...(TEAM||COOP?{m:packMatch()}:{}),...(COOP?{z:horde().map(([id,o])=>[+id.slice(3),o.m,r2(o.x),r2(o.y),r2(o.z),r2(o.yaw),Math.ceil(o.hp),o.al,o.ds,o.by,o.mal||0,...(o.m===PUMP?[o.hp0]:[])])}:{}),s:H.s,p:H.p,b:[...F].filter(([id,o])=>o.bot&&!isZ(id)).map(([id,o])=>[+id.slice(3),o.c,o.m,...P(o)])}:null}
     :{on:null,q:null,s:null,p:null,h:null,g:null,n:me.name,c:me.c,m:me.m}).catch(()=>{});
 }
 function take(id,o,q,fresh){ // copy a fighter's shared state
@@ -4513,11 +4527,12 @@ const news=(list,seen,n,fn)=>{const L=arr(list,n).filter(Array.isArray);let m=se
 function readPeers(){
   if(!room)return;
   const ps=room.peers(),mine=ps.find(p=>p.sameTab),T=Date.now();if(mine)myId=mine.peer;
-  let n=0,boss=null;const here=new Set;crew=[];ahead=null;
+  let n=0,boss=null,runs=null;const here=new Set;crew=[];ahead=null; // runs: the page that runs the bots, on whatever map
   for(const p of ps){
     const d=p.presence;if(p.sameTab||p.kind!=='viewer'||d.on!==1||T-p.updatedAt>4000)continue;
     n++;crew.push(p.peer);const pm=num(arr(d.q,17)[16],0,LIST.length-1)|0,pr=Math.floor(num(arr(d.q,18)[17],0,2**GUNS.length-1,-1)),rd=num(d.rd,0,1e6)|0;
-    if(!ahead||rd>ahead.rd||rd===ahead.rd&&p.peer<ahead.id)ahead={rd,m:pm,id:p.peer,w:pr<0?off:sane(pr)};
+    if(!ahead||rd>ahead.rd||rd===ahead.rd&&p.peer<ahead.id)ahead={rd,m:pm,id:p.peer,w:pr<0?off:sane(pr),b:num(arr(d.q,19)[18],0,99,-1)|0};
+    if(d.g&&typeof d.g==='object'&&(!runs||p.peer<runs.id))runs={id:p.peer,b:num(arr(d.q,19)[18],0,99,-1)|0};
     if(!on||LIST[pm]!==MODE)continue;here.add(p.peer); // someone still on another map is not drawn
     if(d.g&&typeof d.g==='object'&&(!boss||p.peer<boss.peer))boss=p;
     let o=F.get(p.peer);const fresh=!o;if(fresh)F.set(p.peer,o={ds:0,al:0,sid:null,pid:null,hid:null});
@@ -4529,7 +4544,8 @@ function readPeers(){
     take(p.peer,o,arr(d.q,16),fresh);o.vote=num(arr(d.q,16)[15],0,LIST.length)|0;
   }
   text('net',!online?last.net||'':n?n+(n===1?' player':' players')+(!CODE?' in the public room':' in this private room')+', playing '+MODES[LIST[ahead.m]].n+' now':'Connected. Nobody else in '+(!CODE?'the public room yet.':'this private room yet.'));
-  if(!on){if(ahead&&!LAB&&LIST[ahead.m]!==MODE)switchTo(LIST[ahead.m]);playBy(ahead?ahead.w:myOff);set('ruleLock',(ahead?2:0)+(online?1:0),showRules);set('modeLock',ahead?ahead.m+1:0,v=>{busyWith=v?LIST[v-1]:'';$('gl').textContent=v?'Being played now (the next game is voted)':'Mode';showMaps()});return}
+  if(!on){if(ahead&&!LAB&&LIST[ahead.m]!==MODE)switchTo(LIST[ahead.m]);playBy(ahead?ahead.w:myOff);playWith(ahead?(runs||ahead).b:myFill*10+mySkill);set('ruleLock',(ahead?2:0)+(online?1:0),showRules);set('modeLock',ahead?ahead.m+1:0,v=>{busyWith=v?LIST[v-1]:'';$('gl').textContent=v?'Being played now (the next game is voted)':'Mode';showMaps();showBots()});return}
+  if(!host&&(runs||ahead))playWith((runs||ahead).b); // the bots of this game are not yours, and not yours to change when you run them one day
   for(const [id,o] of [...F])if(!o.bot&&!here.has(id))drop(id);
   if(boss&&(!host||boss.peer<myId)){
     if(host)handOver();claimAt=now()+1+Math.random();
@@ -4584,9 +4600,9 @@ let slips=0;const fault=(m,e)=>{if(slips++<5)report({k:'error',mode:MODE,m:(m+' 
 addEventListener('error',e=>fault(e.message,e.error));addEventListener('unhandledrejection',e=>fault('promise: '+(e.reason?.message??e.reason),e.reason));
 function sendStats(){ // what one page saw: of a wave, or of a match
   const t=stats;stats=null;if(!t||t.sec<3)return;
-  report({k:'part',mode:MODE,rd:parseInt(t.key),n:t.n,sec:Math.round(t.sec),people:t.people,bots:t.bots,host:host?1:0,m:mod(me).n,kills:t.kills,downs:t.downs,dmg:tidy(t.dmg),shots:tidy(t.shots),alts:tidy(t.alts),more:tidy(t.more),got:tidy(t.got),gone:tidy(t.gone),held:tidy(t.held),lay:tidy(t.lay)})}
+  report({k:'part',mode:MODE,lv:skill,rd:parseInt(t.key),n:t.n,sec:Math.round(t.sec),people:t.people,bots:t.bots,host:host?1:0,m:mod(me).n,kills:t.kills,downs:t.downs,dmg:tidy(t.dmg),shots:tidy(t.shots),alts:tidy(t.alts),more:tidy(t.more),got:tidy(t.got),gone:tidy(t.gone),held:tidy(t.held),lay:tidy(t.lay)})}
 function sendFight(over){ // from one page for everybody
-  const f=fight;fight=null;if(!host||!over||f.sec<3)return;const q={mode:MODE,rd:parseInt(f.key),sec:Math.round(f.sec),people:f.people,bots:f.bots,downs:f.downs};
+  const f=fight;fight=null;if(!host||!over||f.sec<3)return;const q={mode:MODE,lv:skill,rd:parseInt(f.key),sec:Math.round(f.sec),people:f.people,bots:f.bots,downs:f.downs};
   if(COOP){const B=theBoss()?.[1];report({k:'wave',n:f.n,...q,end:G.w===1?'overrun':'cleared',...(f.boss?{left:B?Math.ceil(B.hp/B.hp0*100):0}:{})})}
   else report({k:'match',...q,end:TEAM?TN[G.w]||'':'',score:G.s.map(Math.floor),rows:[[myId,me],...F].map(([id,o])=>[breed(id),mod(o).n,o.k,TEAM?team(o):0,pointsOf(id,o)]).sort((a,b)=>b[4]-a[4]).slice(0,20)})}
 addEventListener('pagehide',()=>{if(on)sendStats()});
@@ -4956,7 +4972,7 @@ $('name').value=me.name;$('name').addEventListener('input',e=>save('name',e.targ
 const mt=()=>$('mute').textContent=muted?'Sound off':'Sound on';mt();$('mute').addEventListener('click',()=>{muted=!muted;save('mute',muted?'1':'0');mt();$('mute').blur()});
 function choices(id,list,cur,make,fn){const bs=list.map((v,i)=>{const b=document.createElement('button');b.id=id+i;make(b,v,i);b.setAttribute('aria-pressed',String(cur===i));b.addEventListener('click',()=>{fn(v,i);bs.forEach((q,j)=>q.setAttribute('aria-pressed',String(i===j)))});$(id).append(b);return b})}
 const side=()=>{if(!on)me.c=TEAM?TC[me.t<0?0:me.t]:me.col};me.t=-1;me.col=me.c;
-function showMode(){side();$('colors').hidden=TEAM;$('teams').hidden=!TEAM;$('cl').textContent=TEAM?'Your team':'Your colour';$('how').textContent=MODES[MODE].how.replace('{use}',keyName(bind.use));$('mapName').textContent=MODES[MODE].n+' on '+MODES[MODE].map;$('goal').hidden=!TEAM&&!COOP&&!RACE;$('goal').className=COOP||RACE?'coop':'';showMaps();$('fl').hidden=$('fill').hidden=$('invite').hidden=LAB;$('mapName').textContent=LAB?'Weapon test, end of line':$('mapName').textContent}
+function showMode(){side();$('colors').hidden=TEAM;$('teams').hidden=!TEAM;$('cl').textContent=TEAM?'Your team':'Your colour';$('how').textContent=MODES[MODE].how.replace('{use}',keyName(bind.use));$('mapName').textContent=MODES[MODE].n+' on '+MODES[MODE].map;$('goal').hidden=!TEAM&&!COOP&&!RACE;$('goal').className=COOP||RACE?'coop':'';showMaps();$('invite').hidden=LAB;showBots();$('mapName').textContent=LAB?'Weapon test, end of line':$('mapName').textContent}
 choices('teams',['Auto','Red','Blue'],0,(b,v)=>b.textContent=v,(v,i)=>{me.t=i-1;side()});
 const ICON={dm:'M22 5a13 13 0 1 0 .1 0M22 1v10M22 25v10M5 18h10M29 18h10',tdm:'M13 6a4 4 0 1 0 .1 0M6 31v-9q0-6 7-6t7 6v9M31 6a4 4 0 1 0 .1 0M24 31v-9q0-6 7-6t7 6v9',dom:'M4 25v-7l6-2 5-8h14l5 8 6 2v7zM12 25a3.500 3.500 0 1 0 .1 0M32 25a3.500 3.500 0 1 0 .1 0',ctf:'M7 5h30v26H7zM25 8l-9 11h6l-3 9 9-12h-6z',rush:'M15 2v9M29 2v9M10 11h24v6q0 9-12 9t-12-9zM22 26v9',race:'M7 30h8v-7h8v-7h8V9h7M26 4l12 5-9 8',zom:'M3 18L22 4l19 14M8 15v17h28V15M18 32V21h8v11',alp:'M2 18L13 4l7 9 6-7 16 12M5 32V21h34v11zM14 32v-6h7v6',lab:'M22 4a14 14 0 1 0 .1 0M22 11a7 7 0 1 0 .1 0M22 0v7M22 29v7M4 18h7M33 18h7'};
 // First the mode, then one of its maps. While others play, only what they play can be chosen, and the test hall, which is always open
@@ -4971,7 +4987,11 @@ showMode();
 choices('colors',COLORS.slice(0,6),me.c,(b,v,i)=>{b.style.setProperty('--sw',v);b.setAttribute('aria-label','Colour '+(i+1))},(v,i)=>{me.c=me.col=i;save('color',i)});
 choices('models',MODELS,me.m,(b,v)=>{const t=document.createElement('b'),n=document.createElement('span');t.textContent=v.n;n.textContent=v.note+', '+v.hp+' health';b.append(t,n)},(v,i)=>useModel(i));
 choices('picks',MODELS,me.m,(b,v)=>{const t=document.createElement('b'),n=document.createElement('span');t.textContent=v.n;n.textContent=v.note+', '+v.hp+' health';b.append(t,n)},(v,i)=>useModel(i));$('respawn').addEventListener('click',respawn);$('back2').addEventListener('click',()=>{picking=false;deathScreen();grabMouse()});$('watchPick').addEventListener('click',()=>{picking=true;deathScreen()});
-choices('fill',[1,2,4,6],[1,2,4,6].indexOf(fill),(b,v)=>b.textContent=v===1?'No bots':v,v=>{fill=v;save('fill',v)});
+function showBots(){ // what is on, and whether it is yours to change
+  const lock=!!busyWith,none=!COOP&&fill===1;if(!$('skill0'))return;FILLS.forEach((v,i)=>{const b=$('fill'+i);b.disabled=lock;b.setAttribute('aria-pressed',String(v===fill))});GRADES.forEach((v,i)=>{const b=$('skill'+i);b.disabled=lock;b.setAttribute('aria-pressed',String(i===skill))});
+  $('sl').textContent=COOP?'Teslas':'Level';$('sl').title=COOP?'How strong the Teslas are':'How good the bots are';$('sl').hidden=$('skill').hidden=none;$('bots').hidden=LAB;$('botNote').hidden=!lock}
+choices('fill',FILLS,FILLS.indexOf(fill),(b,v)=>b.textContent=v===1?'None':v,v=>chooseBots(v,mySkill));
+choices('skill',GRADES,skill,(b,v)=>b.textContent=v.n,(v,i)=>chooseBots(myFill,i));showBots();
 const INFO=[['Never runs out.','turns it sideways: fast but wild.'],['One in each hand.','turns both sideways: faster still.'],['Steady stream of bullets.','aims down the barrel.'],['One precise shot, double damage to the top.','zooms in, closer the longer you hold.'],['Lobbed in an arc, big blast.','loads up to three.'],['Straight and heavy.','loads up to three.'],['Short burning beam.','shoots a plasma ball. Hit it with the beam for a huge blast.'],['Spins up, then pours.','runs hot: twice the rounds, less aim.'],['Eight pellets, best up close.','fires both barrels.'],['A live charging plug. Stab somebody close, it slows them.','leaps forward and stabs.'],
  ['Hold to charge. One hit is enough for most chargers, and the rail goes through everybody in line.','zooms in.'],['Stick to walls and floors, and go off when somebody comes close. Three at a time.','sets them all off.'],['Hardly hurts anybody, but throws them about. Shoot the ground to launch yourself.','fires at your feet: straight up, over walls.'],['Paint that bounces three times. Shoot around corners.','splashes five at once.'],['Weak from the hip. The longer its laser rests on the target, the harder it hits.','switches the laser on and zooms in. Everybody can see the beam and where it comes from.'],
  ['A single shot. Opens a black hole that drags everybody in, you too, then bursts. A raised shield holds. Ammo boxes do not refill it, only a grenade spawn does, now and then.','makes it a white hole instead, a few metres ahead of you. For four seconds it pushes opponents and what they shoot away and blinds whoever looks at it. It does no damage, and it does nothing to you and your team.'],['Hit somebody and you swap places.','takes you to the ball while it flies.'],['Cracks at everybody close in front of you. The tip hurts most, so keep a few metres away.','throws a lasso. Hold to swing whoever you caught, let go to fling them, or press fire to hurl them where you look. Walls and other people hurt.'],['Its charge sticks where it lands. Whoever touches it, you too, is thrown far away from there. It hardly hurts, so use it as your own launch pad or leave it as a trap. Three at a time.','sets them all off.'],
@@ -5123,7 +5143,7 @@ $('private').addEventListener('click',()=>{location.hash=Array.from(crypto.getRa
 $('share1').addEventListener('click',async()=>{let ok=true;try{await navigator.clipboard.writeText(location.href)}catch{ok=false}$('share1').textContent=ok?'Link copied':location.href;setTimeout(()=>$('share1').textContent='Copy invite link',ok?2000:15000)});
 
 // ---------- start ----------
-const offline=()=>{online=false;ahead=null;playBy(myOff);showRules();text('net','Not connected to other players. You can still fight bots.')};
+const offline=()=>{online=false;ahead=null;playBy(myOff);if(!on)playWith(myFill*10+mySkill);showRules();text('net','Not connected to other players. You can still fight bots.')};
 async function connect(){
   const r=globalThis.openArena?await openArena(ARENA).catch(e=>(console.error(e),null)):null;if(!r)return offline();
   room=r;if(on)claimAt=now()+1.2;

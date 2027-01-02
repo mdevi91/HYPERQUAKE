@@ -3,7 +3,7 @@ type: Reference
 title: Zombies
 description: "Waves, Teslas, the final boss, and what the players said about how hard it is."
 tags: [zombies, waves, boss, balance]
-generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T11:00:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-02T14:00:00Z" }
 sources:
   - { id: game, resource: "../public/index.html", title: "The game" }
   - { id: players, resource: "conversations with the people who play and build the game, 30 December 2026 to 1 January 2027", title: "What the players asked for and said after trying it" }
@@ -20,6 +20,7 @@ The boss needs a way right round the house, with two metres free on each side of
 - There are ten (`WAVES`), then the final boss (`BOSSAT`), then waves without an end. Every fifth of those brings the boss back.
 - What makes them harder is mostly how strong each Tesla is. `level()` is an even climb. After the boss it starts a little below wave 10 and rises without an end.
 - Their number grows with the number of fighters, bots included (`many()`).
+- The level in the menu (`GRADES`) changes their health, their damage and a little their number. Normal is what the numbers here are about.
 - Weapons appear wave by wave (`OPENS`).
 - Points go by the health taken off a Tesla, by `teslaPoints()`: a small one is worth 10, a big one 60, the pump about 1200 with four players. Whoever lives through a wave gets 20 more.
 - The fallen watch until the wave is over. When nobody stands any more, the game is lost.
