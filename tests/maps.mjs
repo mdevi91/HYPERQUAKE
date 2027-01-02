@@ -60,6 +60,12 @@ try {
         R3.setRenderTarget(to);R3.setClearColor(0,0);R3.clear();RENDER(scene,c);const px=new Uint8Array(w*h*4);R3.readRenderTargetPixels(to,0,0,w,h,px);R3.setRenderTarget(null);scene.overrideMaterial=null;scene.background=back;off.forEach(o=>o.visible=true);to.dispose();
         let n=0,at;for(let z=0;z<h;z++)for(let x=0;x<w;x++){const X=(x+.5)/U-SX,Z=(z+.5)/U-SZ;if(px[((h-1-z)*w+x)*4]&&MAP.wet(X,Z)&&!boxesAt(X,Z).some(b=>X>b[0]&&X<b[0]+b[3]&&Z>b[2]&&Z<b[2]+b[5]&&b[4]>.3)){n++;at??=[X,Z]}}
         if(n>4)L.push('people fall through '+no(n/U/U)+' m2 of ground, the first at '+at.map(no))}
+      // a hanging bridge needs free ground to step on at both ends, or it leads to a wall
+      {const H=BOX.filter(b=>b[6]==='hbr'),left=new Set(H),near=(a,b)=>a[0]<b[0]+b[3]+.1&&b[0]<a[0]+a[3]+.1&&a[2]<b[2]+b[5]+.1&&b[2]<a[2]+a[5]+.1;
+        const free=(x,z,y)=>{const on=boxesAt(x,z),t=Math.max(0,...on.filter(b=>x>b[0]&&x<b[0]+b[3]&&z>b[2]&&z<b[2]+b[5]&&b[4]<=y+.56).map(b=>b[4]));return t>y-1.2&&!on.some(b=>x+R>b[0]+.01&&x-R<b[0]+b[3]-.01&&z+R>b[2]+.01&&z-R<b[2]+b[5]-.01&&b[1]<y+1.7&&b[4]>y+.56)};
+        for(const b of H){if(!left.delete(b))continue;const G=[b];for(const a of G)for(const c of left)if(near(a,c)){left.delete(c);G.push(c)}let ends=0;
+          for(const [x,,z,w,y,d] of G)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const P=[-1,0,1].map(i=>[x+w/2+(dx?dx*(w/2+.5):i*(w/2-.5)),z+d/2+(dz?dz*(d/2+.5):i*(d/2-.5))]);if(P.every(([u,v])=>free(u,v,y)&&!G.some(c=>u>c[0]&&u<c[0]+c[3]&&v>c[2]&&v<c[2]+c[5])))ends++}
+          if(ends<2)L.push('a bridge at '+no(b[0]+b[3]/2)+','+no(b[2]+b[5]/2)+' has only '+ends+' open end'+(ends===1?'':'s'))}}
       // a ceiling, a lamp or a beam that a head gets into: what is drawn above every place to stand, against how high somebody gets there. Crowns of trees do not count, and neither does what moves, such as the arms of the robots
       {const U=4,w=SX*2*U,h=SZ*2*U,UP=6,mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{h:{value:0},m:{value:new THREE.Vector2(SX,SZ)}},vertexShader:'uniform float h;uniform vec2 m;varying float y;void main(){vec4 p=modelMatrix*vec4(position,1.);y=p.y;gl_Position=vec4(p.x/m.x,-p.z/m.y,(p.y-h)/3.-1.,1.);}',fragmentShader:'varying float y;void main(){gl_FragColor=vec4(y,0.,0.,1.);}'});
         const to=new THREE.WebGLRenderTarget(w,h,{type:THREE.FloatType}),off=[],px=new Float32Array(w*h*4),area={},bad={},back=scene.background,wood=BOX.filter(b=>/fir|larch|tree|leaf/.test(b[6])),eye=1.75;
