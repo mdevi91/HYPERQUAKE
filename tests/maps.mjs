@@ -82,7 +82,7 @@ try {
       if(MAP.town){const from=(x,z,[a,b],[c,d])=>{const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));return Math.hypot(x-a-u*t,z-b-v*t)};
         for(const b of BOX)if(b[6]==='tree'||b[6]==='lamp')for(const [p,w] of ROADS)for(let i=1;i<p.length;i++)if(from(b[0]+b[3]/2,b[2]+b[5]/2,p[i-1],p[i])<w/2+(b[6]==='tree'?1:0)){L.push(name(b)+' stands on the road');break}}
       return JSON.stringify([...new Set(L)])})()`));
-    console.log(m.padEnd(6) + (found.length ? found.length + ' things out of place\n   ' + found.join('\n   ') : 'ok'));
+    console.log(m.padEnd(7) + (found.length ? found.length + ' things out of place\n   ' + found.join('\n   ') : 'ok'));
     bad += found.length;
   } }));
   for (const e of pages.flatMap(p => p.errors)) { bad++; console.log('ERROR ' + e.slice(0, 300)); }

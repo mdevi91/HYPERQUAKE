@@ -33,7 +33,7 @@ These are the wishes and verdicts of the people who play the game.[^players] The
 - **A price instead of a waiting time.** But it has to be worth paying: health for ammo is not, ammo for health is.
 - What is hard to do pays off: a melee hit, a shot that has to be charged.
 - Bots aim too well for weapons that are hard to aim. They do less damage with those, or use them less.
-- How many bots there are and how good they are belongs to the game and is locked once it runs: somebody who joins must not bring theirs along.[^players] There are four levels, from Easy to Expert. They differ in how fast bots react, how well they aim, how often they shoot and how much they move. Where everybody plays together the level is about the Teslas instead, and the bots on the side of the players stay as they are.
+- How many bots there are and how good they are belongs to the game and is locked once it runs: somebody who joins must not bring theirs along.[^players] There are four levels, from Easy to Expert. They differ in how fast bots react, how well they aim, how often they shoot and how much they move. With the rifle, the rail and the laser sniper no bot aims better than a normal one (`FINE`), so that no level is about those three. Against somebody who dodges on open ground at 13 m and does not shoot back, Normal needs 4 to 15 seconds depending on the weapon, Expert 2 to 4. Where everybody plays together the level is about the Teslas instead, and the bots on the side of the players stay as they are.
 - After being stunned or thrown, a target can be hit again at once.
 - Areas of effect are drawn on the ground, and there is a way out of them, such as jumping.
 
